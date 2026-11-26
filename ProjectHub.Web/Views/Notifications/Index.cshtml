@@ -1,0 +1,43 @@
+@model IReadOnlyList<AppNotification>
+@{
+    ViewData["Title"] = "Thông báo của tôi";
+    ViewData["Section"] = "Thông báo";
+    ViewData["Nav"] = "notifications";
+    ViewData["NotificationTab"] = "notifications";
+}
+@await Html.PartialAsync("_NotificationTabs")
+<section class="page-heading">
+    <div>
+        <span class="eyebrow"><i class="icon-animate"><svg aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;"><use href="#icon-bell" /></svg></i> CẬP NHẬT</span>
+        <h1>Thông báo của tôi</h1>
+    </div>
+</section>
+<section class="panel">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg class="icon-animate" aria-hidden="true"><use href="#icon-bell" /></svg></span>
+            <strong>Chưa có thông báo mới</strong>
+            <small>Các cập nhật về Đề tài, đồ án và lịch trình sẽ xuất hiện ở đây.</small>
+        </div>
+    }
+    else
+    {
+        @foreach (var n in Model)
+        {
+            <article class="list-row">
+                <div>
+                    <strong>@n.Title</strong>
+                    <p>@n.Body · @n.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                </div>
+                @if (n.ReadAt is null)
+                {
+                    <form asp-action="Read" method="post">
+                        <input type="hidden" name="id" value="@n.Id" />
+                        <button class="outline-button" type="submit">Đánh dấu đã đọc</button>
+                    </form>
+                }
+            </article>
+        }
+    }
+</section>

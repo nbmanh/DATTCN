@@ -1,0 +1,121 @@
+@model IReadOnlyList<CalendarEventListItem>
+@{
+    ViewData["Title"] ="Lịch";
+    ViewData["Section"] ="Lịch";
+    ViewData["Nav"] ="calendar";
+    var canCreate = (bool)ViewBag.CanCreate;
+    var canCreateGlobal = (bool)ViewBag.CanCreateGlobal;
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Lịch công việc</h1>
+        <p>Sự kiện, mốc đồ án và lịch thực tập</p>
+    </div>
+</div>
+
+<div class="@(canCreate ?"dashboard-grid calendar-layout" :"")">
+    @if (canCreate)
+    {
+        <section class="panel calendar-panel">
+            <div class="panel-heading">
+                <h2>Thêm sự kiện</h2>
+            </div>
+            <form asp-action="Create" method="post" class="form-stack">
+                <div class="form-field">
+                    <label for="calendar-semester">Phạm vi</label>
+                    <select id="calendar-semester" name="semesterId" class="hub-input" required="@(!canCreateGlobal)">
+                        @if (canCreateGlobal)
+                        {
+                            <option value="">Lịch chung</option>
+                        }
+                        else
+                        {
+                            <option value="">Chọn đợt</option>
+                        }
+                        @foreach (var semester in (IEnumerable<SelectListItem>)ViewBag.Semesters)
+                        {
+                            <option value="@semester.Value">@semester.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="event-title">Tiêu đề</label>
+                    <input id="event-title" name="title" class="hub-input" maxlength="200" required />
+                </div>
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="event-starts-at">Bắt đầu</label>
+                        <input id="event-starts-at" name="startsAt" type="datetime-local" class="hub-input" required />
+                    </div>
+                    <div class="form-field">
+                        <label for="event-ends-at">Kết thúc</label>
+                        <input id="event-ends-at" name="endsAt" type="datetime-local" class="hub-input" required />
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="event-location">Địa điểm hoặc đường dẫn</label>
+                    <input id="event-location" name="location" class="hub-input" maxlength="300" />
+                </div>
+                <div class="form-field">
+                    <label for="event-description">Nội dung</label>
+                    <textarea id="event-description" name="description" class="hub-input hub-area" rows="3" maxlength="3000"></textarea>
+                </div>
+                <button class="primary-button" type="submit">
+                    <svg aria-hidden="true"><use href="#icon-calendar" /></svg>
+                    Đăng sự kiện
+                </button>
+            </form>
+        </section>
+    }
+
+    <section class="panel calendar-panel">
+        <div class="panel-heading">
+            <h2>Sắp tới và gần đây <span class="calendar-count">@Model.Count</span></h2>
+        </div>
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state calendar-empty">
+                <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></span>
+                <strong>Chưa có lịch trong thời gian này</strong>
+            </div>
+        }
+        else
+        {
+            <div class="calendar-list">
+                @foreach (var item in Model)
+                {
+                    var isUpcoming = item.EndsAt >= DateTimeOffset.UtcNow;
+                    <article class="calendar-entry">
+                        <time class="calendar-date" datetime="@item.StartsAt.ToString("O")">
+                            <span>@item.StartsAt.ToLocalTime().ToString("MMM")</span>
+                            <strong>@item.StartsAt.ToLocalTime().Day</strong>
+                            <span>@item.StartsAt.ToLocalTime().ToString("ddd")</span>
+                        </time>
+                        <div class="calendar-entry-body">
+                            <div class="calendar-entry-heading">
+                                <h3>@item.Title</h3>
+                                <span class="status-pill @(isUpcoming ?"status-open" :"status-closed")">
+                                    @(isUpcoming ?"Sắp diễn ra" :"Đã kết thúc")
+                                </span>
+                            </div>
+                            <div class="calendar-entry-meta">
+                                <span><svg aria-hidden="true"><use href="#icon-clock" /></svg>@item.StartsAt.ToLocalTime().ToString("dd/MM · HH:mm")–@item.EndsAt.ToLocalTime().ToString("HH:mm")</span>
+                                <span class="calendar-source">@item.Source</span>
+                                @if (!string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <span><svg aria-hidden="true"><use href="#icon-pin" /></svg>@item.Location</span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <p class="calendar-description">@item.Description</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>
+

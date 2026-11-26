@@ -1,0 +1,71 @@
+@model IReadOnlyList<GuidanceMeetingListItem>
+<div class="welcome-row"><div><h1>Lịch hướng dẫn đồ án</h1><p>Đặt lịch, ghi lại nội dung trao đổi và theo dõi xác nhận của giảng viên.</p></div>@if(ViewBag.CanCreate == true){<a class="primary-button" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg> Đặt lịch</a>}</div>
+
+@if (((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters).Any())
+{
+    <form method="get" class="filter-bar" style="margin-bottom:18px;">
+        <label for="semesterId">Kỳ học · môn</label>
+        <select id="semesterId" name="semesterId" asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters" onchange="this.form.submit()"></select>
+        <noscript><button class="outline-button" type="submit">Xem</button></noscript>
+    </form>
+}
+
+@if (Model.Count == 0)
+{
+        <section class="panel guidance-empty"><svg aria-hidden="true"><use href="#icon-calendar" /></svg><strong>Chưa có buổi hướng dẫn</strong>@if(ViewBag.CanCreate == true){<a class="primary-button" asp-action="Create">Đặt lịch với giảng viên</a>}</section>
+}
+else
+{
+    <div class="guidance-meeting-list">
+    @foreach (var item in Model)
+    {
+        var canCancel = item.Status is GuidanceMeetingStatus.Proposed or GuidanceMeetingStatus.NeedsReschedule
+            || item.Status == GuidanceMeetingStatus.Confirmed && item.StartsAt > DateTimeOffset.UtcNow;
+        var statusClass = item.Status switch { GuidanceMeetingStatus.Proposed or GuidanceMeetingStatus.NeedsReschedule or GuidanceMeetingStatus.LogSubmitted =>"status-pending", GuidanceMeetingStatus.Confirmed or GuidanceMeetingStatus.Completed =>"status-approved", GuidanceMeetingStatus.Declined =>"status-rejected", _ =>"status-closed" };
+        <article class="panel guidance-meeting-card" id="@item.Id">
+            <div class="guidance-meeting-heading"><div><h2>@item.TeamName</h2><p>@item.TopicName · @item.SemesterName</p></div><span class="status-pill @statusClass">@GuidanceMeetingStatusLabels.Get(item.Status)</span></div>
+            <dl class="guidance-meeting-meta"><div><dt>Thời gian</dt><dd>@item.StartsAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") – @item.EndsAt.ToLocalTime().ToString("HH:mm")</dd></div><div><dt>Giảng viên</dt><dd>@item.LecturerName</dd></div>@if (!string.IsNullOrWhiteSpace(item.Location)){<div><dt>Địa điểm</dt><dd>@item.Location</dd></div>}</dl>
+            <div class="guidance-meeting-content"><strong>Nội dung trao đổi</strong><p>@item.Agenda</p></div>
+            @if(item.IsSemesterReadOnly){<p class="muted">Đợt đã đóng · lịch sử chỉ xem</p>}
+            @if (!string.IsNullOrWhiteSpace(item.ReviewNote)) { <div class="guidance-review-note"><strong>Phản hồi của giảng viên</strong><p>@item.ReviewNote</p></div> }
+            @if (item.Status is GuidanceMeetingStatus.LogSubmitted or GuidanceMeetingStatus.Completed)
+            {
+                <div class="guidance-meeting-content"><strong>Nội dung đã trao đổi</strong><p>@item.MeetingNotes</p>@if (!string.IsNullOrWhiteSpace(item.NextSteps)){<strong>Việc tiếp theo</strong><p>@item.NextSteps</p>}</div>
+            }
+            @if (!item.IsSemesterReadOnly && item.Status == GuidanceMeetingStatus.Confirmed && item.EndsAt <= DateTimeOffset.UtcNow)
+            {
+                <form asp-action="SubmitLog" method="post" class="guidance-action-form">
+                    <input type="hidden" name="Id" value="@item.Id" />
+                    <div class="form-field"><label for="meeting-notes-@item.Id">Nội dung buổi hướng dẫn</label><textarea id="meeting-notes-@item.Id" name="MeetingNotes" class="hub-input hub-area" rows="3" maxlength="3000" minlength="5" required></textarea></div>
+                    <div class="form-field"><label for="meeting-next-@item.Id">Việc cần làm tiếp theo</label><textarea id="meeting-next-@item.Id" name="NextSteps" class="hub-input hub-area" rows="2" maxlength="1500"></textarea></div>
+                    <button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-send" /></svg> Gửi nhật ký</button>
+                </form>
+            }
+            @if (!item.IsSemesterReadOnly && canCancel && (item.Status is GuidanceMeetingStatus.Confirmed or GuidanceMeetingStatus.NeedsReschedule))
+            {
+                <form asp-action="Reschedule" method="post" class="guidance-action-form guidance-reschedule-form">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <div class="form-field"><label for="reschedule-start-@item.Id">Đề xuất thời gian mới</label><input id="reschedule-start-@item.Id" name="StartsAt" type="datetime-local" value="@item.StartsAt.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" class="hub-input" required /></div>
+                    <div class="form-field"><label for="reschedule-end-@item.Id">Kết thúc</label><input id="reschedule-end-@item.Id" name="EndsAt" type="datetime-local" value="@item.EndsAt.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" class="hub-input" required /></div>
+                    <div class="form-field"><label for="reschedule-place-@item.Id">Địa điểm</label><input id="reschedule-place-@item.Id" name="Location" value="@item.Location" maxlength="220" class="hub-input" /></div>
+                    <button class="outline-button" type="submit">Gửi lịch mới</button>
+                </form>
+            }
+            @if (!item.IsSemesterReadOnly && canCancel)
+            {
+                <form asp-action="Cancel" method="post" class="guidance-cancel-form"><input type="hidden" name="id" value="@item.Id" /><button class="text-danger-button" type="submit">Hủy lịch</button></form>
+            }
+            <details class="guidance-history"><summary>Lịch sử cập nhật (@item.Events.Count)</summary><ol>@foreach(var entry in item.Events){<li><strong>@entry.Action</strong><span>@entry.ActorName · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+        </article>
+    }
+    </div>
+}
+@if ((int)ViewBag.PageCount > 1)
+{
+    <nav class="toolbar" aria-label="Trang lịch hướng dẫn">
+        <span>Trang @ViewBag.Page / @ViewBag.PageCount</span>
+        @if ((int)ViewBag.Page > 1) { <a class="outline-button" asp-route-semesterId="@ViewBag.SemesterId" asp-route-page="@((int)ViewBag.Page - 1)">Trước</a> }
+        @if ((int)ViewBag.Page < (int)ViewBag.PageCount) { <a class="outline-button" asp-route-semesterId="@ViewBag.SemesterId" asp-route-page="@((int)ViewBag.Page + 1)">Tiếp</a> }
+    </nav>
+}
+

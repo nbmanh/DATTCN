@@ -1,0 +1,22 @@
+@model ProjectHub.Web.ViewModels.InternshipRecordCommentsViewModel
+<details class="internship-comments">
+    <summary><svg aria-hidden="true"><use href="#icon-message" /></svg> Trao đổi (@Model.Comments.Count)</summary>
+    @if (Model.Comments.Count > 0)
+    {
+        <ol class="internship-comment-list">
+            @foreach (var comment in Model.Comments.OrderBy(item => item.CreatedAt))
+            {
+                <li><strong>@comment.Author.FullName</strong><time datetime="@comment.CreatedAt.ToString("O")">@comment.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time><p>@comment.Body</p></li>
+            }
+        </ol>
+    }
+    <form asp-area="" asp-controller="InternshipComments" asp-action="Create" method="post" class="internship-comment-form">
+        <input type="hidden" name="reportId" value="@Model.ReportId" />
+        <input type="hidden" name="logId" value="@Model.LogId" />
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <label class="visually-hidden" for="internship-comment-@(Model.ReportId?.ToString("N") ?? Model.LogId?.ToString("N"))">Nội dung trao đổi</label>
+        <textarea id="internship-comment-@(Model.ReportId?.ToString("N") ?? Model.LogId?.ToString("N"))" name="body" rows="2" maxlength="3000" placeholder="Trao đổi về nội dung này" required></textarea>
+        <button class="outline-button" type="submit">Gửi</button>
+    </form>
+</details>
+

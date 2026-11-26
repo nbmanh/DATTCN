@@ -1,0 +1,37 @@
+@model IReadOnlyList<GradeTaskItem>
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Chấm điểm</h1><p>Phiếu chấm: @(ViewBag.RubricName ??"chưa được công bố").</p></div></div>
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead><tr><th>Nhóm</th><th>Đề tài</th><th>Mốc nộp</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="6" class="empty-cell">Chưa có nhóm được phân công để chấm.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.TeamName</strong></td>
+                    <td>@item.TopicTitle</td>
+                    <td>@(item.HasSubmission ? $"{item.MilestoneTitle} · v{item.SubmissionVersion}" :"—")</td>
+                    <td>@(item.Kind switch { EvaluationKind.Advisor =>"Giảng viên hướng dẫn", EvaluationKind.Reviewer =>"Giảng viên phản biện", _ =>"Hội đồng bảo vệ" })</td>
+                    <td>@(item.IsGraded ?"Đã chấm" : item.HasSubmission ?"Chờ chấm" :"Chưa nhận báo cáo")</td>
+                    <td>
+                        @if (item.HasSubmission && !item.IsGraded && item.IsSemesterWritable && ViewBag.RubricName is string)
+                        {
+                            <a class="tiny-link" asp-action="Create" asp-route-teamId="@item.TeamId" asp-route-submissionId="@item.SubmissionId" asp-route-kind="@item.Kind">Chấm điểm <b><svg aria-hidden="true"><use href="#icon-arrow" /></svg></b></a>
+                        }
+                        else if (!item.IsSemesterWritable)
+                        {
+                            <span class="muted">Đợt đã đóng · chỉ xem</span>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+

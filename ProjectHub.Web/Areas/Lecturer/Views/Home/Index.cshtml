@@ -1,0 +1,55 @@
+@model LecturerDashboardViewModel
+<div class="welcome-row role-hero lecturer-hero">
+    <div class="role-hero-copy"><span class="eyebrow">Trang giảng viên</span><h1>Chào @ViewData["DisplayName"]</h1><p>Đề tài, nhóm hướng dẫn và bài nộp.</p></div>
+    <div class="role-hero-actions"><a class="outline-button" asp-controller="Courses" asp-action="Index">Đợt được phân công</a><a class="primary-button" asp-controller="Topics" asp-action="Create">+ Đăng Đề tài</a><a class="outline-button" asp-controller="Teams" asp-action="Create">+ Tạo nhóm</a></div>
+</div>
+<nav class="dashboard-quick-nav" aria-label="Lối tắt công việc giảng viên">
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Courses" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-book" /></svg><span>Đợt được phân công</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Topics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg><span>Đề tài</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Nhóm hướng dẫn</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="GuidanceMeetings" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-meeting" /></svg><span>Lịch hướng dẫn</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-upload" /></svg><span>Bài nộp</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-award" /></svg><span>Chấm điểm</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Internships" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-briefcase" /></svg><span>Sinh viên thực tập</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="AdvisorPreferences" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-list-check" /></svg><span>Ưu tiên hướng dẫn</span></a>
+</nav>
+<section class="stat-grid">
+    <article class="stat-card"><div class="stat-top"><span>Đề tài của tôi</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span></div><div class="stat-value">@Model.TopicCount</div><div class="stat-foot"><span class="muted">Đề tài đã đăng</span><a class="tiny-link" asp-controller="Topics" asp-action="Index">Xem tất cả <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Nhóm hướng dẫn</span><span class="stat-icon violet"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div><div class="stat-value">@Model.TeamCount</div><div class="stat-foot"><span class="muted">Nhóm được phân công</span><a class="tiny-link" asp-controller="Teams" asp-action="Index">Xem nhóm <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Bài nộp</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-upload" /></svg></span></div><div class="stat-value">@Model.SubmissionCount</div><div class="stat-foot"><span class="muted">@Model.PendingFeedbackCount chờ nhận xét</span><a class="tiny-link" asp-controller="Submissions" asp-action="Index">Xem bài nộp <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Chưa chấm</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-clipboard-check" /></svg></span></div><div class="stat-value">@Model.PendingGradeCount</div><div class="stat-foot"><span class="muted">Phiếu chờ chấm</span><a class="tiny-link" asp-controller="Grades" asp-action="Index">Mở rubric <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+</section>
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Bài nộp chờ nhận xét</h2><p>Tối đa 5 bài gần hạn hoặc nộp trễ cần bản xem lại.</p></div><a class="outline-button" asp-controller="Submissions" asp-action="Index">Mở danh sách bài nộp</a></div>
+        @if (Model.PendingSubmissions.Count == 0)
+        {
+            <div class="empty-state spacious"><strong>Không có bài nộp đang chờ nhận xét</strong><small>Khi sinh viên nộp báo cáo mới, bài sẽ xuất hiện tại đây.</small></div>
+        }
+        else
+        {
+            <div class="lecturer-task-list">
+                @foreach (var submission in Model.PendingSubmissions)
+                {
+                    <article class="lecturer-task-row">
+                        <span class="task-marker @(submission.IsLate ?"task-marker-late" :"")" aria-hidden="true"></span>
+                        <div><strong>@submission.TeamName</strong><small>@submission.MilestoneTitle · Nộp @submission.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(submission.IsLate ?" · Trễ hạn" :"")</small></div>
+                        <a class="tiny-link" asp-controller="Submissions" asp-action="Index">Nhận xét <b><svg aria-hidden="true"><use href="#icon-arrow" /></svg></b></a>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+    <section class="panel activity-panel">
+        <div class="panel-heading"><div><h2>Lịch sắp tới</h2><p>Mốc tiến độ và hạn nộp gần nhất.</p></div></div>
+        @if (Model.NextMilestone is null)
+        {
+            <div class="activity-empty"><div class="activity-mark"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></div><strong>Chưa có mốc sắp tới</strong><small>Giáo vụ chưa cấu hình mốc tiến độ tiếp theo.</small></div>
+        }
+        else
+        {
+            <div class="activity-empty"><div class="activity-mark"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></div><strong>@Model.NextMilestone</strong><small>Hạn: @Model.NextMilestoneDueAt?.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small><a class="text-button" asp-controller="Submissions" asp-action="Index">Xem bài nộp <b><svg aria-hidden="true"><use href="#icon-arrow" /></svg></b></a></div>
+        }
+    </section>
+</div>
+

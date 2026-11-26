@@ -1,0 +1,25 @@
+﻿@model SelfPlacementViewModel
+@{
+    var isResubmission = Model.PlacementId.HasValue;
+    var canEditCompany = (bool?)ViewBag.CanEditCompany ?? true;
+    var semester = ((IReadOnlyList<Semester>)ViewBag.Semesters).FirstOrDefault();
+}
+<section class="page-heading"><div><span class="eyebrow">THỰC TẬP</span><h1>@(isResubmission ?"Bổ sung hồ sơ thực tập" :"Khai báo đơn vị tự tìm")</h1></div></section>
+<section class="panel"><form asp-action="@(isResubmission ?"ResubmitPlacement" :"SelfPlacement")" method="post" class="form-grid"><div asp-validation-summary="All" class="validation-summary"></div>
+    @if (isResubmission)
+    {
+        <input type="hidden" asp-for="PlacementId" />
+        <input type="hidden" asp-for="SemesterId" />
+        <div class="form-field"><span class="form-label">Đợt thực tập</span><p>@semester?.Name · @semester?.AcademicYear</p></div>
+    }
+    else
+    {
+        <label>Đợt thực tập<select asp-for="SemesterId"><option value="">Chọn đợt</option>@foreach(var item in (IReadOnlyList<Semester>)ViewBag.Semesters){<option value="@item.Id">@item.Name · @item.AcademicYear</option>}</select></label>
+    }
+    <label>Tên doanh nghiệp<input asp-for="CompanyName" required readonly="@(!canEditCompany)"/></label>
+    <label>Lĩnh vực<input asp-for="Industry" readonly="@(!canEditCompany)"/></label>
+    <label>Người liên hệ<input asp-for="ContactName" required readonly="@(!canEditCompany)"/></label>
+    <label>Email liên hệ<input asp-for="ContactEmail" readonly="@(!canEditCompany)"/></label>
+    <label class="wide">Kế hoạch thực tập<textarea asp-for="Plan" rows="5"></textarea></label>
+    <button class="button-primary">@(isResubmission ?"Gửi bổ sung" :"Gửi xét duyệt")</button>
+</form></section>

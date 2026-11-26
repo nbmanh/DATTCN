@@ -1,0 +1,11 @@
+@{
+    var activeTab = ViewData["NotificationTab"] as string ?? "announcements";
+}
+<nav class="feature-tabs" aria-label="Thông báo">
+    <a class="@(activeTab == "announcements" ? "active" : "")" aria-current="@(activeTab == "announcements" ? "page" : null)" asp-area="" asp-controller="Announcements" asp-action="Index">
+        <svg aria-hidden="true"><use href="#icon-megaphone" /></svg> Thông báo chung
+    </a>
+    <a class="@(activeTab == "notifications" ? "active" : "")" aria-current="@(activeTab == "notifications" ? "page" : null)" asp-area="" asp-controller="Notifications" asp-action="Index">
+        <svg aria-hidden="true"><use href="#icon-bell" /></svg> Của tôi
+    </a>
+</nav>

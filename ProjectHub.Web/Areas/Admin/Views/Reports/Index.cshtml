@@ -1,0 +1,102 @@
+@model IReadOnlyList<SemesterReportViewModel>
+
+<section class="page-heading">
+    <div>
+        <h1>Thống kê và báo cáo</h1>
+        <p>Tiến độ, phân công và kết quả theo từng đợt.</p>
+    </div>
+    <div class="toolbar report-export-actions">
+        <a class="button-primary" asp-action="ExportExcel">Xuất Excel</a>
+        <a class="button-secondary" asp-action="Export">Xuất CSV</a>
+        <button type="button" class="button-secondary" onclick="window.print()">In / lưu PDF</button>
+    </div>
+</section>
+
+<div class="metric-grid">
+    <article class="metric-card"><span>Sinh viên</span><strong>@ViewBag.StudentTotal</strong></article>
+    <article class="metric-card"><span>Doanh nghiệp</span><strong>@ViewBag.CompanyTotal</strong></article>
+    <article class="metric-card"><span>Hồ sơ thực tập chờ phản hồi</span><strong>@ViewBag.PendingApplications</strong></article>
+</div>
+
+<section class="panel">
+    <h2>So sánh các đợt</h2>
+    <p>Quy mô sinh viên, Đề tài, phân công và điểm trung bình.</p>
+    <div class="table-wrap">
+        <table class="report-semester-table">
+            <thead><tr><th>Đợt</th><th>Loại</th><th>Sinh viên</th><th>Đề tài</th><th>Đã phân công</th><th>Quá hạn chưa nộp</th><th>Nộp trễ</th><th>Nơi thực tập</th><th>Điểm TB</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td data-label="Đợt">@item.Name</td><td data-label="Loại">@item.Kind</td>
+                    <td data-label="Sinh viên">@item.Students</td><td data-label="Đề tài">@item.Topics</td>
+                    <td data-label="Đã phân công">@item.AssignedStudents</td><td data-label="Quá hạn chưa nộp">@item.PendingSubmissions</td>
+                    <td data-label="Nộp trễ">@item.LateSubmissions</td><td data-label="Nơi thực tập">@item.InternshipPlacements</td>
+                    <td data-label="Điểm trung bình">@(item.AverageScore?.ToString("0.00") ?? "—")</td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="9" class="empty-cell">Chưa có dữ liệu theo đợt.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Kết quả cuối kỳ</h2>
+    <p>Điểm và tỷ lệ đạt được tính từ kết quả đã công bố.</p>
+    <div class="table-wrap">
+        <table class="report-semester-table">
+            <thead><tr><th>Đợt</th><th>Loại</th><th>Sinh viên</th><th>Đề tài</th><th>Đã phân công</th><th>Quá hạn chưa nộp</th><th>Nộp trễ</th><th>Nơi thực tập</th><th>Điểm TB</th><th>Đã chốt</th><th>Ngưỡng đạt</th><th>Tỷ lệ đạt</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td data-label="Đợt">@item.Name</td><td data-label="Loại">@item.Kind</td>
+                    <td data-label="Sinh viên">@item.Students</td><td data-label="Đề tài">@item.Topics</td>
+                    <td data-label="Đã phân công">@item.AssignedStudents</td><td data-label="Quá hạn chưa nộp">@item.PendingSubmissions</td>
+                    <td data-label="Nộp trễ">@item.LateSubmissions</td><td data-label="Nơi thực tập">@item.InternshipPlacements</td>
+                    <td data-label="Điểm trung bình">@(item.AverageScore?.ToString("0.00") ?? "—")</td>
+                    <td data-label="Đã chốt">@item.FinalizedGrades</td>
+                    <td data-label="Ngưỡng đạt">@(item.PassingScore?.ToString("0.00") ?? "—")</td>
+                    <td data-label="Tỷ lệ đạt">@(item.PassRatePercent?.ToString("0.0") is string rate ? rate + "%" : "—")</td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="12" class="empty-cell">Chưa có kết quả được tổng hợp.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Thực tập theo doanh nghiệp</h2>
+    @{ var companyStats = (IReadOnlyList<CompanyInternshipStats>)ViewBag.CompanyStats; }
+    <div class="table-wrap">
+        <table class="report-company-table">
+            <thead><tr><th>Doanh nghiệp</th><th>Sinh viên được duyệt</th><th>Mức hài lòng TB</th><th>Đề nghị tuyển dụng/giữ lại</th><th>Tỷ lệ có kết quả</th></tr></thead>
+            <tbody>
+            @foreach (var item in companyStats)
+            {
+                <tr><td data-label="Doanh nghiệp">@item.Company</td><td data-label="Sinh viên được duyệt">@item.Placements</td><td data-label="Mức hài lòng TB">@(item.AverageStudentSatisfaction?.ToString("0.00") ?? "—")</td><td data-label="Đề nghị tuyển dụng/giữ lại">@item.EmploymentOffers</td><td data-label="Tỷ lệ có kết quả">@(item.OfferRatePercent?.ToString("0.0") is string rate ? rate + "%" : "—")</td></tr>
+            }
+            @if (companyStats.Count == 0) { <tr><td colspan="5" class="empty-cell">Chưa có kết quả thực tập để tổng hợp.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Phân công theo giảng viên</h2>
+    @{ var lecturerStats = (IReadOnlyList<LecturerWorkloadStats>)ViewBag.LecturerStats; }
+    <div class="table-wrap">
+        <table class="report-lecturer-table">
+            <thead><tr><th>Giảng viên</th><th>Nhóm đồ án hướng dẫn</th><th>Sinh viên đồ án</th><th>Sinh viên thực tập</th><th>Nhóm phản biện</th></tr></thead>
+            <tbody>
+            @foreach (var item in lecturerStats)
+            {
+                <tr><td data-label="Giảng viên">@item.Lecturer</td><td data-label="Nhóm đồ án hướng dẫn">@item.CapstoneTeams</td><td data-label="Sinh viên đồ án">@item.CapstoneStudents</td><td data-label="Sinh viên thực tập">@item.InternshipStudents</td><td data-label="Nhóm phản biện">@item.ReviewerAssignments</td></tr>
+            }
+            @if (lecturerStats.Count == 0) { <tr><td colspan="5" class="empty-cell">Chưa có dữ liệu phân công.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>

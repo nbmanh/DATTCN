@@ -1,0 +1,14 @@
+@{
+    var activeTab = ViewData["MatchingHubTab"] as string ?? "capstone";
+}
+<nav class="feature-tabs" aria-label="Phân công sinh viên">
+    <a class="@(activeTab == "capstone" ? "active" : "")" aria-current="@(activeTab == "capstone" ? "page" : null)" asp-area="Admin" asp-controller="Matching" asp-action="Index">
+        <svg aria-hidden="true"><use href="#icon-lightbulb" /></svg> Đồ án
+    </a>
+    <a class="@(activeTab == "internship" ? "active" : "")" aria-current="@(activeTab == "internship" ? "page" : null)" asp-area="Admin" asp-controller="InternshipMatching" asp-action="Index">
+        <svg aria-hidden="true"><use href="#icon-briefcase" /></svg> Thực tập
+    </a>
+    <a class="@(activeTab == "placements" ? "active" : "")" aria-current="@(activeTab == "placements" ? "page" : null)" asp-area="Admin" asp-controller="Internships" asp-action="Index">
+        <svg aria-hidden="true"><use href="#icon-users" /></svg> Hồ sơ phân công
+    </a>
+</nav>

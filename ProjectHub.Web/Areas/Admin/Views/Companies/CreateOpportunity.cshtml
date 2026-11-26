@@ -1,0 +1,79 @@
+@model OpportunityFormViewModel
+@{
+    ViewData["Nav"] ="companies";
+    ViewData["Title"] ="Đăng vị trí thực tập";
+    ViewData["Section"] ="Đơn vị thực tập";
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Đăng tin tuyển dụng thực tập</h1>
+    </div>
+    <div class="role-hero-actions">
+        <a class="outline-button" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="panel" style="max-width:800px;">
+    <form asp-action="CreateOpportunity" method="post" class="form-stack company-form">
+        <div class="form-row">
+            <div class="form-field">
+                <label for="company-id">Doanh nghiệp đối tác</label>
+                <select id="company-id" name="companyId" asp-items="ViewBag.Companies" class="hub-input" required></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="SemesterId">Đợt thực tập áp dụng</label>
+                <select asp-for="SemesterId" asp-items="ViewBag.Semesters" class="hub-input" required></select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-field">
+                <label asp-for="Title">Tên vị trí / Chức danh thực tập</label>
+                <input asp-for="Title" class="hub-input" required />
+            </div>
+            <div class="form-field">
+                <label asp-for="Capacity">Chỉ tiêu tiếp nhận (SV)</label>
+                <input asp-for="Capacity" type="number" min="1" max="100" class="hub-input" required />
+            </div>
+        </div>
+
+        <div class="form-row form-row-three">
+            <div class="form-field">
+                <label asp-for="Location">Địa điểm làm việc</label>
+                <input asp-for="Location" class="hub-input" />
+            </div>
+            <div class="form-field">
+                <label asp-for="StartsAt">Bắt đầu từ</label>
+                <input asp-for="StartsAt" type="date" class="hub-input" required />
+            </div>
+            <div class="form-field">
+                <label asp-for="EndsAt">Dự kiến kết thúc</label>
+                <input asp-for="EndsAt" type="date" class="hub-input" required />
+            </div>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="Description">Mô tả công việc</label>
+            <textarea asp-for="Description" class="hub-input hub-area" rows="3"></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-field">
+                <label asp-for="Requirements">Yêu cầu chuyên môn</label>
+                <textarea asp-for="Requirements" class="hub-input hub-area" rows="3"></textarea>
+            </div>
+            <div class="form-field">
+                <label asp-for="Benefits">Chế độ &amp; quyền lợi</label>
+                <textarea asp-for="Benefits" class="hub-input hub-area" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a class="outline-button" asp-action="Index">Hủy</a>
+            <button class="primary-button" type="submit">Phát hành vị trí</button>
+        </div>
+    </form>
+</section>
+
+

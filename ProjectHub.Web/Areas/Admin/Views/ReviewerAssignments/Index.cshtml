@@ -1,0 +1,41 @@
+@model IReadOnlyList<ReviewerAssignmentRow>
+<div class="welcome-row">
+    <div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Phân công phản biện</h1><p>@(ViewBag.SemesterName ??"Chưa có đợt") — Khác giảng viên hướng dẫn.</p></div>
+    @if (Model.Count > 0) { <form asp-action="AutoAssign" method="post"><button class="primary-button">Tự phân công nhóm còn thiếu</button></form> }
+</div>
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead><tr><th>Nhóm</th><th>Đề tài</th><th>Giảng viên hướng dẫn</th><th>Phản biện hiện tại</th><th>Phân công</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="5" class="empty-cell">Chưa có nhóm đăng ký đề tài trong học kỳ hoạt động.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.TeamName</strong></td>
+                    <td>@item.TopicTitle</td>
+                    <td>@item.AdvisorName</td>
+                    <td>@(item.ReviewerName ??"Chưa phân công")</td>
+                    <td>
+                        <form asp-action="SetReviewer" method="post" class="inline-form">
+                            <input type="hidden" name="teamId" value="@item.TeamId" />
+                            <select class="hub-input" name="reviewerId">
+                                <option value="">Gỡ phân công</option>
+                                @foreach (var lecturer in item.Lecturers)
+                                {
+                                    <option value="@lecturer.Id" selected="@(item.ReviewerId == lecturer.Id)">@lecturer.FullName</option>
+                                }
+                            </select>
+                            <button class="tiny-link" type="submit">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,216 @@
+@model AccountProfileViewModel
+@{
+    ViewData["Title"] ="Hồ sơ cá nhân";
+    ViewData["Section"] ="Hồ sơ";
+    var initials = string.Join("", Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(part => part[0])).ToUpperInvariant();
+    var code = Model.StudentCode ?? Model.StaffCode;
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Hồ sơ tài khoản</h1>
+    </div>
+    <div class="role-hero-actions">
+        @if (User.IsInRole("Admin") || User.IsInRole("TrainingManager") || User.IsInRole("DepartmentHead"))
+        {
+            <a class="outline-button" asp-area="Admin" asp-controller="Home" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Khu vực quản lý</a>
+        }
+        @if (User.IsInRole("Lecturer"))
+        {
+            <a class="outline-button" asp-area="Lecturer" asp-controller="Home" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Khu vực giảng viên</a>
+        }
+        @if (User.IsInRole("Student"))
+        {
+            <a class="outline-button" asp-area="Student" asp-controller="Home" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Khu vực sinh viên</a>
+        }
+        @if (User.IsInRole("EnterpriseMentor"))
+        {
+            <a class="outline-button" asp-area="Enterprise" asp-controller="Opportunities" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Khu vực doanh nghiệp</a>
+        }
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Cột trái: Thông tin tổng quan & Upload CV / Đổi MK -->
+    <div>
+        <!-- Card thông tin cá nhân -->
+        <section class="panel" style="margin-bottom:18px;">
+            <div style="display:flex; align-items:center; gap:16px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid #f1f5f9;">
+                <div class="profile-avatar" style="width:56px; height:56px; flex:0 0 56px; font-size:18px;">@initials</div>
+                <div>
+                    <h2 style="margin:0 0 4px; font-size:18px;">@Model.FullName</h2>
+                    <span class="status-pill status-open">@Model.Role</span>
+                    <span class="status-pill @(Model.IsActive ?"status-approved" :"status-rejected")" style="margin-left:4px;">
+                        @if (Model.IsActive)
+                        {
+                            <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-check" /></svg> <text>Đang hoạt động</text>
+                        }
+                        else
+                        {
+                            <text>Tạm khóa</text>
+                        }
+                    </span>
+                </div>
+            </div>
+
+            <ul class="criteria-list">
+                <li>
+                    <span>Tên đăng nhập</span>
+                    <strong>@Model.UserName</strong>
+                </li>
+                <li>
+                    <span>Mã sinh viên / Cán bộ</span>
+                    <strong>@(string.IsNullOrWhiteSpace(code) ?"—" : code)</strong>
+                </li>
+                <li>
+                    <span>Địa chỉ Email</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Email) ?"—" : Model.Email)</strong>
+                </li>
+                <li>
+                    <span>Số điện thoại</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ?"—" : Model.PhoneNumber)</strong>
+                </li>
+                <li>
+                    <span>Khoa / Viện</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Department) ?"—" : Model.Department)</strong>
+                </li>
+                <li>
+                    <span>Chuyên ngành</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Major) ?"—" : Model.Major)</strong>
+                </li>
+            </ul>
+        </section>
+
+        <!-- CV sinh viên -->
+        @if (User.IsInRole("Student"))
+        {
+            <section class="panel" style="margin-bottom:18px;">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Hồ sơ năng lực (CV)</h2>
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    @if (Model.HasCv)
+                    {
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+                            <div style="font-size:13px; color:#166534; font-weight:600;">
+                                <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-file" /></svg> Đã có tệp CV được lưu trên hệ thống
+                            </div>
+                            <a class="outline-button" asp-action="DownloadCv" style="min-height:32px; padding:0 12px; font-size:12px;">
+                                Tải xuống CV
+                            </a>
+                        </div>
+                    }
+
+                    <form asp-action="UploadCv" method="post" enctype="multipart/form-data" class="form-stack">
+                        <div class="form-row align-end">
+                            <div class="form-field">
+                                <label for="profile-cv">Tệp CV (PDF, Word; tối đa 10 MB)</label>
+                                <input id="profile-cv" type="file" name="file" accept=".pdf,.doc,.docx" class="hub-input" required />
+                            </div>
+                            <button class="primary-button" type="submit">Lưu CV</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        }
+
+        <!-- Đổi mật khẩu -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Bảo mật &amp; Đổi mật khẩu</h2>
+                </div>
+            </div>
+            <form asp-action="ChangePassword" method="post" class="form-stack">
+                <div class="form-field">
+                    <label for="current-password">Mật khẩu hiện tại</label>
+                    <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" class="hub-input" required />
+                </div>
+                <div class="form-field">
+                    <label for="new-password">Mật khẩu mới (ít nhất 10 ký tự)</label>
+                    <input id="new-password" name="newPassword" type="password" minlength="10" autocomplete="new-password" class="hub-input" required />
+                </div>
+                <button class="outline-button" type="submit">Cập nhật mật khẩu mới</button>
+            </form>
+        </section>
+    </div>
+
+    <!-- Cột phải: Form cập nhật thông tin chi tiết -->
+    <div>
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Cập nhật thông tin chi tiết</h2>
+                </div>
+            </div>
+
+            <form asp-action="Save" method="post" class="profile-detail-form">
+                <div class="form-row">
+                    <div class="form-field">
+                        <label asp-for="FullName">Họ và tên</label>
+                        <input asp-for="FullName" class="hub-input" required />
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="PhoneNumber">Số điện thoại liên lạc</label>
+                        <input asp-for="PhoneNumber" class="hub-input" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field">
+                        <label asp-for="Department">Khoa / Viện quản lý</label>
+                        <input asp-for="Department" class="hub-input" readonly />
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Major">Chuyên ngành đào tạo</label>
+                        <input asp-for="Major" class="hub-input" readonly />
+                    </div>
+                </div>
+
+                @if (User.IsInRole("Student"))
+                {
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label asp-for="GPA">Điểm GPA (thang 4.0)</label>
+                            <input asp-for="GPA" type="number" min="0" max="4" step="0.01" class="hub-input" readonly />
+                        </div>
+                        <div class="form-field">
+                            <label asp-for="Skills">Kỹ năng / Công nghệ sở trường</label>
+                            <input asp-for="Skills" class="hub-input" />
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Interests">Lĩnh vực quan tâm / Hướng nghiên cứu</label>
+                        <input asp-for="Interests" class="hub-input" />
+                    </div>
+                }
+
+                @if (User.IsInRole("Lecturer"))
+                {
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label asp-for="ResearchAreas">Hướng nghiên cứu chính</label>
+                            <input asp-for="ResearchAreas" class="hub-input" />
+                        </div>
+                        <div class="form-field">
+                            <label for="supervisor-capacity">Hạn mức SV tối đa</label>
+                            <input id="supervisor-capacity" name="SupervisorCapacity" type="number" min="0" max="100" value="@Model.SupervisorCapacity" class="hub-input" />
+                        </div>
+                    </div>
+                }
+
+                <div class="form-field">
+                    <label asp-for="Biography">Giới thiệu bản thân / Tiểu sử</label>
+                    <textarea asp-for="Biography" class="hub-input hub-area" rows="4"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button class="primary-button" type="submit">Lưu thay đổi hồ sơ</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+

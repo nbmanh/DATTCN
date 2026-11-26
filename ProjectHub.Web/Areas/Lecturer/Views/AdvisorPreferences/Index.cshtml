@@ -1,0 +1,19 @@
+@model AdvisorPreferencePageViewModel
+@{
+    var semesters = (IReadOnlyList<Semester>)ViewBag.Semesters;
+}
+<section class="page-heading"><div><span class="eyebrow">GIẢNG VIÊN</span><h1>Xếp thứ tự ưu tiên sinh viên</h1><p>Ưu tiên sinh viên đăng ký đề tài của bạn.</p></div></section>
+<section class="panel">
+    <form method="get" class="toolbar">
+        <label>Đợt đồ án<select name="semesterId" onchange="this.form.submit()"><option value="">Chọn đợt</option>@foreach(var item in semesters){<option value="@item.Id" selected="@(Model.SemesterId == item.Id)">@item.CohortName — @item.Name — @item.AcademicYear</option>}</select></label>
+    </form>
+    @if(Model.SemesterId == Guid.Empty){<p>Bạn chưa được phân công phụ trách đợt đồ án.</p>}
+    else if(!Model.CanEdit){<p>@Model.SemesterName — Đợt đã khóa; xếp hạng chỉ xem được.</p>}
+    else
+    {
+        <p>@Model.SemesterName — Ưu tiên xếp hạng trước GPA.</p>
+        <form asp-action="Save" method="post"><input type="hidden" name="semesterId" value="@Model.SemesterId"/><div class="table-wrap"><table><thead><tr><th>Mã SV</th><th>Sinh viên</th><th>Ngành</th><th>GPA</th><th>Ưu tiên giảng viên</th></tr></thead><tbody>
+        @for(var i=0;i<Model.Students.Count;i++){var student=Model.Students[i];<tr><td>@student.Code<input type="hidden" name="selections[@i].StudentId" value="@student.StudentId"/></td><td>@student.Name</td><td>@student.Major</td><td>@(student.Gpa?.ToString("0.00")??"—")</td><td><select name="selections[@i].Rank"><option value="0">Chưa xếp hạng</option>@for(var rank=1;rank<=Model.Students.Count;rank++){<option value="@rank" selected="@(student.Rank == rank)">@rank</option>}</select></td></tr>}
+        </tbody></table></div><button class="button-primary">Lưu xếp hạng</button></form>
+    }
+</section>

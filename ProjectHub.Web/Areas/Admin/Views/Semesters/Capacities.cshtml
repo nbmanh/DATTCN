@@ -1,0 +1,76 @@
+@model SemesterLecturerCapacityPage
+@{
+    ViewData["Title"] ="Hạn mức hướng dẫn";
+    ViewData["Section"] ="Hạn mức hướng dẫn";
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Hạn mức hướng dẫn</h1>
+        <p>@Model.SemesterName · @(Model.Kind == SemesterKind.Capstone ?"Đồ án" :"Thực tập")</p>
+    </div>
+    <a class="outline-button" asp-action="Index">Quay lại danh sách đợt</a>
+</div>
+
+<section class="panel table-panel semester-capacity-panel">
+    <table class="hub-table">
+        <thead>
+            <tr><th>Giảng viên</th><th>Sinh viên đang hướng dẫn</th><th>Hạn mức đợt này</th><th></th></tr>
+        </thead>
+        <tbody>
+        @if (Model.Lecturers.Count == 0)
+        {
+            <tr><td colspan="4" class="empty-cell">Chưa có giảng viên trong phạm vi đợt này.</td></tr>
+        }
+        else
+        {
+            foreach (var lecturer in Model.Lecturers)
+            {
+                var effectiveCapacity = lecturer.SemesterCapacity ?? lecturer.DefaultCapacity;
+                <tr>
+                    <td><strong>@lecturer.LecturerName</strong></td>
+                    <td>
+                        @lecturer.CurrentLoad
+                        @if (effectiveCapacity.HasValue && lecturer.CurrentLoad > effectiveCapacity.Value)
+                        {
+                            <span class="status-pill status-pending">Vượt hạn mức</span>
+                        }
+                    </td>
+                    <td>
+                        @if (Model.IsArchived)
+                        {
+                            <span>@(lecturer.SemesterCapacity?.ToString() ?? lecturer.DefaultCapacity?.ToString() ??"Không giới hạn")</span>
+                        }
+                        else
+                        {
+                            <form asp-action="SaveCapacity" method="post" class="semester-capacity-form">
+                                <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                                <input type="hidden" name="lecturerId" value="@lecturer.LecturerId" />
+                                <input class="hub-input" type="number" name="capacity" min="0" max="500"
+                                       value="@lecturer.SemesterCapacity" placeholder="@(lecturer.DefaultCapacity?.ToString() ??"Không giới hạn")"
+                                       aria-label="Hạn mức hướng dẫn của @lecturer.LecturerName" />
+                                <button class="outline-button" type="submit" title="Lưu hạn mức">
+                                    <svg aria-hidden="true"><use href="#icon-check" /></svg>
+                                    Lưu
+                                </button>
+                            </form>
+                            <small class="table-subtext">@(lecturer.SemesterCapacity.HasValue ? $"Mặc định: {lecturer.DefaultCapacity?.ToString() ??"không giới hạn"}" :"Đang dùng hạn mức mặc định")</small>
+                        }
+                    </td>
+                    <td>
+                        @if (!Model.IsArchived)
+                        {
+                            <form asp-action="SaveCapacity" method="post" class="semester-capacity-reset">
+                                <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                                <input type="hidden" name="lecturerId" value="@lecturer.LecturerId" />
+                                <button class="tiny-link" type="submit" title="Dùng hạn mức mặc định">Mặc định</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</section>
+

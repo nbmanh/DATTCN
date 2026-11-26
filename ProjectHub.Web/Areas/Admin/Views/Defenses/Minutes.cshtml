@@ -1,0 +1,58 @@
+@model DefenseMinutesPage
+@{
+    ViewData["Title"] ="Biên bản bảo vệ";
+}
+
+<div class="print-actions">
+    <a class="button-secondary" asp-action="Index">Quay lại</a>
+    <button class="button-primary" type="button" onclick="window.print()">In / lưu PDF</button>
+</div>
+
+<article class="defense-minutes-sheet">
+    <header class="defense-minutes-header">
+        <p>ĐỢT @Model.SemesterName — NĂM HỌC @Model.AcademicYear</p>
+        <h1>BIÊN BẢN BẢO VỆ ĐỒ ÁN</h1>
+        <p>@Model.TopicTitle</p>
+    </header>
+
+    <dl class="defense-minutes-meta">
+        <div><dt>Nhóm</dt><dd>@Model.TeamName</dd></div>
+        <div><dt>Giảng viên hướng dẫn</dt><dd>@Model.AdvisorName</dd></div>
+        <div><dt>Thời gian</dt><dd>@(Model.StartsAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ??"Chưa xếp lịch") — @(Model.EndsAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ??"")</dd></div>
+        <div><dt>Phòng</dt><dd>@(string.IsNullOrWhiteSpace(Model.Room) ?"Chưa xếp phòng" : Model.Room)</dd></div>
+    </dl>
+
+    <h2>Sinh viên thực hiện</h2>
+    <table class="defense-minutes-table">
+        <thead><tr><th>STT</th><th>Mã sinh viên</th><th>Họ và tên</th><th>Ký tên</th></tr></thead>
+        <tbody>
+        @foreach (var student in Model.Students)
+        {
+            <tr><td>@student.Number</td><td>@student.StudentCode</td><td>@student.FullName</td><td></td></tr>
+        }
+        </tbody>
+    </table>
+
+    <h2>Hội đồng bảo vệ</h2>
+    <table class="defense-minutes-table">
+        <thead><tr><th>Vai trò</th><th>Họ và tên</th><th>Ký tên</th></tr></thead>
+        <tbody>
+        @foreach (var member in Model.Committee)
+        {
+            <tr><td>@member.Role</td><td>@member.FullName</td><td></td></tr>
+        }
+        @if (Model.Committee.Count == 0)
+        {
+            <tr><td colspan="3">Chưa phân công hội đồng.</td></tr>
+        }
+        </tbody>
+    </table>
+
+    <h2>Nhận xét và kết luận</h2>
+    <div class="defense-minutes-content">@Model.Minutes</div>
+
+    <footer class="defense-minutes-signatures">
+        <div><strong>ĐẠI DIỆN HỘI ĐỒNG</strong><span>(ký và ghi rõ họ tên)</span></div>
+        <div><strong>ĐẠI DIỆN SINH VIÊN</strong><span>(ký và ghi rõ họ tên)</span></div>
+    </footer>
+</article>

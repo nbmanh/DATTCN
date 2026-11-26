@@ -1,0 +1,65 @@
+﻿@model IReadOnlyList<Submission>
+<div class="welcome-row">
+    <div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Bài nộp</h1><p>Lưu phiên bản mới mỗi lần nộp. PDF, Word hoặc ZIP, tối đa 10 MB.</p></div>
+    @if (ViewBag.CanSubmit as bool? == true)
+    {
+        <a class="primary-button" asp-action="Create" asp-route-semesterId="@ViewBag.SemesterId">+ Nộp bài</a>
+    }
+</div>
+@if (ViewBag.Semesters is not null)
+{
+    <form method="get" class="toolbar team-semester-filter"><label for="submission-semester">Kỳ · môn</label><select id="submission-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()"></select></form>
+}
+@{
+    var milestoneStatuses = ViewBag.MilestoneStatuses as IReadOnlyList<StudentMilestoneStatus> ?? Array.Empty<StudentMilestoneStatus>();
+}
+<section class="panel submission-progress-panel">
+    <div class="panel-heading"><h2>Tiến độ theo mốc</h2><span>@milestoneStatuses.Count(milestone => milestone.LatestVersion.HasValue) / @milestoneStatuses.Count đã nộp</span></div>
+    @if (milestoneStatuses.Count == 0)
+    {
+        <p class="empty-cell">Chưa có mốc nộp được mở cho nhóm.</p>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="hub-table"><thead><tr><th>Mốc</th><th>Hạn nộp</th><th>Phiên bản mới nhất</th><th>Trạng thái</th></tr></thead><tbody>
+        @foreach (var milestone in milestoneStatuses)
+        {
+            var statusClass = milestone.Status is "Quá hạn" or "Đã nộp muộn" ? "status-rejected"
+                : milestone.Status == "Đã nhận xét" ? "status-approved"
+                : milestone.Status == "Chờ nhận xét" ? "status-pending" : "status-open";
+            <tr><td><strong>@milestone.Title</strong></td><td>@milestone.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@(milestone.LatestVersion.HasValue ? $"v{milestone.LatestVersion}" : "—")</td><td><span class="status-pill @statusClass">@milestone.Status</span></td></tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead><tr><th>Mốc</th><th>Phiên bản</th><th>Tệp</th><th>Trạng thái</th><th>Nhận xét</th><th>Thời điểm</th><th>Góp ý theo phiên bản</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="7" class="empty-cell">Chưa có bài nộp.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.Milestone.Title</strong></td>
+                    <td>v@item.VersionNumber</td>
+                    <td><a asp-action="Download" asp-route-id="@item.Id">@item.OriginalFileName</a><br /><small>@(string.IsNullOrWhiteSpace(item.Note) ?"" : item.Note)</small></td>
+                    <td>@(item.IsLate ?"Nộp muộn" :"Đúng hạn")</td>
+                    <td>@(string.IsNullOrWhiteSpace(item.Feedback) ?"Chưa có nhận xét" : item.Feedback)<br />
+                        @if (item.FeedbackAt.HasValue)
+                        {
+                            <small>@item.FeedbackBy?.FullName · @item.FeedbackAt.Value.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small>
+                        }
+                    </td>
+                    <td>@item.SubmittedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@foreach(var comment in item.Comments.OrderBy(x=>x.CreatedAt)){<small><strong>@comment.Author.FullName</strong>: @comment.Body<br/></small>}@if (ViewBag.CanComment as bool? == true){<form asp-controller="SubmissionComments" asp-area="" asp-action="Create" method="post"><input type="hidden" name="submissionId" value="@item.Id"/><input type="hidden" name="returnUrl" value="/Student/Submissions?semesterId=@ViewBag.SemesterId"/><input name="body" maxlength="3000" placeholder="Góp ý phiên bản này" required/><button class="tiny-link">Gửi</button></form>}</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>

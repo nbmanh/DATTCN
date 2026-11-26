@@ -1,0 +1,84 @@
+@model RubricFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Tạo phiếu chấm điểm</h1></div></div>
+<form asp-action="Create" method="post" class="hub-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="Name"></label>
+    <input class="hub-input" asp-for="Name" />
+    <span asp-validation-for="Name" class="field-error"></span>
+    <label asp-for="Purpose">Dùng cho</label>
+    <select class="hub-input" asp-for="Purpose"><option value="Capstone">Đồ án</option><option value="InternshipCompany">Đánh giá của doanh nghiệp</option><option value="InternshipFaculty">Đánh giá của giảng viên thực tập</option></select>
+    <label class="remember"><input asp-for="IsPublished" /><span>Công bố để người đánh giá sử dụng</span></label>
+    <h2 class="form-sub">Tiêu chí</h2>
+    <div id="rubric-criteria-list">
+        @for (var i = 0; i < Model.Criteria.Count; i++)
+        {
+            <fieldset class="rubric-criterion-fields">
+                <legend>Tiêu chí @(i + 1)</legend>
+                <label asp-for="Criteria[i].Name">Tên tiêu chí</label>
+                <input class="hub-input" asp-for="Criteria[i].Name" placeholder="Tên tiêu chí" />
+                <label asp-for="Criteria[i].Description">Mô tả tiêu chí</label>
+                <input class="hub-input" asp-for="Criteria[i].Description" placeholder="Mô tả tiêu chí" />
+                <label asp-for="Criteria[i].LevelDescriptions">Mô tả các mức điểm</label>
+                <textarea class="hub-input" asp-for="Criteria[i].LevelDescriptions" rows="2" placeholder="Mô tả các mức điểm"></textarea>
+                <label asp-for="Criteria[i].WeightPercentage">Trọng số (%)</label>
+                <input class="hub-input" asp-for="Criteria[i].WeightPercentage" />
+                <label asp-for="Criteria[i].MaxScore">Điểm tối đa</label>
+                <input class="hub-input" asp-for="Criteria[i].MaxScore" />
+                <button class="text-danger-button rubric-remove-criterion" type="button">Xóa tiêu chí</button>
+            </fieldset>
+        }
+    </div>
+    <template id="rubric-criterion-template">
+        <fieldset class="rubric-criterion-fields">
+            <legend></legend>
+            <label for="Criteria___index__Name">Tên tiêu chí</label>
+            <input class="hub-input" id="Criteria___index__Name" name="Criteria[__index__].Name" maxlength="180" required placeholder="Tên tiêu chí" />
+            <label for="Criteria___index__Description">Mô tả tiêu chí</label>
+            <input class="hub-input" id="Criteria___index__Description" name="Criteria[__index__].Description" maxlength="1000" placeholder="Mô tả tiêu chí" />
+            <label for="Criteria___index__LevelDescriptions">Mô tả các mức điểm</label>
+            <textarea class="hub-input" id="Criteria___index__LevelDescriptions" name="Criteria[__index__].LevelDescriptions" maxlength="2000" rows="2" placeholder="Mô tả các mức điểm"></textarea>
+            <label for="Criteria___index__WeightPercentage">Trọng số (%)</label>
+            <input class="hub-input" id="Criteria___index__WeightPercentage" name="Criteria[__index__].WeightPercentage" type="number" min="0.01" max="100" step="0.01" value="25" required />
+            <label for="Criteria___index__MaxScore">Điểm tối đa</label>
+            <input class="hub-input" id="Criteria___index__MaxScore" name="Criteria[__index__].MaxScore" type="number" min="0.5" max="10" step="0.5" value="10" required />
+            <button class="text-danger-button rubric-remove-criterion" type="button">Xóa tiêu chí</button>
+        </fieldset>
+    </template>
+    <button class="outline-button" id="rubric-add-criterion" type="button">+ Thêm tiêu chí</button>
+    <div class="form-actions"><button class="primary-button" type="submit">Lưu rubric</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>
+
+<script>
+    (() => {
+        const list = document.getElementById('rubric-criteria-list');
+        const template = document.getElementById('rubric-criterion-template');
+        const renumber = () => [...list.querySelectorAll('.rubric-criterion-fields')].forEach((fieldset, index) => {
+            fieldset.querySelector('legend').textContent = `Tiêu chí ${index + 1}`;
+            fieldset.querySelectorAll('[name]').forEach(field => {
+                field.name = field.name.replace(/Criteria\[\d+\]/, `Criteria[${index}]`);
+                if (field.id) field.id = field.id.replace(/Criteria_\d+__/, `Criteria_${index}__`);
+            });
+            fieldset.querySelectorAll('label[for]').forEach(label => {
+                label.htmlFor = label.htmlFor.replace(/Criteria_\d+__/, `Criteria_${index}__`);
+            });
+        });
+        document.getElementById('rubric-add-criterion').addEventListener('click', () => {
+            if (list.querySelectorAll('.rubric-criterion-fields').length >= 20) return;
+            const index = list.querySelectorAll('.rubric-criterion-fields').length;
+            const fragment = template.content.cloneNode(true);
+            fragment.querySelectorAll('[name], [id], label[for]').forEach(field => {
+                if (field.name) field.name = field.name.replace('__index__', index);
+                if (field.id) field.id = field.id.replace('__index__', index);
+                if (field.htmlFor) field.htmlFor = field.htmlFor.replace('__index__', index);
+            });
+            list.append(fragment);
+            renumber();
+        });
+        list.addEventListener('click', event => {
+            const button = event.target.closest('.rubric-remove-criterion');
+            if (!button || list.querySelectorAll('.rubric-criterion-fields').length <= 1) return;
+            button.closest('.rubric-criterion-fields').remove();
+            renumber();
+        });
+    })();
+</script>

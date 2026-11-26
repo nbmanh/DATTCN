@@ -1,0 +1,89 @@
+@model IReadOnlyList<ProjectArchiveTeamViewModel>
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">KHO LƯU TRỮ</span>
+        <h1>Đồ án các khóa trước</h1>
+        <p>Tra cứu nhóm, Đề tài và các phiên bản báo cáo trong đợt đã khóa.</p>
+    </div>
+</section>
+
+<section class="panel" style="margin-bottom:16px">
+    <form method="get" class="filter-bar archive-filter">
+        <input class="hub-input" type="search" name="search" value="@ViewBag.Search" placeholder="Tìm Đề tài, nhóm hoặc sinh viên" aria-label="Tìm Đề tài, nhóm hoặc sinh viên" />
+        <select class="hub-input" name="semesterId" asp-items="ViewBag.Semesters">
+            <option value="">Tất cả đợt đã lưu trữ</option>
+        </select>
+        <button class="button-primary" type="submit">Tìm trong kho</button>
+    </form>
+</section>
+
+<section class="panel table-panel">
+    @if ((bool)ViewBag.ResultLimitReached)
+    {
+        <p class="table-subtext">Đang hiển thị tối đa 500 kết quả. Hãy chọn đợt hoặc thu hẹp từ khóa.</p>
+    }
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg></span>
+            <strong>Chưa tìm thấy đồ án lưu trữ</strong>
+            <small>Chọn một đợt đã lưu trữ hoặc kiểm tra lại từ khóa.</small>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead><tr><th>Đề tài / Đợt</th><th>Nhóm và sinh viên</th><th>Báo cáo đã nộp</th><th>Kho tham khảo</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@item.Topic</strong>
+                            <span class="table-subtext">@item.Semester · @item.AcademicYear</span>
+                            <span class="table-subtext">@item.Department · @item.Major</span>
+                        </td>
+                        <td>
+                            <form asp-action="SetPublic" method="post">
+                                <input type="hidden" name="topicId" value="@item.TopicId" />
+                                <input type="hidden" name="isPublic" value="@(!item.IsArchivePublic)" />
+                                <button class="@(item.IsArchivePublic ?"outline-button" :"button-primary")" type="submit">@(item.IsArchivePublic ?"Ẩn" :"Công khai tóm tắt")</button>
+                            </form>
+                        </td>
+                        <td>
+                            <strong>@item.Team</strong>
+                            <span class="table-subtext">@string.Join(",", item.Members)</span>
+                        </td>
+                        <td>
+                            @if (item.Submissions.Count == 0)
+                            {
+                                <span class="table-subtext">Chưa có báo cáo</span>
+                            }
+                            else
+                            {
+                                <ul class="archive-submissions">
+                                @foreach (var submission in item.Submissions)
+                                {
+                                    <li>
+                                        <a asp-action="Download" asp-route-id="@submission.Id">
+                                            @submission.Milestone · v@submission.Version
+                                        </a>
+                                        <span class="table-subtext">@submission.FileName · @submission.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(submission.IsLate ?" · Nộp trễ" :"")</span>
+                                        @if (!string.IsNullOrWhiteSpace(submission.Feedback))
+                                        {
+                                            <span class="table-subtext">Nhận xét: @submission.Feedback</span>
+                                        }
+                                    </li>
+                                }
+                                </ul>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+

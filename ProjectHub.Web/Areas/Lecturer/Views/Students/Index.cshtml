@@ -1,0 +1,56 @@
+@{
+    var course = (Semester)ViewBag.Course;
+    var rows = (IReadOnlyList<LecturerRosterRow>)ViewBag.Rows;
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span>
+        <h1>Danh sách sinh viên</h1>
+        <p>@course.CohortName — @course.CourseName — @course.Name</p>
+    </div>
+    <a class="outline-button" asp-area="Lecturer" asp-controller="Courses" asp-action="Index">Về đợt được phân công</a>
+</div>
+
+<form asp-action="Index" method="get" class="course-filter-bar">
+    <label for="semesterId">Khóa / môn</label>
+    <select id="semesterId" class="hub-input" name="semesterId" asp-items="ViewBag.Courses"></select>
+    <button class="outline-button" type="submit">Mở danh sách</button>
+</form>
+
+<section class="panel table-panel roster-table-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Sinh viên (@rows.Count)</h2>
+            <p>Danh sách do Phòng đào tạo cặp nhết.</p>
+        </div>
+        @if (!course.IsActive || course.IsArchived)
+        {
+            <span class="status-pill status-closed">Đợt đã đóng — chỉ xem</span>
+        }
+    </div>
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Nhóm</th><th>Điểm môn</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+            @if (rows.Count == 0)
+            {
+                <tr><td colspan="5" class="empty-cell">Chưa có sinh viên trong danh sách môn này.</td></tr>
+            }
+            else
+            {
+                foreach (var item in rows)
+                {
+                    <tr>
+                        <td>@item.StudentCode</td>
+                        <td><strong>@item.StudentName</strong></td>
+                        <td>@(item.TeamName ??"Chưa xếp nhóm")</td>
+                        <td>@(item.Score?.ToString("0.##") ??"—")</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Note) ?"—" : item.Note)</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

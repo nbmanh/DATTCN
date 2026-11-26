@@ -1,0 +1,120 @@
+﻿
+Danh sách chức năng website quản lý thực tập và đồ án sinh viên
+Danh sách mở rộng từ khung 11 mục ban đầu, bổ sung các nhóm chức năng còn thiếu: ghép cặp, rubric, thông báo, lưu vết và các ca ngoại lệ.
+1. Quản trị hệ thống và phân quyền
+Quản lý tài khoản, đăng nhập (có thể tích hợp SSO/email trường), đổi/khôi phục mật khẩu.
+Vai trò: Quản trị hệ thống, Quản lý/Phòng đào tạo, Trưởng bộ môn/Khoa, Giảng viên (hướng dẫn, phản biện), Sinh viên, Doanh nghiệp/Người hướng dẫn thực tập. Một người có thể mang nhiều vai trò.
+Phân quyền theo vai trò và theo phạm vi dữ liệu (khoa, ngành, đợt).
+Nhập hàng loạt người dùng từ Excel.
+Nhật ký hệ thống (audit log): ai sửa/ghép/chấm gì, lúc nào.
+Cấu hình chung: năm học, học kỳ, danh mục ngành/chuyên ngành, mẫu biểu.
+2. Quản lý đợt thực tập và đợt đồ án
+Tạo đợt (thực tập/đồ án) theo học kỳ, ngành, hệ đào tạo.
+Thiết lập mốc thời gian: đăng ký đề tài, chọn hướng, ghép cặp, nộp báo cáo từng giai đoạn, đánh giá, bảo vệ, đóng đợt.
+Thiết lập điều kiện tham gia (ví dụ: đủ tín chỉ, đủ điều kiện tiên quyết) và danh sách sinh viên đủ điều kiện.
+Mở/khóa chức năng theo mốc thời gian.
+3. Quản lý trang cá nhân
+Sinh viên: thông tin, lớp, ngành, GPA, kỹ năng, lĩnh vực quan tâm, CV.
+Giảng viên: thông tin, chuyên môn, hướng nghiên cứu, hạn mức số sinh viên hướng dẫn theo đợt.
+Doanh nghiệp/người hướng dẫn: thông tin liên hệ, vị trí, lĩnh vực.
+4. Quản lý đồ án
+4.1. Đề tài
+Giảng viên đăng ký đề tài: tên, mô tả, mục tiêu, yêu cầu kiến thức, công nghệ, lĩnh vực/hướng, số sinh viên tối đa, tài liệu đính kèm.
+Quy trình duyệt đề tài (bộ môn/khoa duyệt, yêu cầu chỉnh sửa, từ chối).
+Kiểm tra trùng lặp đề tài, tham khảo đề tài các khóa trước.
+Cho phép sinh viên đề xuất đề tài riêng (nếu chính sách cho phép), giảng viên xét duyệt.
+Kho đề tài: lưu trữ và tìm kiếm theo năm, hướng, giảng viên.
+4.2. Sinh viên chọn hướng và nguyện vọng
+Sinh viên chọn hướng/lĩnh vực quan tâm, và/hoặc xếp hạng nguyện vọng đề tài theo thứ tự ưu tiên.
+Cho phép sửa nguyện vọng trong thời hạn, khóa khi hết hạn.
+Đăng ký theo nhóm (nếu đồ án làm nhóm), có nhóm trưởng và xác nhận thành viên.
+Giảng viên cũng có thể xếp hạng sinh viên ưu tiên (để dùng cho ghép hai phía).
+4.3. Ghép cặp sinh viên – đề tài
+Ghép tự động bằng thuật toán, cho phép chọn thuật toán: Gale-Shapley (sinh viên đề xuất hoặc đề tài đề xuất), Serial Dictatorship (theo điểm/GPA), Hungarian/tối ưu tổng độ hài lòng, v.v.
+Cấu hình tiêu chí xếp hạng: GPA, thời điểm đăng ký, mức độ phù hợp kỹ năng.
+Xử lý ràng buộc: hạn mức mỗi đề tài, sinh viên không có nguyện vọng hợp lệ, đồng hạng (tie-breaking).
+Chạy thử (preview/simulation), xem kết quả trước khi công bố, so sánh kết quả giữa các thuật toán.
+Ghép thủ công: kéo thả/chọn tay, chỉnh sửa kết quả tự động, khóa cặp đã chốt rồi chạy lại phần còn lại.
+Công bố kết quả, sinh viên xác nhận; có vòng bổ sung cho sinh viên/đề tài chưa được ghép.
+Chỉ số đánh giá kết quả: tỷ lệ sinh viên được nguyện vọng 1/2/3, số cặp bất ổn (blocking pairs).
+Lưu lịch sử các lần chạy và tham số.
+4.4. Ghép giảng viên
+Ghép giảng viên hướng dẫn (nếu đề tài do giảng viên đăng thì mặc nhiên là người đăng; nếu đề tài do sinh viên đề xuất thì cần ghép).
+Ghép giảng viên phản biện, hội đồng bảo vệ (tránh trùng người hướng dẫn, cân bằng tải, phù hợp chuyên môn).
+Hỗ trợ cả tự động và thủ công, cảnh báo vượt hạn mức hoặc xung đột lợi ích.
+4.5. Theo dõi quá trình thực hiện
+Kế hoạch làm việc, mốc công việc (milestone) giữa sinh viên và giảng viên.
+Nhật ký gặp mặt/hướng dẫn, lịch hẹn, xác nhận của giảng viên.
+Sinh viên nộp báo cáo theo đợt: upload file, phiên bản, hạn nộp, nộp trễ, nộp lại.
+Kiểm tra định dạng/dung lượng file, có thể tích hợp kiểm tra đạo văn.
+Nhắc hạn nộp tự động.
+4.6. Đánh giá đồ án
+Xây dựng thư viện rubric: tiêu chí, trọng số, mức điểm, mô tả từng mức; dùng lại giữa các đợt.
+Giảng viên hướng dẫn đánh giá theo đợt/giai đoạn; phản biện, hội đồng chấm riêng.
+Tính điểm tự động theo trọng số, tổng hợp điểm cuối kỳ.
+Nhận xét, góp ý kèm theo; sinh viên xem kết quả (có thể điều chỉnh thời điểm công bố).
+Xử lý đánh giá lại, phúc khảo.
+Điều phối bảo vệ: lịch bảo vệ, phòng, hội đồng, biên bản, phiếu chấm.
+5. Quản lý thực tập
+5.1. Đơn vị thực tập và tin tuyển dụng
+Hồ sơ doanh nghiệp: thông tin, lĩnh vực, địa chỉ, người liên hệ, trạng thái hợp tác/biên bản ghi nhớ.
+Doanh nghiệp tự đăng ký tài khoản và chờ khoa duyệt.
+Đăng tin tuyển dụng/vị trí thực tập: mô tả, yêu cầu, số lượng, thời gian, địa điểm, chế độ.
+Duyệt tin; sinh viên tìm kiếm, lọc, ứng tuyển; doanh nghiệp xem hồ sơ và phản hồi (nhận/từ chối/phỏng vấn).
+Trường hợp sinh viên tự tìm nơi thực tập: khai báo đơn vị, khoa xét duyệt.
+Ghép sinh viên – đơn vị (có thể dùng lại thuật toán ghép cặp ở phần đồ án).
+5.2. Phân công người hướng dẫn
+Người hướng dẫn tại doanh nghiệp và giảng viên theo dõi của trường cho từng sinh viên.
+Thủ tục giấy tờ: giấy giới thiệu, phiếu tiếp nhận, cam kết, xác nhận của đơn vị (upload hoặc xuất mẫu).
+5.3. Nội dung và quá trình thực tập
+Đề cương/kế hoạch thực tập: nội dung, mục tiêu, kế hoạch theo tuần.
+Nhật ký thực tập (hằng ngày/tuần): công việc, thời gian, kết quả, khó khăn; người hướng dẫn xác nhận, nhận xét.
+Báo cáo định kỳ và báo cáo cuối kỳ.
+Điểm danh/xác nhận chuyên cần (nếu cần).
+Theo dõi cảnh báo: sinh viên không cập nhật nhật ký, vắng, đổi/rút khỏi đơn vị.
+5.4. Đánh giá thực tập
+Rubric riêng cho người hướng dẫn tại doanh nghiệp và cho giảng viên.
+Phiếu đánh giá trực tuyến cho doanh nghiệp (thái độ, kỹ năng, chuyên môn).
+Sinh viên đánh giá lại đơn vị thực tập (để khoa tham khảo cho khóa sau).
+Tổng hợp điểm theo trọng số, xuất bảng điểm.
+6. Trao đổi thông tin
+Thông báo chung theo đợt, theo lớp, theo nhóm.
+Nhắn tin/bình luận giữa sinh viên – giảng viên – doanh nghiệp, gắn với từng báo cáo hoặc nhật ký.
+Góp ý trực tiếp trên bài nộp (comment theo từng phiên bản).
+Thông báo trong hệ thống kèm email (nhắc hạn, có kết quả ghép, có điểm mới).
+Lịch chung: hạn nộp, lịch gặp, lịch bảo vệ.
+7. Thống kê và báo cáo
+Dashboard cho quản lý: số đề tài, số sinh viên đã/chưa ghép, tiến độ nộp báo cáo, số bị trễ hạn.
+Thống kê theo đợt, ngành, giảng viên, doanh nghiệp: tải hướng dẫn, phân bố điểm, tỷ lệ đạt.
+Thống kê ghép cặp: mức độ thỏa mãn nguyện vọng, đề tài nhiều/ít người chọn.
+Thống kê thực tập: số sinh viên theo doanh nghiệp, tỷ lệ có việc làm/được giữ lại, mức hài lòng.
+So sánh giữa các đợt/năm học.
+Xuất Excel/PDF; xuất biểu mẫu chuẩn (quyết định phân công, danh sách hội đồng, bảng điểm, biên bản).
+8. Chức năng hỗ trợ và phi chức năng
+Lưu trữ và tra cứu đồ án/báo cáo các khóa trước (có phân quyền xem).
+Sao lưu, phục hồi dữ liệu; chốt và khóa dữ liệu khi đóng đợt.
+Bảo mật: phân quyền truy cập file, mã hóa mật khẩu, chống truy cập trái phép.
+Giao diện thích hợp cả máy tính và điện thoại.
+Nhập/xuất dữ liệu hàng loạt từ Excel.
+Tích hợp với hệ thống đào tạo của trường (nếu có) để lấy danh sách sinh viên, điểm GPA.
+9. Quản lý trạng thái và tình huống phát sinh
+Bổ sung quy trình xử lý thống nhất cho các hồ sơ đồ án và thực tập, từ lúc đăng ký đến khi kết thúc đợt.
+Theo dõi trạng thái hồ sơ theo từng bước (nháp, đã nộp, đang xét duyệt, cần bổ sung, được duyệt, bị từ chối, đang thực hiện, hoàn tất); lưu người xử lý, thời điểm, hạn phản hồi và lý do thay đổi.
+Cấu hình luồng duyệt và điều kiện chuyển bước theo loại hồ sơ; gửi thông báo cho người cần xử lý khi hồ sơ được chuyển bước hoặc quá hạn.
+Tiếp nhận và xét duyệt yêu cầu đổi đề tài/đơn vị thực tập, đổi nhóm hoặc thành viên, đổi người hướng dẫn, xin gia hạn, tạm dừng, rút khỏi đợt hoặc đăng ký làm lại.
+Xử lý trường hợp không được ghép, đề tài hoặc vị trí bị hủy, sinh viên không được đơn vị tiếp nhận, doanh nghiệp/người hướng dẫn ngừng hợp tác, giảng viên vượt tải hoặc nghỉ hướng dẫn; cho phép đề xuất phương án thay thế và phân công lại.
+Ghi nhận nộp trễ, thiếu minh chứng, vi phạm tiến độ và các ngoại lệ được chấp thuận; người có thẩm quyền nhập lý do, quyết định và thời hạn mới.
+Lưu đầy đủ lịch sử xử lý và các phiên bản sau khi đổi đề tài, đơn vị, nhóm hoặc người hướng dẫn; không ghi đè kết quả đã chốt.
+Hỗ trợ tiếp nhận khiếu nại/phúc khảo, phân công người xử lý, theo dõi thời hạn phản hồi và lưu kết quả giải quyết.
+10. Yêu cầu vận hành, bảo mật và dữ liệu
+Giới hạn quyền xem, tải xuống và chỉnh sửa hồ sơ theo vai trò, đợt và quan hệ hướng dẫn; bảo vệ thông tin cá nhân của sinh viên và thông tin nội bộ của doanh nghiệp.
+Quy định thời hạn lưu trữ, lưu trữ hồ sơ sau khi đóng đợt, ẩn danh hoặc xóa dữ liệu khi hết thời hạn; ghi nhận người xuất dữ liệu và thời điểm xuất.
+Có quy trình sao lưu, phục hồi và xử lý sự cố; kiểm tra tính toàn vẹn của dữ liệu sau khi nhập Excel hoặc đồng bộ với hệ thống đào tạo.
+Kiểm tra dữ liệu bắt buộc, định dạng, trùng lặp và tính hợp lệ giữa các bước; hiển thị lỗi kèm hướng dẫn sửa trước khi nộp hoặc nhập hàng loạt.
+Đáp ứng sử dụng trên máy tính và điện thoại, hỗ trợ thao tác bàn phím và hiển thị dễ đọc; thống nhất tiêu chí về thời gian phản hồi, số người dùng đồng thời và thời gian sẵn sàng theo quy mô triển khai của trường.
+Gợi ý phân kỳ để sinh viên làm khả thi
+Vì phạm vi lớn, nên chia theo mức ưu tiên:
+Bắt buộc (lõi): phân quyền, quản lý đợt, đề tài, nguyện vọng, ghép tự động/thủ công, nộp báo cáo, đánh giá theo rubric, doanh nghiệp, nhật ký thực tập, thống kê cơ bản.
+Nên có: thông báo/email, trao đổi góp ý, so sánh thuật toán ghép, tin tuyển dụng và ứng tuyển, xuất biểu mẫu.
+Mở rộng: kiểm tra đạo văn, điều phối bảo vệ, tích hợp hệ thống trường, đánh giá hai chiều, đề xuất đề tài bằng AI.
+

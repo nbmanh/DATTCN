@@ -1,0 +1,23 @@
+@model SubmissionCreateViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Nộp bài</h1></div></div>
+<form asp-action="Create" asp-route-semesterId="@ViewBag.SemesterId" method="post" enctype="multipart/form-data" class="hub-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="MilestoneId"></label>
+    <select class="hub-input" asp-for="MilestoneId" asp-items="ViewBag.Milestones"></select>
+    <span asp-validation-for="MilestoneId" class="field-error"></span>
+    <label>Tệp nộp</label>
+    <label class="upload-dropzone" data-upload-zone>
+        <input type="file" name="file" accept=".pdf,.doc,.docx,.zip" aria-label="Chọn tệp nộp" aria-describedby="upload-guidance" data-upload-input />
+        <span class="upload-icon" aria-hidden="true"><svg><use href="#icon-upload" /></svg></span>
+        <span class="upload-copy">
+            <strong>Kéo tệp vào đây hoặc <em>chọn từ thiết bị</em></strong>
+            <small id="upload-guidance">PDF, Word hoặc ZIP · tối đa 10 MB</small>
+            <small class="upload-file-name" data-file-name role="status" aria-live="polite">Chưa chọn tệp</small>
+        </span>
+        <span class="upload-check" aria-hidden="true"><svg><use href="#icon-check" /></svg></span>
+    </label>
+    <label asp-for="Note"></label>
+    <textarea class="hub-input hub-area" asp-for="Note"></textarea>
+    <div class="form-actions"><button class="primary-button" type="submit">Gửi bài</button><a class="outline-button" asp-action="Index" asp-route-semesterId="@ViewBag.SemesterId">Hủy</a></div>
+</form>
+

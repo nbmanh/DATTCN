@@ -1,0 +1,63 @@
+@model Company
+@{
+    ViewData["Nav"] ="companies";
+    ViewData["Title"] ="Thêm đơn vị thực tập";
+    ViewData["Section"] ="Đơn vị thực tập";
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Thêm doanh nghiệp đối tác</h1>
+    </div>
+    <div class="role-hero-actions">
+        <a class="outline-button" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="panel" style="max-width:800px;">
+    <form asp-action="Create" method="post" class="form-stack company-form">
+        <div class="form-field">
+            <label asp-for="Name">Tên công ty / Doanh nghiệp</label>
+            <input asp-for="Name" class="hub-input" required />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+
+        <div class="form-row">
+            <div class="form-field">
+                <label asp-for="Industry">Lĩnh vực hoạt động</label>
+                <input asp-for="Industry" class="hub-input" />
+            </div>
+            <div class="form-field">
+                <label asp-for="AgreementReference">Mã thỏa thuận hợp tác (MOU)</label>
+                <input asp-for="AgreementReference" class="hub-input" />
+            </div>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="Address">Địa chỉ trụ sở / Nơi thực tập</label>
+            <input asp-for="Address" class="hub-input" />
+        </div>
+
+        <div class="form-row form-row-three">
+            <div class="form-field">
+                <label asp-for="ContactName">Người liên hệ / Đại diện</label>
+                <input asp-for="ContactName" class="hub-input" />
+            </div>
+            <div class="form-field">
+                <label asp-for="ContactPhone">Số điện thoại</label>
+                <input asp-for="ContactPhone" class="hub-input" />
+            </div>
+            <div class="form-field">
+                <label asp-for="ContactEmail">Email liên hệ</label>
+                <input asp-for="ContactEmail" type="email" class="hub-input" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a class="outline-button" asp-action="Index">Hủy</a>
+            <button class="primary-button" type="submit">Lưu doanh nghiệp</button>
+        </div>
+    </form>
+</section>
+
+

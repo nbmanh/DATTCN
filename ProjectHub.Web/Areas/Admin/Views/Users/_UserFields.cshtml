@@ -1,0 +1,28 @@
+﻿@model UserFormViewModel
+<div class="form-field"><label asp-for="FullName"></label><input class="hub-input" asp-for="FullName" /><span asp-validation-for="FullName" class="field-error"></span></div>
+<div class="form-field"><label asp-for="UserName"></label><input class="hub-input" asp-for="UserName" readonly="@(Model.Id is not null)" /><span asp-validation-for="UserName" class="field-error"></span></div>
+<div class="form-field"><label asp-for="Email"></label><input class="hub-input" asp-for="Email" /><span asp-validation-for="Email" class="field-error"></span></div>
+<div class="form-field wide">
+    <label>Vai trò</label>
+    <div class="role-checkbox-list">
+        @foreach (var role in new[]{("Admin","Quản trị hệ thống"),("TrainingManager","Phòng đào tạo"),("DepartmentHead","Trưởng bộ môn/Khoa"),("Lecturer","Giảng viên"),("Student","Sinh viên"),("EnterpriseMentor","Doanh nghiệp")})
+        {
+            <label class="remember"><input type="checkbox" name="Roles" value="@role.Item1" checked="@Model.Roles.Contains(role.Item1)" /><span>@role.Item2</span></label>
+        }
+    </div>
+    <span asp-validation-for="Roles" class="field-error"></span>
+</div>
+<div class="form-field"><label asp-for="Department">Khoa</label><input class="hub-input" asp-for="Department" /></div>
+<div class="user-role-fields" data-role-field="Student">
+    <div class="form-field"><label asp-for="StudentCode"></label><input class="hub-input" asp-for="StudentCode" /></div>
+    <div class="form-field"><label asp-for="AcademicClassId">Lớp hành chính</label><select class="hub-input" asp-for="AcademicClassId" asp-items="ViewBag.AcademicClasses"><option value="">Chưa gán lớp</option></select></div>
+    <input type="hidden" asp-for="Major" />
+    <div class="form-field"><label asp-for="GPA">GPA</label><input class="hub-input" asp-for="GPA" type="number" min="0" max="4" step="0.01" /></div>
+    <div class="form-field"><label asp-for="CompletedCredits">Tín chỉ hoàn thành</label><input class="hub-input" asp-for="CompletedCredits" type="number" min="0" max="500" /></div>
+</div>
+<div class="user-role-fields" data-role-field="Lecturer">
+    <div class="form-field"><label asp-for="StaffCode"></label><input class="hub-input" asp-for="StaffCode" /></div>
+</div>
+<div class="form-field"><label asp-for="Password">@(Model.Id is null ?"Mật khẩu (tối thiểu 10 ký tự)" :"Mật khẩu (để trống nếu không đổi)")</label><input class="hub-input" asp-for="Password" type="password" autocomplete="new-password" /><span asp-validation-for="Password" class="field-error"></span></div>
+<div class="form-field"><label class="remember"><input asp-for="IsActive" /><span>Tài khoản đang hoạt động</span></label></div>
+<script src="~/js/user-account-form.js" asp-append-version="true"></script>

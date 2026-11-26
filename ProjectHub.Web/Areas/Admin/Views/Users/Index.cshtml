@@ -1,0 +1,116 @@
+@model UserDirectoryViewModel
+@{
+    ViewData["Nav"] ="users";
+    ViewData["Title"] ="Người dùng & Phân quyền";
+    ViewData["Section"] ="Người dùng";
+    var selectedGroup = (string)ViewBag.SelectedGroup;
+    var currentSearch = (string)ViewBag.CurrentSearch;
+    var currentStatus = (string)ViewBag.CurrentStatus;
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Tài khoản &amp; Phân quyền</h1>
+    </div>
+    <div class="role-hero-actions">
+        <a class="primary-button" asp-action="Create">+ Thêm tài khoản mới</a>
+    </div>
+</div>
+
+<div class="stat-grid role-summary-grid">
+    <a class="stat-card role-summary-link" asp-action="Index" asp-route-group="admins" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="admins" ?"page" : null)">
+        <div class="stat-top">
+            <span>Quản trị &amp; Giáo vụ</span>
+            <span class="stat-icon violet"><svg><use href="#icon-shield" /></svg></span>
+        </div>
+        <div class="stat-value">@Model.Admins.Count</div>
+    </a>
+    <a class="stat-card role-summary-link" asp-action="Index" asp-route-group="lecturers" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="lecturers" ?"page" : null)">
+        <div class="stat-top">
+            <span>Giảng viên</span>
+            <span class="stat-icon blue"><svg><use href="#icon-user" /></svg></span>
+        </div>
+        <div class="stat-value">@Model.Lecturers.Count</div>
+    </a>
+    <a class="stat-card role-summary-link" asp-action="Index" asp-route-group="students" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="students" ?"page" : null)">
+        <div class="stat-top">
+            <span>Sinh viên</span>
+            <span class="stat-icon green"><svg><use href="#icon-book" /></svg></span>
+        </div>
+        <div class="stat-value">@Model.Students.Count</div>
+    </a>
+    <a class="stat-card role-summary-link" asp-action="Index" asp-route-group="enterprises" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="enterprises" ?"page" : null)">
+        <div class="stat-top">
+            <span>Doanh nghiệp</span>
+            <span class="stat-icon orange"><svg><use href="#icon-briefcase" /></svg></span>
+        </div>
+        <div class="stat-value">@Model.Enterprises.Count</div>
+    </a>
+</div>
+
+@if (TempData["ImportErrors"] is string importErrors)
+{
+    <div class="flash flash-err" style="margin-bottom:20px;">@importErrors</div>
+}
+
+<section class="panel" style="margin-bottom:20px;">
+    <div class="panel-heading">
+        <div>
+            <h2>Nhập tài khoản hàng loạt từ Excel (.xlsx)</h2>
+        </div>
+        <a class="outline-button" asp-action="ImportTemplate">
+            <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-download" /></svg> Tải tệp mẫu Excel
+        </a>
+    </div>
+    <form asp-action="Import" method="post" enctype="multipart/form-data" class="account-import-form">
+        <div class="form-field">
+            <label for="user-import-file">Chọn tệp Excel (.xlsx)</label>
+            <input id="user-import-file" type="file" name="file" accept=".xlsx" class="hub-input" required />
+        </div>
+        <div class="form-field">
+            <label for="user-import-password">Mật khẩu ban đầu (10+ ký tự)</label>
+            <input id="user-import-password" type="password" name="initialPassword" class="hub-input" required minlength="10" />
+        </div>
+        <div>
+            <button class="primary-button" type="submit">Nhập tài khoản</button>
+        </div>
+    </form>
+</section>
+
+<div class="role-tabs">
+    <a class="tab-btn @(selectedGroup =="admins" ?"active" :"")" asp-action="Index" asp-route-group="admins" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="admins" ?"page" : null)">Quản trị (@Model.Admins.Count)</a>
+    <a class="tab-btn @(selectedGroup =="lecturers" ?"active" :"")" asp-action="Index" asp-route-group="lecturers" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="lecturers" ?"page" : null)">Giảng viên (@Model.Lecturers.Count)</a>
+    <a class="tab-btn @(selectedGroup =="students" ?"active" :"")" asp-action="Index" asp-route-group="students" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="students" ?"page" : null)">Sinh viên (@Model.Students.Count)</a>
+    <a class="tab-btn @(selectedGroup =="enterprises" ?"active" :"")" asp-action="Index" asp-route-group="enterprises" asp-route-q="@currentSearch" asp-route-status="@currentStatus" aria-current="@(selectedGroup =="enterprises" ?"page" : null)">Doanh nghiệp (@Model.Enterprises.Count)</a>
+</div>
+
+<form asp-action="Index" method="get" class="user-directory-filters">
+    <input type="hidden" name="group" value="@selectedGroup" />
+    <label>Tìm tài khoản<input class="hub-input" name="q" value="@currentSearch" placeholder="Tên, email hoặc mã" /></label>
+    <label>Trạng thái<select class="hub-input" name="status"><option value="all" selected="@(currentStatus == "all")">Tất cả</option><option value="active" selected="@(currentStatus == "active")">Đang hoạt động</option><option value="inactive" selected="@(currentStatus == "inactive")">Đã khóa</option></select></label>
+    <button class="outline-button" type="submit">Lọc danh sách</button>
+</form>
+
+<section class="panel table-panel user-directory">
+    @if (selectedGroup =="admins")
+    {
+        <div class="panel-heading"><div><h2>Quản trị &amp; Giáo vụ (@Model.Admins.Count)</h2></div></div>
+        <partial name="_UserTable" model="Model.Admins" />
+    }
+    else if (selectedGroup =="lecturers")
+    {
+        <div class="panel-heading"><div><h2>Giảng viên (@Model.Lecturers.Count)</h2></div></div>
+        <partial name="_UserTable" model="Model.Lecturers" />
+    }
+    else if (selectedGroup =="students")
+    {
+        <div class="panel-heading"><div><h2>Sinh viên (@Model.Students.Count)</h2></div></div>
+        <partial name="_UserTable" model="Model.Students" />
+    }
+    else
+    {
+        <div class="panel-heading"><div><h2>Doanh nghiệp (@Model.Enterprises.Count)</h2></div></div>
+        <partial name="_UserTable" model="Model.Enterprises" />
+    }
+</section>
+

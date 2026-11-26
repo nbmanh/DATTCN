@@ -1,0 +1,228 @@
+@model IReadOnlyList<InternshipMatchingRunViewModel>
+@{
+    ViewData["Nav"] ="internship-matching";
+    ViewData["Title"] ="Ghép thực tập";
+    ViewData["Section"] ="Ghép thực tập";
+    ViewData["MatchingHubTab"] = "internship";
+    ViewData["MatchingHubSemesterId"] = ViewBag.SelectedSemesterId;
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Ghép sinh viên với vị trí thực tập</h1>
+        <p>Dùng nguyện vọng ứng tuyển, GPA, thời điểm nộp và ưu tiên phản hồi của doanh nghiệp.</p>
+    </div>
+</div>
+
+@await Html.PartialAsync("_MatchingHubTabs")
+
+<section class="panel" style="margin-bottom:20px; background:#f8fafc; border-color:#cbd5e1;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <form method="get" class="matching-semester-form">
+            <label for="internship-matching-semester">Chọn đợt thực tập</label>
+            <select id="internship-matching-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()" class="hub-input matching-semester-select"></select>
+        </form>
+
+        @if (ViewBag.SelectedSemesterId is Guid semesterId)
+        {
+            <form asp-action="Run" method="post" class="matching-run-form">
+                <input type="hidden" name="SemesterId" value="@semesterId" />
+                <fieldset class="matching-method-tabs">
+                    <legend>Cách ghép</legend>
+                    <label><input type="radio" name="Strategy" value="GaleShapleyStudentProposing" checked /><span><strong>Theo nguyện vọng sinh viên</strong><small>Ưu tiên thứ tự vị trí thực tập sinh viên đã chọn.</small></span></label>
+                    <label><input type="radio" name="Strategy" value="SerialDictatorshipByGpa" /><span><strong>Ưu tiên điểm GPA</strong><small>Xét điểm trước, sau đó đến nguyện vọng và chỉ tiêu.</small></span></label>
+                    <label><input type="radio" name="Strategy" value="HungarianMaximumPreference" /><span><strong>Tối đa nguyện vọng</strong><small>Tìm phương án có mức hài lòng chung cao.</small></span></label>
+                    <label><input type="radio" name="Strategy" value="GaleShapleyTopicProposing" /><span><strong>Theo ưu tiên doanh nghiệp</strong><small>Dùng thứ tự ứng viên doanh nghiệp đã đánh giá.</small></span></label>
+                </fieldset>
+                <fieldset class="matching-criteria-grid">
+                    <legend>Tiêu chí ghép — tổng tỷ trọng phải bằng 100%</legend>
+                    <label>Nguyện vọng SV (%) <input class="hub-input" type="number" name="Criteria.StudentPreferenceWeight" min="0" max="100" value="50" required /></label>
+                    <label>Ưu tiên DN (%) <input class="hub-input" type="number" name="Criteria.LecturerPreferenceWeight" min="0" max="100" value="20" required /></label>
+                    <label>GPA (%) <input class="hub-input" type="number" name="Criteria.GpaWeight" min="0" max="100" value="20" required /></label>
+                    <label>Thời điểm nộp (%) <input class="hub-input" type="number" name="Criteria.RegistrationTimeWeight" min="0" max="100" value="10" required /></label>
+                    <label>Phù hợp kỹ năng (%) <input class="hub-input" type="number" name="Criteria.SkillFitWeight" min="0" max="100" value="0" required /></label>
+                </fieldset>
+                <button class="primary-button" type="submit" style="min-height:38px; padding:0 18px;">Chạy thử phương án</button>
+            </form>
+        }
+    </div>
+</section>
+
+@if (Model.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state" style="position:static; padding:48px 0;">
+            <span class="empty-symbol" aria-hidden="true"><svg><use href="#icon-target" /></svg></span>
+            <strong>Chưa có lần chạy ghép thực tập trong đợt này</strong>
+            <small>Sinh viên cần xếp hạng hồ sơ ứng tuyển, sau đó chọn thuật toán và chạy thử.</small>
+        </div>
+    </div>
+}
+
+@foreach (var run in Model)
+{
+    var strategyTitle = run.Strategy switch {"GaleShapleyStudentProposing" =>"Gale–Shapley: Tối ưu theo nguyện vọng sinh viên","GaleShapleyTopicProposing" =>"Gale–Shapley: Doanh nghiệp đề xuất theo ưu tiên hồ sơ","SerialDictatorshipByGpa" =>"Serial Dictatorship: Ưu tiên theo điểm GPA","HungarianMaximumPreference" =>"Hungarian: Tối đa hóa tổng mức hài lòng",
+        _ =>"Phương án phân công thực tập"
+    };
+
+    <section class="panel" style="margin-bottom:24px; border-color:@(run.IsPublished ?"#bbf7d0" :"#cbd5e1");">
+        <div class="panel-heading" style="padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
+            <div>
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                    <h2>@strategyTitle</h2>
+                    @if (run.IsPublished)
+                    {
+                        <span class="status-pill status-approved"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-check" /></svg> Đã công bố kết quả</span>
+                    }
+                    else
+                    {
+                        <span class="status-pill status-pending">Bản chạy thử</span>
+                    }
+                </div>
+                <p>Khởi tạo lúc @run.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+            <div>
+                @if (!run.IsPublished)
+                {
+                    <a class="primary-button" asp-action="ReviewPublication" asp-route-id="@run.Id">
+                        Rà soát &amp; Công bố kết quả <svg aria-hidden="true"><use href="#icon-arrow" /></svg>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div style="background:#f8fafc; border-radius:10px; padding:12px 16px; margin:14px 0; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="font-size:13px; color:#334155;">
+                <svg class="matching-inline-icon" aria-hidden="true"><use href="#icon-chart" /></svg>
+                <strong>Chỉ số đánh giá:</strong> @run.Summary
+            </div>
+            @if (!run.IsPublished)
+            {
+                <form asp-action="Run" method="post" style="display:inline-flex; align-items:center; gap:8px; margin:0;">
+                    <input type="hidden" name="SemesterId" value="@ViewBag.SelectedSemesterId" />
+                    <input type="hidden" name="Strategy" value="@run.Strategy" />
+                    <input type="hidden" name="BaseRunId" value="@run.Id" />
+                    <input type="hidden" name="Criteria.StudentPreferenceWeight" value="@run.Criteria.StudentPreferenceWeight" />
+                    <input type="hidden" name="Criteria.LecturerPreferenceWeight" value="@run.Criteria.LecturerPreferenceWeight" />
+                    <input type="hidden" name="Criteria.GpaWeight" value="@run.Criteria.GpaWeight" />
+                    <input type="hidden" name="Criteria.RegistrationTimeWeight" value="@run.Criteria.RegistrationTimeWeight" />
+                    <input type="hidden" name="Criteria.SkillFitWeight" value="@run.Criteria.SkillFitWeight" />
+                    <button class="outline-button matching-rerun-button" type="submit">
+                        <svg class="matching-inline-icon" aria-hidden="true"><use href="#icon-arrows" /></svg>
+                        Chạy lại phần chưa khóa
+                    </button>
+                </form>
+            }
+        </div>
+
+        <div class="table-panel" style="padding:0;">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>MSSV</th>
+                        <th>Họ tên sinh viên</th>
+                        <th>Vị trí được ghép</th>
+                        <th>Thứ hạng nguyện vọng</th>
+                        @if (!run.IsPublished)
+                        {
+                            <th>Chuyển vị trí</th>
+                            <th style="text-align:right;">Khóa cặp</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in run.Assignments)
+                    {
+                        <tr>
+                            <td><strong>@a.Code</strong></td>
+                            <td>@a.Student</td>
+                            <td><strong>@a.Opportunity</strong></td>
+                            <td>
+                                @if (a.Rank == 1)
+                                {
+                                    <span class="status-pill status-approved">Nguyện vọng 1</span>
+                                }
+                                else if (a.Rank <= 3 && a.Rank > 1)
+                                {
+                                    <span class="status-pill status-open">Nguyện vọng @a.Rank</span>
+                                }
+                                else if (a.Rank > 3)
+                                {
+                                    <span class="status-pill status-draft">Nguyện vọng @a.Rank</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill status-rejected">Ngoài nguyện vọng</span>
+                                }
+                                @if (a.IsLocked)
+                                {
+                                    <span class="status-pill status-closed matching-lock-pill"><svg aria-hidden="true"><use href="#icon-lock" /></svg>Đã khóa</span>
+                                }
+                            </td>
+                            @if (!run.IsPublished)
+                            {
+                                <td>
+                                    @if (!a.IsLocked)
+                                    {
+                                        <form asp-action="SetAssignment" method="post" style="display:inline-flex; align-items:center; gap:6px; margin:0;">
+                                            <input type="hidden" name="id" value="@a.AssignmentId" />
+                                            <select name="opportunityId" asp-items="a.AvailableOpportunities" style="min-height:30px; font-size:11px; border:1px solid #cbd5e1; border-radius:6px; max-width:180px;"></select>
+                                            <button class="outline-button" style="min-height:30px; padding:0 8px; font-size:11px;">Đổi</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <small style="color:#94a3b8; font-style:italic;">Mở khóa để đổi</small>
+                                    }
+                                </td>
+                                <td style="text-align:right;">
+                                    <form asp-action="Lock" method="post" style="display:inline-block; margin:0;">
+                                        <input type="hidden" name="id" value="@a.AssignmentId" />
+                                        <input type="hidden" name="locked" value="@(!a.IsLocked)" />
+                                        <button class="outline-button matching-lock-button">
+                                            <svg aria-hidden="true"><use href="@(a.IsLocked ?"#icon-lock-open" :"#icon-lock")" /></svg>
+                                            @(a.IsLocked ?"Mở khóa" :"Khóa cặp")
+                                        </button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!run.IsPublished && run.Unassigned.Count > 0)
+        {
+            <details style="margin-top:16px; background:#fff7ed; border:1px solid #fdba74; border-radius:10px; padding:12px;">
+                <summary style="font-weight:700; color:#c2410c; cursor:pointer; font-size:13px;">
+                    <svg class="matching-inline-icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+                    Chưa ghép @run.Unassigned.Count sinh viên · Chọn để ghép thủ công
+                </summary>
+                <div style="margin-top:12px;">
+                    <table class="hub-table" style="background:#fff; border-radius:8px;">
+                        <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Chọn vị trí gán thủ công</th></tr></thead>
+                        <tbody>
+                            @foreach (var student in run.Unassigned)
+                            {
+                                <tr>
+                                    <td><strong>@student.Code</strong></td>
+                                    <td>@student.Student</td>
+                                    <td>
+                                        <form asp-action="AddAssignment" method="post" style="display:inline-flex; align-items:center; gap:8px;">
+                                            <input type="hidden" name="runId" value="@run.Id" />
+                                            <input type="hidden" name="studentId" value="@student.StudentId" />
+                                            <select name="opportunityId" asp-items="student.AvailableOpportunities" style="min-height:32px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px; min-width:240px;"></select>
+                                            <button class="primary-button" style="min-height:32px; padding:0 12px; font-size:12px;">Ghép &amp; Khóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        }
+    </section>
+}
+

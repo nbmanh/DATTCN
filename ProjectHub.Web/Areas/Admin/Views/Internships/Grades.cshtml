@@ -1,0 +1,59 @@
+@model InternshipFinalGradesPage
+
+<div class="welcome-row">
+    <div><h1>Bảng điểm thực tập</h1><p>@Model.SemesterName</p></div>
+    @if (Model.SemesterId != Guid.Empty)
+    {
+        <a class="outline-button" asp-action="ExportGrades" asp-route-semesterId="@Model.SemesterId"><svg aria-hidden="true"><use href="#icon-download" /></svg> Xuất Excel</a>
+    }
+</div>
+
+@if (Model.SemesterId == Guid.Empty)
+{
+    <section class="panel"><p>Chưa có đợt thực tập.</p></section>
+}
+else
+{
+    <section class="panel" style="margin-bottom:16px;">
+        <form method="get" class="filter-form">
+            <div class="form-field"><label for="semesterId">Đợt thực tập</label><select id="semesterId" name="semesterId" asp-items="ViewBag.Semesters"></select></div>
+            <button class="primary-button" type="submit">Xem điểm</button>
+        </form>
+        @if (Model.CompanyWeight.HasValue && Model.FacultyWeight.HasValue)
+        {
+            <p class="muted" style="margin:12px 0 0;">Doanh nghiệp @Model.CompanyWeight% · Giảng viên @Model.FacultyWeight%</p>
+        }
+        else
+        {
+            <p class="muted" style="margin:12px 0 0;">Chưa cấu hình tỷ trọng điểm cho đợt này. Cập nhật trong phần sửa đợt.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Mã sinh viên</th><th>Sinh viên</th><th>Đơn vị</th><th>Giảng viên</th><th>Doanh nghiệp</th><th>Giảng viên</th><th>Tổng kết</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Rows)
+                {
+                    <tr>
+                        <td>@item.StudentCode</td>
+                        <td><strong>@item.StudentName</strong></td>
+                        <td>@item.CompanyName</td>
+                        <td>@(item.FacultyAdvisorName ??"Chưa phân công")</td>
+                        <td>@(item.CompanyScore?.ToString("0.00") ??"—")</td>
+                        <td>@(item.FacultyScore?.ToString("0.00") ??"—")</td>
+                        <td><strong>@(item.FinalScore?.ToString("0.00") ??"—")</strong></td>
+                        <td><span class="status-pill @(item.FinalScore.HasValue ?"status-approved" :"status-pending")">@item.Status</span></td>
+                    </tr>
+                }
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="8">Đợt này chưa có hồ sơ thực tập được duyệt.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+

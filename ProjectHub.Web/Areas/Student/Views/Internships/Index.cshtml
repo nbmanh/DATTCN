@@ -1,0 +1,220 @@
+@model IReadOnlyList<InternshipOpportunity>
+@{
+    ViewData["Nav"] ="internships";
+    ViewData["Title"] ="Vị trí thực tập";
+    ViewData["Section"] ="Thực tập";
+    var applied = (IReadOnlyCollection<Guid>)ViewBag.AppliedIds;
+    var myApplications = (IReadOnlyList<InternshipApplication>)ViewBag.MyApplications;
+    var placement = ViewBag.MyPlacement as InternshipPlacement;
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Cơ hội thực tập doanh nghiệp</h1>
+    </div>
+    <div class="role-hero-actions">
+        <a class="outline-button" asp-action="SelfPlacement">
+            <span>+</span> Khai báo đơn vị tự liên hệ
+        </a>
+    </div>
+</div>
+
+@if (((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters).Any())
+{
+    <form method="get" class="filter-bar" style="margin-bottom:18px;">
+        <label for="semesterId">Kỳ thực tập · môn</label>
+        <select id="semesterId" name="semesterId" asp-items="(IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters" onchange="this.form.submit()"></select>
+        <input type="hidden" name="q" value="@ViewBag.Query" />
+        <input type="hidden" name="industry" value="@ViewBag.Industry" />
+        <input type="hidden" name="location" value="@ViewBag.Location" />
+        <noscript><button class="outline-button" type="submit">Xem</button></noscript>
+    </form>
+}
+
+@if (placement is not null)
+{
+    <div style="background:linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%); border:1px solid #bae6fd; border-radius:14px; padding:20px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div>
+            <span class="status-pill @(placement.Status == InternshipPlacementStatus.Approved ?"status-approved" : placement.Status == InternshipPlacementStatus.Rejected ?"status-rejected" :"status-pending")" style="margin-bottom:6px;">@ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(placement.Status)</span>
+            <h2 style="margin:4px 0; color:#0369a1; font-size:18px;">@placement.Company.Name</h2>
+            <p style="margin:0; color:#0c4a6e; font-size:13px;">
+                Đợt: <strong>@placement.Semester.Name</strong> · Giảng viên phụ trách: <strong>@(placement.FacultyAdvisor?.FullName ??"Đang phân công")</strong>
+            </p>
+        </div>
+        @if (placement.IsApproved)
+        {
+            <a class="primary-button" asp-action="Placement" style="white-space:nowrap;">Xem hồ sơ, kế hoạch và nhật ký</a>
+        }
+        <details class="application-history"><summary>Lịch sử xử lý (@placement.Events.Count)</summary><ol>@foreach(var entry in placement.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action · @ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+        @if (placement.Status == InternshipPlacementStatus.NeedsSupplement)
+        {
+            <a class="outline-button" asp-action="ResubmitPlacement" asp-route-id="@placement.Id">Bổ sung hồ sơ</a>
+        }
+    </div>
+}
+
+@if (myApplications.Count > 0)
+{
+    <section class="panel" style="margin-bottom:20px;">
+        <div class="panel-heading"><div><h2>Hồ sơ đã ứng tuyển</h2></div></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Vị trí</th><th>Doanh nghiệp</th><th>Đợt</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var application in myApplications)
+                    {
+                        var statusText = application.Status switch
+                        {
+                            ApplicationStatus.Pending =>"Đang chỉ xem",
+                            ApplicationStatus.Interview =>"Mời phỏng vấn",
+                            ApplicationStatus.Accepted =>"Được nhận · chờ khoa duyệt",
+                            ApplicationStatus.Rejected =>"Không được chọn",
+                            _ =>"Đã rút hồ sơ"
+                        };
+                        var statusClass = application.Status switch
+                        {
+                            ApplicationStatus.Accepted =>"status-approved",
+                            ApplicationStatus.Rejected =>"status-rejected",
+                            ApplicationStatus.Withdrawn =>"status-closed",
+                            _ =>"status-pending"
+                        };
+                        <tr>
+                            <td><strong>@application.Opportunity.Title</strong></td>
+                            <td>@application.Opportunity.Company.Name</td>
+                            <td>@application.Opportunity.Semester.Name</td>
+                            <td><span class="status-pill @statusClass">@statusText</span></td>
+                            <td>
+                                @if ((application.Status is ApplicationStatus.Pending or ApplicationStatus.Interview)
+                                    && application.Opportunity.Semester.IsActive && !application.Opportunity.Semester.IsArchived)
+                                {
+                                    <form asp-action="Withdraw" method="post">
+                                        <input type="hidden" name="applicationId" value="@application.Id" />
+                                        <button class="outline-button" type="submit">Rút hồ sơ</button>
+                                    </form>
+                                }
+                                else if (!application.Opportunity.Semester.IsActive || application.Opportunity.Semester.IsArchived)
+                                {
+                                    <span class="muted">Đợt đã đóng · chỉ xem</span>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(application.CompanyFeedback))
+                                {
+                                    <span>@application.CompanyFeedback</span>
+                                }
+                                <details class="application-history">
+                                    <summary>Lịch sử (@application.Events.Count)</summary>
+                                    <ol>
+                                        @foreach (var entry in application.Events.OrderBy(item => item.CreatedAt))
+                                        {
+                                            <li><strong>@entry.Action · @ProjectHub.Web.Infrastructure.ApplicationStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>
+                                        }
+                                    </ol>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<!-- Bộ lọc tìm kiếm -->
+<section class="panel" style="margin-bottom:20px;">
+    <form method="get" class="filter-form">
+        <div class="form-field">
+            <label for="internship-query">Tìm kiếm</label>
+            <input id="internship-query" name="q" value="@ViewBag.Query" class="hub-input" />
+        </div>
+        <div class="form-field">
+            <label for="internship-industry">Lĩnh vực hoạt động</label>
+            <select id="internship-industry" name="industry" class="hub-input">
+                <option value="">Tất cả lĩnh vực</option>
+                @foreach (var item in (IReadOnlyList<string>)ViewBag.Industries)
+                {
+                    <option value="@item" selected="@(item == (string?)ViewBag.Industry)">@item</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="internship-location">Địa điểm làm việc</label>
+            <input id="internship-location" name="location" value="@ViewBag.Location" class="hub-input" />
+        </div>
+        <div>
+            <button class="primary-button" type="submit">Tìm kiếm</button>
+        </div>
+    </form>
+</section>
+
+<!-- Danh sách vị trí thực tập -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Vị trí đang mở tuyển (@Model.Count)</h2>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state internship-empty-state" style="position:static;">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-search" /></svg></span>
+            <strong>@(ViewBag.CanApply == true ? "Không tìm thấy vị trí thực tập phù hợp" : "Đợt này không nhận hồ sơ mới")</strong>
+        </div>
+    }
+    else
+    {
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:18px; margin-top:16px;">
+            @foreach (var o in Model)
+            {
+                var isApplied = applied.Contains(o.Id);
+                <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .2s ease, box-shadow .2s ease; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+                            <span class="status-pill status-open" style="font-size:11px;">@o.Company.Industry</span>
+                            <span style="font-size:12px; color:#64748b; font-weight:600;">Chỉ tiêu: @o.Capacity SV</span>
+                        </div>
+                        <h3 style="margin:0 0 6px; font-size:17px; color:#1e293b; font-weight:800;">@o.Title</h3>
+                        <div class="internship-company-name"><svg aria-hidden="true"><use href="#icon-briefcase" /></svg> @o.Company.Name</div>
+                        <p style="margin:0 0 12px; color:#475569; font-size:13px; line-height:1.6; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">
+                            @o.Description
+                        </p>
+
+                        <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; font-size:12px; color:#334155; margin-bottom:14px; display:flex; flex-direction:column; gap:4px;">
+                            <div><strong><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-pin" /></svg> Địa điểm:</strong> @(string.IsNullOrWhiteSpace(o.Location) ?"Linh hoạt" : o.Location)</div>
+                            <div><strong><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-calendar" /></svg> Thời gian:</strong> @o.StartsAt.ToString("dd/MM/yyyy") – @o.EndsAt.ToString("dd/MM/yyyy")</div>
+                            @if (!string.IsNullOrWhiteSpace(o.Benefits))
+                            {
+                                <div><strong><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-award" /></svg> Quyền lợi:</strong> @o.Benefits</div>
+                            }
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px solid #f1f5f9; padding-top:14px; margin-top:auto;">
+                        @if (isApplied)
+                        {
+                            <div style="text-align:center; padding:8px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; color:#166534; font-weight:700; font-size:13px;">
+                                <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-check" /></svg> Đã nộp hồ sơ ứng tuyển
+                            </div>
+                        }
+                        else
+                        {
+                            <form asp-action="Apply" method="post" style="display:flex; flex-direction:column; gap:8px;">
+                                <input type="hidden" name="opportunityId" value="@o.Id" />
+                                <input name="coverNote" class="hub-input" maxlength="2000" style="min-height:36px; font-size:12px;" placeholder="Ghi chú ngắn về kinh nghiệm / nguyện vọng..." />
+                                @if (ViewBag.HasCv == true)
+                                {
+                                    <small class="muted">CV trong hồ sơ sẽ được gửi cho doanh nghiệp khi ứng tuyển.</small>
+                                }
+                                else
+                                {
+                                    <small class="muted">Chưa có CV. <a asp-controller="Profile" asp-action="Index">Cập nhật hồ sơ</a></small>
+                                }
+                                <button class="primary-button" type="submit" style="width:100%; min-height:38px;">Ứng tuyển vị trí này</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+

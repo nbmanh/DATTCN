@@ -1,0 +1,7 @@
+@model SemesterFormViewModel
+<div class="welcome-row"><div><h1>Chỉnh sửa đợt</h1></div></div>
+<form asp-action="Edit" method="post" class="hub-form structured-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <partial name="_SemesterFields" />
+    <div class="form-actions"><button class="primary-button" type="submit">Cập nhật</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>

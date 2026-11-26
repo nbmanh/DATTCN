@@ -1,0 +1,51 @@
+@model IReadOnlyList<Team>
+<div class="welcome-row"><div><h1>Nhóm theo môn</h1><p>Sinh viên có thể tự lập nhóm; giảng viên chia ngẫu nhiên sinh viên chưa có nhóm.</p></div>@if ((Guid?)ViewBag.SelectedSemesterId is not null && ((IReadOnlyList<Semester>)ViewBag.Semesters).Any(item => item.Id == (Guid)ViewBag.SelectedSemesterId && item.IsActive && !item.IsArchived)){<a class="outline-button" asp-action="Create" asp-route-semesterId="@ViewBag.SelectedSemesterId">Tạo nhóm thủ công</a>}</div>
+<form asp-action="Index" method="get" class="course-filter-bar"><label for="semesterId">Lọc theo khóa/môn</label><select id="semesterId" class="hub-input" name="semesterId"><option value="">Tất cả khóa/môn</option>@foreach (var course in (IReadOnlyList<Semester>)ViewBag.Semesters){<option value="@course.Id" selected="@(ViewBag.SelectedSemesterId == course.Id)">@course.CohortName · @course.CourseName · @course.Name</option>}</select><button class="outline-button" type="submit">Lọc</button></form>
+@if (ViewBag.CanRandomize == true)
+{
+    <section class="panel" style="margin:0 0 16px;">
+        <h2>Chia nhóm ngẫu nhiên</h2>
+        <p>Chỉ xếp sinh viên trong danh sách môn chưa có nhóm. Nhóm sinh viên đã tự chọn được giữ nguyên.</p>
+        <form asp-action="Randomize" method="post" class="toolbar" onsubmit="return confirm('Chia ngẫu nhiên sinh viên chưa có nhóm trong môn này?')">
+            <input type="hidden" name="semesterId" value="@ViewBag.SelectedSemesterId" />
+            <label for="group-size">Sĩ số tối đa</label>
+            <select id="group-size" class="hub-input" name="maxMembersPerGroup"><option value="2">2 sinh viên</option><option value="3" selected>3 sinh viên</option><option value="4">4 sinh viên</option><option value="5">5 sinh viên</option><option value="6">6 sinh viên</option></select>
+            <button class="primary-button" type="submit">Chia sinh viên chưa có nhóm</button>
+            <span class="muted">@ViewBag.GroupedCount / @ViewBag.RosterCount sinh viên đã có nhóm</span>
+        </form>
+    </section>
+}
+@if (Model.Count == 0)
+{
+    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-users" /></svg></span><strong>Chưa có nhóm</strong><small>Chọn một môn để tạo nhóm hoặc chia sinh viên ngẫu nhiên.</small></div></div>
+}
+else
+{
+    <div class="card-grid">
+        @foreach (var team in Model)
+        {
+            <article class="panel">
+                <div class="panel-heading"><div><h2>@team.Name</h2><p>@team.Semester.CohortName · @team.Semester.CourseName · @team.Semester.Name@if (team.Topic is not null){<text> · @team.Topic.Title</text>}</p><span class="status-pill status-open">@(team.FormationMode switch { TeamFormationMode.StudentSelected => "Sinh viên tự chọn", TeamFormationMode.LecturerManual => "Giảng viên xếp nhóm", TeamFormationMode.LecturerRandom => "Giảng viên chia ngẫu nhiên", _ => "Nhóm có từ trước" })</span></div>@if(team.Semester.IsActive && !team.Semester.IsArchived){<div class="row-actions"><a class="outline-button" asp-action="Edit" asp-route-id="@team.Id">Sửa nhóm</a><form asp-action="Delete" asp-route-id="@team.Id" method="post" onsubmit="return confirm('Xóa nhóm này? Chỉ nhóm chưa có bài nộp hoặc điểm mới được xóa.')"><button class="danger-button" type="submit">Xóa nhóm</button></form></div>}</div>
+                <ul class="criteria-list">
+                    @foreach (var member in team.Members)
+                    {
+                        <li><span>@member.Student.FullName</span><div class="member-actions"><strong>@(member.StudentId == team.LeaderId ?"Nhóm trưởng" :"Thành viên")</strong>@if(team.Semester.IsActive && !team.Semester.IsArchived && team.TopicId is null){<form asp-action="RemoveMember" method="post" onsubmit="return confirm('Xóa sinh viên này khỏi nhóm?')"><input type="hidden" name="id" value="@team.Id" /><input type="hidden" name="studentId" value="@member.StudentId" /><button class="text-danger-button" type="submit">Xóa khỏi nhóm</button></form>}</div></li>
+                    }
+                </ul>
+                @if(team.Semester.IsActive && !team.Semester.IsArchived && team.TopicId is null){<form asp-action="AddMember" method="post" class="add-member-form">
+                    <input type="hidden" name="id" value="@team.Id" />
+                    <select class="hub-input" name="studentId" required aria-label="Chọn sinh viên thêm vào nhóm">
+                        <option value="">Chọn sinh viên để thêm</option>
+                        @foreach (var student in (IReadOnlyList<AppUser>)ViewBag.Students)
+                        {
+                            <option value="@student.Id">@student.FullName · @(student.StudentCode ?? student.UserName)</option>
+                        }
+                    </select>
+                    <button class="outline-button" type="submit">Thêm thành viên</button>
+                </form>}
+                @if(!team.Semester.IsActive || team.Semester.IsArchived){<p class="muted">Đợt đã đóng · nhóm chỉ được xem</p>}
+            </article>
+        }
+    </div>
+}
+

@@ -1,0 +1,398 @@
+@model InternshipPlacement
+@{
+    ViewData["Title"] ="Hồ sơ thực tập";
+    ViewData["Section"] ="Thực tập";
+    ViewData["Nav"] ="internships";
+    var logs = (IReadOnlyList<InternshipLog>)ViewBag.Logs;
+    var reports = (IReadOnlyList<InternshipReport>)ViewBag.Reports;
+    var evaluations = (IReadOnlyList<InternshipEvaluation>)ViewBag.Evaluations;
+    var finalScore = (decimal?)ViewBag.PublishedFinalScore;
+    var weeklyPlans = Model.WeeklyPlans.OrderBy(item => item.WeekNumber).ToList();
+    var nextWeek = weeklyPlans.Count == 0 ? 1 : Math.Min(52, weeklyPlans.Max(item => item.WeekNumber) + 1);
+    var canEditPlacement = Model.Semester.IsActive && !Model.Semester.IsArchived;
+    var hasReportTemplates = Model.Semester.Kind == SemesterKind.Internship
+        && string.Equals(Model.Semester.CourseName.Trim(),"Thực tập chuyên ngành", StringComparison.OrdinalIgnoreCase);
+    var now = DateTimeOffset.UtcNow;
+    var periodicDueAt = Model.Semester.InternshipProgressReportDueAt;
+    var finalDueAt = Model.Semester.InternshipFinalReportDueAt;
+    var hasPeriodicReport = reports.Any(item => item.Kind == InternshipReportKind.Periodic);
+    var hasFinalReport = reports.Any(item => item.Kind == InternshipReportKind.Final);
+    var periodicStatus = hasPeriodicReport ?"Đã nộp" : !periodicDueAt.HasValue ?"Chưa đặt hạn" : periodicDueAt.Value < now ?"Quá hạn" : periodicDueAt.Value <= now.AddDays(7) ?"Sắp đến hạn" :"Còn thời gian";
+    var finalStatus = hasFinalReport ?"Đã nộp" : !finalDueAt.HasValue ?"Chưa đặt hạn" : finalDueAt.Value < now ?"Quá hạn" : finalDueAt.Value <= now.AddDays(7) ?"Sắp đến hạn" :"Còn thời gian";
+    var periodicStatusClass = hasPeriodicReport ?"status-approved" : !periodicDueAt.HasValue ?"status-closed" : periodicDueAt.Value < now ?"status-rejected" : periodicDueAt.Value <= now.AddDays(7) ?"status-pending" :"status-open";
+    var finalStatusClass = hasFinalReport ?"status-approved" : !finalDueAt.HasValue ?"status-closed" : finalDueAt.Value < now ?"status-rejected" : finalDueAt.Value <= now.AddDays(7) ?"status-pending" :"status-open";
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">HỒ SƠ THỰC TẬP</span>
+        <h1>@Model.Company.Name</h1>
+        <p>@Model.Semester.Name · @Model.Semester.AcademicYear · Người liên hệ: @(string.IsNullOrWhiteSpace(Model.Company.ContactName) ?"Chưa cập nhật" : Model.Company.ContactName)</p>
+    </div>
+    <div class="role-hero-actions">
+        <a asp-action="PrintDiary" asp-route-placementId="@Model.Id" class="outline-button" target="_blank"><svg aria-hidden="true"><use href="#icon-file" /></svg> In kế hoạch và nhật ký</a>
+        <a asp-action="IntroLetter" asp-route-placementId="@Model.Id" class="outline-button" target="_blank">
+            <svg aria-hidden="true"><use href="#icon-file" /></svg> Giấy giới thiệu thực tập
+        </a>
+        <a asp-action="AcceptanceForm" asp-route-placementId="@Model.Id" class="outline-button" target="_blank">
+            <svg aria-hidden="true"><use href="#icon-file" /></svg> Phiếu tiếp nhận thực tập
+        </a>
+        @if (hasReportTemplates)
+        {
+            <a asp-area="Student" asp-controller="ReportTemplates" asp-action="Index" class="outline-button">
+                <svg aria-hidden="true"><use href="#icon-download" /></svg> Mẫu báo cáo học phần
+            </a>
+        }
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Cột trái: Kế hoạch & Thêm nhật ký -->
+    <div>
+        <!-- Thông tin tổng quan -->
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="panel-heading">
+                <div>
+                    <h2>Thông tin phân công</h2>
+                    <p>Cán bộ và giảng viên phụ trách theo dõi kỳ thực tập.</p>
+                </div>
+                <span class="status-pill @(Model.IsApproved ?"status-approved" :"status-pending")">
+                    <svg class="inline-status-icon" aria-hidden="true"><use href="@(Model.IsApproved ?"#icon-check" :"#icon-clock")" /></svg> @(Model.IsApproved ?"Đã duyệt" :"Chờ duyệt")
+                </span>
+            </div>
+            <ul class="criteria-list">
+                <li>
+                    <span>Đơn vị thực tập</span>
+                    <strong>@Model.Company.Name @(Model.IsSelfArranged ?"(Tự liên hệ)" :"")</strong>
+                </li>
+                <li>
+                    <span>Địa chỉ đơn vị</span>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Company.Address) ?"Chưa cập nhật" : Model.Company.Address)</strong>
+                </li>
+                <li>
+                    <span>Giảng viên theo dõi</span>
+                    <strong>@(Model.FacultyAdvisor?.FullName ??"Chưa phân công")</strong>
+                </li>
+                <li>
+                    <span>Thời gian thực tập</span>
+                    <strong>@(Model.StartsAt?.ToString("dd/MM/yyyy") ??"—") đến @(Model.EndsAt?.ToString("dd/MM/yyyy") ??"—")</strong>
+                </li>
+            </ul>
+        </section>
+
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="panel-heading">
+                <div><h2>Nộp báo cáo thực tập</h2></div>
+            </div>
+            <div class="internship-deadline-summary" aria-label="Hạn nộp báo cáo thực tập">
+                <article class="internship-deadline-item">
+                    <div><strong>Báo cáo định kỳ</strong><small>Hạn: @(periodicDueAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ??"Chưa đặt")</small></div>
+                    <span class="status-pill @periodicStatusClass">@periodicStatus</span>
+                </article>
+                <article class="internship-deadline-item">
+                    <div><strong>Báo cáo cuối kỳ</strong><small>Hạn: @(finalDueAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ??"Chưa đặt")</small></div>
+                    <span class="status-pill @finalStatusClass">@finalStatus</span>
+                </article>
+            </div>
+            @if (canEditPlacement)
+            {
+            <form asp-action="UploadReport" method="post" enctype="multipart/form-data" class="hub-form" style="margin-top:14px;">
+                <input type="hidden" name="PlacementId" value="@Model.Id" />
+                <label for="internship-report-kind">Loại báo cáo</label>
+                <select id="internship-report-kind" name="Kind" class="hub-input">
+                    <option value="Periodic">Báo cáo định kỳ</option>
+                    <option value="Final">Báo cáo cuối kỳ</option>
+                </select>
+                <label for="internship-report-period">Kỳ báo cáo</label>
+                <input id="internship-report-period" name="PeriodLabel" class="hub-input" maxlength="120" placeholder="Ví dụ: Tuần 1–4" />
+                <label for="internship-report-file">Tệp báo cáo (PDF, DOC, DOCX; tối đa 20 MB)</label>
+                <input id="internship-report-file" name="File" class="hub-input" type="file" accept=".pdf,.doc,.docx" required />
+                <button class="primary-button" type="submit">Nộp báo cáo</button>
+            </form>
+            }
+            else
+            {
+                <p class="muted">Đợt đã đóng hoặc lưu trữ. Bạn vẫn có thể xem các báo cáo đã nộp.</p>
+            }
+        </section>
+
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="panel-heading">
+                <div>
+                    <h2>Kế hoạch thực tập</h2>
+                </div>
+            </div>
+            @if (canEditPlacement)
+            {
+                <form asp-action="SavePlan" method="post" class="form-stack" style="margin-top:14px;">
+                    <input type="hidden" name="placementId" value="@Model.Id" />
+                    <div class="form-field">
+                        <label for="internship-plan">Mục tiêu và đề cương chung</label>
+                        <textarea id="internship-plan" name="plan" class="hub-input hub-area" rows="4" maxlength="10000">@Model.Plan</textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button class="outline-button" type="submit">Lưu đề cương</button>
+                    </div>
+                </form>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.Plan))
+            {
+                <p>@Model.Plan</p>
+            }
+
+            <div class="panel-heading" style="margin-top:18px;">
+                <div><h3>Kế hoạch theo tuần (@weeklyPlans.Count)</h3></div>
+            </div>
+            @if (weeklyPlans.Count == 0)
+            {
+                <p class="muted">Chưa có kế hoạch theo tuần.</p>
+            }
+            @foreach (var plan in weeklyPlans)
+            {
+                @if (canEditPlacement)
+                {
+                    <form asp-action="SaveWeeklyPlan" method="post" class="form-grid" style="margin:14px 0; padding:14px 0; border-top:1px solid #e2e8f0;">
+                        <input type="hidden" name="PlacementId" value="@Model.Id" />
+                        <input type="hidden" name="Id" value="@plan.Id" />
+                        <label>Tuần<input name="WeekNumber" type="number" min="1" max="52" value="@plan.WeekNumber" required /></label>
+                        <label>Từ ngày<input name="StartsOn" type="date" value="@plan.StartsOn.ToString("yyyy-MM-dd")" required /></label>
+                        <label>Đến ngày<input name="EndsOn" type="date" value="@plan.EndsOn.ToString("yyyy-MM-dd")" required /></label>
+                        <label class="wide">Mục tiêu<textarea name="Goal" maxlength="300" required>@plan.Goal</textarea></label>
+                        <label class="wide">Công việc dự kiến<textarea name="Activities" maxlength="2000" required>@plan.Activities</textarea></label>
+                        <label class="wide">Kết quả dự kiến<textarea name="ExpectedOutcome" maxlength="1000" required>@plan.ExpectedOutcome</textarea></label>
+                        <button class="outline-button" type="submit">Cập nhật tuần @plan.WeekNumber</button>
+                    </form>
+                }
+                else
+                {
+                    <article class="list-row"><strong>Tuần @plan.WeekNumber · @plan.StartsOn.ToString("dd/MM/yyyy")–@plan.EndsOn.ToString("dd/MM/yyyy")</strong><p>@plan.Goal</p><p>@plan.Activities</p><small>@plan.ExpectedOutcome</small></article>
+                }
+            }
+            @if (canEditPlacement && weeklyPlans.Count < 52)
+            {
+                <details class="internship-grade-details">
+                    <summary>Thêm tuần</summary>
+                    <form asp-action="SaveWeeklyPlan" method="post" class="form-grid" style="margin-top:14px;">
+                        <input type="hidden" name="PlacementId" value="@Model.Id" />
+                        <label>Tuần<input name="WeekNumber" type="number" min="1" max="52" value="@nextWeek" required /></label>
+                        <label>Từ ngày<input name="StartsOn" type="date" required /></label>
+                        <label>Đến ngày<input name="EndsOn" type="date" required /></label>
+                        <label class="wide">Mục tiêu<textarea name="Goal" maxlength="300" required></textarea></label>
+                        <label class="wide">Công việc dự kiến<textarea name="Activities" maxlength="2000" required></textarea></label>
+                        <label class="wide">Kết quả dự kiến<textarea name="ExpectedOutcome" maxlength="1000" required></textarea></label>
+                        <button class="button-primary" type="submit">Lưu kế hoạch tuần</button>
+                    </form>
+                </details>
+            }
+        </section>
+
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="panel-heading"><div><h2>Lịch sử báo cáo (@reports.Count)</h2></div></div>
+            @if (reports.Count == 0)
+            {
+                <p class="muted">Chưa có báo cáo được nộp.</p>
+            }
+            else
+            {
+                <div class="internship-report-list">
+                    @foreach (var report in reports)
+                    {
+                        <article class="internship-report-row">
+                            <div><strong>@(report.Kind == InternshipReportKind.Final ?"Báo cáo cuối kỳ" : $"Báo cáo định kỳ · {report.PeriodLabel}")</strong><small>Phiên bản @report.VersionNumber · @report.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div>
+                            <span class="status-pill @(report.IsLate ?"status-rejected" :"status-approved")">@(report.IsLate ?"Nộp trễ" :"Đúng hạn")</span>
+                            <a asp-area="" asp-controller="InternshipReports" asp-action="Download" asp-route-id="@report.Id" class="outline-button">Tải tệp</a>
+                            @if (!string.IsNullOrWhiteSpace(report.Feedback))
+                            {
+                                <p class="internship-report-feedback"><strong>Nhận xét:</strong> @report.Feedback</p>
+                            }
+                            @await Html.PartialAsync("_InternshipRecordComments", new InternshipRecordCommentsViewModel(report.Comments.ToList(), report.Id, null, $"{Context.Request.Path}{Context.Request.QueryString}"))
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Ghi nhật ký mới -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Ghi nhật ký công việc</h2>
+                </div>
+            </div>
+            @if (canEditPlacement)
+            {
+            <form asp-action="AddLog" method="post" class="form-stack" style="margin-top:14px;">
+                <input type="hidden" name="placementId" value="@Model.Id" />
+                <div class="form-field">
+                    <label for="internship-work-date">Ngày làm việc</label>
+                    <input id="internship-work-date" type="date" name="WorkDate" class="hub-input" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="form-field">
+                    <label for="internship-work-hours">Thời lượng (giờ)</label>
+                    <input id="internship-work-hours" type="number" name="WorkHours" class="hub-input" min="0.25" max="24" step="0.25" value="8" required />
+                </div>
+                <div class="form-field">
+                    <label for="internship-work-description">Nội dung công việc</label>
+                    <textarea id="internship-work-description" name="WorkDescription" class="hub-input hub-area" rows="3" required></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="internship-work-outcome">Kết quả đạt được</label>
+                        <input id="internship-work-outcome" name="Outcome" class="hub-input" />
+                    </div>
+                    <div class="form-field">
+                        <label for="internship-work-difficulty">Khó khăn (nếu có)</label>
+                        <input id="internship-work-difficulty" name="Difficulty" class="hub-input" />
+                    </div>
+                </div>
+                <button class="primary-button" type="submit">Ghi nhật ký</button>
+            </form>
+            }
+            else
+            {
+                <p class="muted">Đợt đã đóng hoặc lưu trữ. Nhật ký hiện có chỉ để xem.</p>
+            }
+        </section>
+    </div>
+
+    <!-- Cột phải: Lịch sử nhật ký & Đánh giá -->
+    <div>
+        <section class="panel internship-evaluation-panel" style="margin-bottom:18px;">
+            <div class="panel-heading"><div><h2>Kết quả đánh giá</h2></div>
+                @if (finalScore.HasValue)
+                {
+                    <strong class="internship-final-score">@finalScore.Value.ToString("0.00")<small>/10</small></strong>
+                }
+                else
+                {
+                    <span class="status-pill status-pending">@ViewBag.FinalGradeStatus</span>
+                }
+            </div>
+            @if (!Model.Semester.InternshipCompanyGradeWeight.HasValue || !Model.Semester.InternshipFacultyGradeWeight.HasValue)
+            {
+                <p class="muted">Đợt này chưa được cấu hình tỷ trọng điểm.</p>
+            }
+            @if (evaluations.Count == 0)
+            {
+                <p class="muted">Chưa có phiếu đánh giá nào được công bố.</p>
+            }
+            else
+            {
+                <div class="internship-evaluation-list">
+                    @foreach (var evaluation in evaluations)
+                    {
+                        <article class="internship-evaluation-card">
+                            <div class="internship-evaluation-heading">
+                                <strong>@(evaluation.Kind == InternshipEvaluatorKind.CompanyMentor ?"Đánh giá của doanh nghiệp" :"Đánh giá của giảng viên")</strong>
+                                <span>@evaluation.Score.ToString("0.00")/10</span>
+                            </div>
+                            @if (evaluation.Grades.Count > 0)
+                            {
+                                <ul class="criteria-list">
+                                    @foreach (var grade in evaluation.Grades.OrderBy(x => x.Criterion.Name))
+                                    {
+                                        <li><span>@grade.Criterion.Name@if (!string.IsNullOrWhiteSpace(grade.Comment)) { <small>@grade.Comment</small> }</span><strong>@grade.Score.ToString("0.##") / @grade.Criterion.MaxScore.ToString("0.##")</strong></li>
+                                    }
+                                </ul>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(evaluation.Comments))
+                            {
+                                <p class="internship-evaluation-feedback">@evaluation.Comments</p>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Nhật ký thực tập -->
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="panel-heading">
+                <div>
+                    <h2>Lịch sử nhật ký (@logs.Count · @logs.Sum(item => item.WorkHours).ToString("0.##") giờ)</h2>
+                </div>
+            </div>
+
+            @if (logs.Count == 0)
+            {
+                <div class="empty-state" style="position:static; padding:40px 0;">
+                    <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-file" /></svg></span>
+                    <strong>Chưa có nhật ký nào</strong>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+                    @foreach (var log in logs)
+                    {
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <strong class="internship-log-date"><svg aria-hidden="true"><use href="#icon-calendar" /></svg> @log.WorkDate.ToString("dd/MM/yyyy") · @log.WorkHours.ToString("0.##") giờ</strong>
+                                @if (log.IsAttendanceConfirmed)
+                                {
+                                    <span class="status-pill @(log.WasAbsent is true ?"status-rejected" :"status-approved")" style="font-size:11px;">@(log.WasAbsent is true ?"Vắng mặt" :"Có mặt")</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill status-pending" style="font-size:11px;"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-clock" /></svg> Chờ xác nhận</span>
+                                }
+                            </div>
+                            <p style="margin:0 0 8px; color:#334155; font-size:13px; line-height:1.6;">@log.WorkDescription</p>
+                            
+                            @if (!string.IsNullOrWhiteSpace(log.Outcome) || !string.IsNullOrWhiteSpace(log.Difficulty))
+                            {
+                                <div style="font-size:12px; color:#64748b; background:#fff; padding:8px 10px; border-radius:6px; border:1px solid #f1f5f9; margin-bottom:6px;">
+                                    @if (!string.IsNullOrWhiteSpace(log.Outcome))
+                                    {
+                                        <div><strong style="color:#0f766e;">Kết quả:</strong> @log.Outcome</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(log.Difficulty))
+                                    {
+                                        <div style="margin-top:2px;"><strong style="color:#b45309;">Khó khăn:</strong> @log.Difficulty</div>
+                                    }
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(log.Feedback))
+                            {
+                                <div style="font-size:12px; color:#1e40af; background:#eff6ff; padding:8px 10px; border-radius:6px; margin-top:6px;">
+                                    <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-message" /></svg> <strong>Nhận xét:</strong> @log.Feedback
+                                </div>
+                            }
+                            @await Html.PartialAsync("_InternshipRecordComments", new InternshipRecordCommentsViewModel(log.Comments.ToList(), null, log.Id, $"{Context.Request.Path}{Context.Request.QueryString}"))
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Đánh giá đơn vị thực tập -->
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Đánh giá đơn vị thực tập</h2>
+                </div>
+            </div>
+            @if (canEditPlacement)
+            {
+            <form asp-action="ReviewCompany" method="post" class="form-stack" style="margin-top:14px;">
+                <input type="hidden" name="placementId" value="@Model.Id" />
+                <div class="form-field">
+                    <label for="company-review-score">Mức độ hài lòng (0–10)</label>
+                    <input id="company-review-score" name="score" type="number" min="0" max="10" step="0.5" class="hub-input" required />
+                </div>
+                <div class="form-field">
+                    <label for="company-review-comments">Nhận xét về môi trường &amp; chế độ hỗ trợ</label>
+                    <textarea id="company-review-comments" name="comments" class="hub-input hub-area" rows="3" required></textarea>
+                </div>
+                <button class="outline-button" type="submit">Gửi đánh giá đơn vị</button>
+            </form>
+            }
+            else
+            {
+                <p class="muted">Đợt đã đóng hoặc lưu trữ.</p>
+            }
+        </section>
+    </div>
+</div>
+

@@ -1,0 +1,7 @@
+@model UserFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Sửa người dùng</h1></div></div>
+<form asp-action="Edit" method="post" class="hub-form structured-form panel" data-user-account-form>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <partial name="_UserFields" />
+    <div class="form-actions"><button class="primary-button" type="submit">Cập nhật</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>

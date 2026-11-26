@@ -1,0 +1,40 @@
+@model IReadOnlyList<Milestone>
+@{
+    var semester = (Semester)ViewBag.Semester;
+}
+<div class="welcome-row">
+    <div><span class="eyebrow dark-eyebrow">@semester.Name · @semester.AcademicYear</span><h1>Mốc nộp bài</h1><p>Các đợt sinh viên phải nộp báo cáo.</p></div>
+    @if (semester.IsActive && !semester.IsArchived)
+    {
+        <a class="primary-button" asp-action="Create" asp-route-semesterId="@semester.Id">+ Thêm mốc</a>
+    }
+    else
+    {
+        <span class="muted">Đợt đã đóng · chỉ xem</span>
+    }
+</div>
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead><tr><th>#</th><th>Tên mốc</th><th>Hạn nộp</th><th>Mô tả</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="4" class="empty-cell">Chưa có mốc nộp bài.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.SortOrder</td>
+                    <td><strong>@item.Title</strong></td>
+                    <td>@item.DueAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@item.Description</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+<p><a class="tiny-link" asp-controller="Semesters" asp-action="Index"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>về đợt đồ án</a></p>
+

@@ -1,0 +1,83 @@
+@model TopicPreferencePageViewModel
+@{ ViewData["StudentTopicTab"] = "preferences"; }
+
+<section class="page-heading">
+    <div>
+        <h1>Chọn nguyện vọng</h1>
+        <p>@Model.SemesterName · Xếp đề tài theo thứ tự ưu tiên.</p>
+    </div>
+</section>
+@await Html.PartialAsync("_StudentTopicTabs")
+<div class="form-actions" style="margin:0 0 14px;"><a class="primary-button" asp-area="Student" asp-controller="Topics" asp-action="Propose" asp-route-semesterId="@Model.SemesterId">Đăng ký đề tài riêng</a></div>
+
+@if (ViewBag.Semesters is not null && ((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters).Any())
+{
+    <form method="get" class="toolbar preference-semester-filter">
+        <label for="preference-period">Kỳ học</label>
+        <select id="preference-period" name="periodId" asp-items="ViewBag.Periods" onchange="this.form.submit()"><option value="">Chọn kỳ</option></select>
+        <label for="preference-semester">Môn đồ án</label>
+        <select id="preference-semester" name="semesterId" asp-items="ViewBag.Semesters"></select>
+        <button class="outline-button" type="submit">Xem môn</button>
+    </form>
+}
+
+@if (Model.SemesterId == Guid.Empty)
+{
+    <section class="panel"><p>Hiện chưa có đợt đồ án đang mở.</p></section>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <section class="panel"><p>@Model.StatusMessage</p></section>
+    }
+
+    <form asp-action="Save" method="post">
+        <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+        <section class="panel">
+            @if (Model.Topics.Count == 0)
+            {
+                <p>Chưa có Đề tài được mở trong đợt này.</p>
+            }
+            else
+            {
+                <p class="preference-guidance">Mỗi thứ tự dùng một lần. Chọn “Không chọn” để bỏ Đề tài.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Đề tài</th><th>Giảng viên</th><th>Lĩnh vực</th><th>Thứ tự</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Topics.Count; i++)
+                            {
+                                var topic = Model.Topics[i];
+                                <tr id="topic-@topic.TopicId">
+                                    <td>
+                                        <strong>@topic.Title</strong>
+                                        <div class="muted">@topic.Description</div>
+                                        <input type="hidden" name="selections[@i].TopicId" value="@topic.TopicId" />
+                                    </td>
+                                    <td>@topic.Lecturer</td>
+                                    <td>@topic.Field</td>
+                                    <td>
+                                        <select name="selections[@i].Rank" aria-label="Thứ tự nguyện vọng cho @topic.Title" disabled="@(!Model.CanEdit)">
+                                            <option value="0">Không chọn</option>
+                                            @for (var rank = 1; rank <= Model.Topics.Count; rank++)
+                                            {
+                                                <option value="@rank" selected="@(topic.Rank == rank)">Nguyện vọng @rank</option>
+                                            }
+                                        </select>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (Model.CanEdit)
+            {
+                <button class="button-primary" type="submit">Lưu nguyện vọng</button>
+            }
+        </section>
+    </form>
+}

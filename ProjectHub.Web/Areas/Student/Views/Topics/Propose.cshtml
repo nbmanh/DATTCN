@@ -1,0 +1,25 @@
+@model TopicFormViewModel
+@{ ViewData["StudentTopicTab"] = "topics"; }
+@await Html.PartialAsync("_StudentTopicTabs")
+<section class="page-heading"><div><h1>Đăng ký đề tài</h1><p>Chọn môn đồ án rồi gửi tên đề tài để giảng viên xem xét.</p></div></section>
+<section class="panel">
+    <form asp-action="Propose" method="post" enctype="multipart/form-data" class="form-grid">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <label class="wide" asp-for="SemesterId">Kỳ và môn đồ án
+            <select class="hub-input" asp-for="SemesterId" asp-items="ViewBag.Semesters"><option value="">Chọn môn</option></select>
+            <span asp-validation-for="SemesterId" class="field-error"></span>
+        </label>
+        <label class="wide" asp-for="Title">Tên đề tài
+            <input class="hub-input" asp-for="Title" maxlength="250" required />
+            <span asp-validation-for="Title" class="field-error"></span>
+        </label>
+        <label class="wide" asp-for="Description">Ý tưởng (không bắt buộc)
+            <textarea class="hub-input" asp-for="Description" rows="5" maxlength="5000" placeholder="Mô tả ngắn hướng bạn muốn thực hiện"></textarea>
+            <span asp-validation-for="Description" class="field-error"></span>
+        </label>
+        <label class="wide" for="proposalFile">File Word (không bắt buộc)
+            <input class="hub-input" id="proposalFile" name="proposalFile" type="file" accept=".doc,.docx" />
+        </label>
+        <div class="form-actions"><button class="primary-button" type="submit">Gửi đăng ký</button><a class="outline-button" asp-action="Index">Quay lại</a></div>
+    </form>
+</section>

@@ -1,0 +1,142 @@
+@model IReadOnlyList<Announcement>
+@{
+    ViewData["Title"] = "Thông báo chung";
+    ViewData["Section"] = "Thông báo";
+    ViewData["Nav"] = "announcements";
+    ViewData["NotificationTab"] = "announcements";
+    var canCreate = (bool)ViewBag.CanCreate;
+    var authors = ViewBag.Authors as IReadOnlyDictionary<Guid, string> ?? new Dictionary<Guid, string>();
+    var semesterMap = ViewBag.SemesterMap as IReadOnlyDictionary<Guid, string> ?? new Dictionary<Guid, string>();
+    var teamMap = ViewBag.TeamMap as IReadOnlyDictionary<Guid, string> ?? new Dictionary<Guid, string>();
+}
+@await Html.PartialAsync("_NotificationTabs")
+
+<div class="welcome-row">
+    <div>
+        <h1>Thông báo &amp; Tin tức đào tạo</h1>
+    </div>
+</div>
+
+<div class="@(canCreate ? "dashboard-grid" : "")">
+    @if (canCreate)
+    {
+        <div>
+            <section class="panel" style="position:sticky; top:90px;">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Phát hành thông báo mới</h2>
+                    </div>
+                </div>
+                <form asp-action="Create" method="post" class="form-stack">
+                    <div class="form-field">
+                        <label for="announcement-scope">Phạm vi đối tượng nhận tin</label>
+                        <select id="announcement-scope" name="scopeKey" class="hub-input" required>
+                            <option value="">-- Chọn phạm vi áp dụng --</option>
+                            @if (ViewBag.AllowGlobal == true)
+                            {
+                                <option value="all">📢 Toàn trường / Toàn khóa (Thông báo chung)</option>
+                            }
+                            @foreach (var s in (IReadOnlyList<Semester>)ViewBag.Semesters)
+                            {
+                                <option value="S:@s.Id">📚 Lớp học phần / Đợt · @s.Name (Khóa @s.CohortName - @s.AcademicYear)</option>
+                            }
+                            @foreach (var team in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Teams)
+                            {
+                                <option value="T:@team.Value">👥 Tốp / Nhóm đồ án · @team.Text</option>
+                            }
+                        </select>
+                        <small style="color: #64748b; font-size: 12px; margin-top: 4px; display: block;">
+                            @if (ViewBag.AllowGlobal == true)
+                            {
+                                <span>* Quản trị viên / Ban Đào tạo có thể phát thông báo toàn trường hoặc theo lớp học phần cụ thể.</span>
+                            }
+                            else
+                            {
+                                <span>* Giảng viên chỉ phát thông báo trong phạm vi lớp học phần hoặc tốp/nhóm được phân công phụ trách.</span>
+                            }
+                        </small>
+                    </div>
+                    <div class="form-field">
+                        <label for="announcement-title">Tiêu đề thông báo</label>
+                        <input id="announcement-title" name="title" class="hub-input" required maxlength="220" placeholder="VD: Lịch nộp đề cương đồ án..." />
+                    </div>
+                    <div class="form-field">
+                        <label for="announcement-body">Nội dung</label>
+                        <textarea id="announcement-body" name="body" class="hub-input hub-area" rows="5" required placeholder="Nội dung chi tiết thông báo..."></textarea>
+                    </div>
+                    <button class="primary-button" type="submit">Phát hành thông báo</button>
+                </form>
+            </section>
+        </div>
+    }
+
+    <div>
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Bản tin thông báo (@Model.Count)</h2>
+                </div>
+            </div>
+
+            @if (Model.Count == 0)
+            {
+                <div class="empty-state" style="position:static; padding:48px 0;">
+                    <span class="empty-symbol"><svg class="icon-animate" aria-hidden="true"><use href="#icon-megaphone" /></svg></span>
+                    <strong>Chưa có thông báo nào</strong>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
+                    @foreach (var a in Model)
+                    {
+                        <article style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:20px; transition:box-shadow .18s ease; box-shadow:0 2px 6px rgba(0,0,0,0.02);">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <svg class="announcement-icon" aria-hidden="true"><use href="#icon-megaphone" /></svg>
+                                    <h3 style="margin:0; font-size:16px; color:#1e293b; font-weight:800;">@a.Title</h3>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    @if (!a.SemesterId.HasValue && !a.TeamId.HasValue)
+                                    {
+                                        <span class="status-pill status-open" style="font-size:11px; background:rgba(14, 165, 233, 0.12); color:#0284c7; border:1px solid rgba(14, 165, 233, 0.3);">
+                                            <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-building" /></svg> Toàn khóa / Toàn trường
+                                        </span>
+                                    }
+                                    else if (a.SemesterId.HasValue && !a.TeamId.HasValue)
+                                    {
+                                        var semName = semesterMap.TryGetValue(a.SemesterId.Value, out var sVal) ? sVal : "Lớp học phần";
+                                        <span class="status-pill status-review" style="font-size:11px; background:rgba(99, 102, 241, 0.12); color:#4f46e5; border:1px solid rgba(99, 102, 241, 0.3);">
+                                            <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-academic" /></svg> @semName
+                                        </span>
+                                    }
+                                    else if (a.TeamId.HasValue)
+                                    {
+                                        var tName = teamMap.TryGetValue(a.TeamId.Value, out var tVal) ? tVal : "Nhóm đồ án";
+                                        <span class="status-pill" style="font-size:11px; background:rgba(245, 158, 11, 0.12); color:#d97706; border:1px solid rgba(245, 158, 11, 0.3);">
+                                            <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-users" /></svg> @tName
+                                        </span>
+                                    }
+
+                                    <span class="status-pill" style="font-size:11px; background:#f1f5f9; color:#475569; white-space:nowrap;">
+                                        <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-calendar" /></svg> @a.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; align-items:center; gap:6px; margin-bottom:10px; font-size:12px; color:#64748b; padding-left:36px;">
+                                <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-user" /></svg>
+                                <span>Người gửi: <strong>@(authors.TryGetValue(a.AuthorId, out var authorName) ? authorName : "Quản trị hệ thống")</strong></span>
+                            </div>
+
+                            <div style="color:#334155; font-size:14px; line-height:1.7; white-space:pre-line; padding-left:36px; border-left:2px solid #e2e8f0; margin-left:8px;">
+                                @a.Body
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>
+

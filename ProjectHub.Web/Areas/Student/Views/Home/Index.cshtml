@@ -1,0 +1,140 @@
+@model StudentDashboardViewModel
+@{
+    var milestoneProgress = Model.TotalMilestones == 0
+        ? 0
+        : (int)Math.Round(Model.CompletedMilestones * 100d / Model.TotalMilestones);
+    var pendingMilestones = Math.Max(0, Model.TotalMilestones - Model.CompletedMilestones);
+    var initials = string.Join("", Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(part => part[0])).ToUpperInvariant();
+}
+
+<section class="profile-hero">
+    <div class="profile-avatar">@initials</div>
+    <div class="profile-hero-copy">
+        <h1>Chào @Model.FullName</h1>
+        <p>Tiến độ và kết quả đồ án của bản.</p>
+        <div class="profile-tags">
+            <span><i><svg><use href="#icon-user" /></svg></i> Mã sinh viên: @(string.IsNullOrWhiteSpace(Model.StudentCode) ?"Chưa cập nhật" : Model.StudentCode)</span>
+        </div>
+    </div>
+</section>
+
+<nav class="student-quick-nav" aria-label="Lối tắt chức năng sinh viên">
+    <a class="student-quick-link" asp-area="Student" asp-controller="Topics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg><span>Đề tài và nguyện vọng</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Internships" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-briefcase" /></svg><span>Thực tập</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Archives" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg><span>Kho đồ án</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Nhóm</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="GuidanceMeetings" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-meeting" /></svg><span>Lịch hướng dẫn</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Submissions" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-upload" /></svg><span>Bài nộp</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Grades" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-award" /></svg><span>Điểm</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="GradeAppeals" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-scale" /></svg><span>Phúc khảo</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="ExceptionRequests" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-alert" /></svg><span>Yêu cầu phát sinh</span></a>
+</nav>
+
+<section class="student-stats profile-stats">
+    <article class="stat-card"><div class="stat-top"><span>Đợt đồ án hiện tại</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-book" /></svg></span></div><div class="stat-value">@(Model.CurrentSemesterName ??"Chưa có")</div><div class="stat-foot"><span class="muted">@(Model.CurrentAcademicYear ??"Chưa có học kỳ hoạt động")</span><a class="tiny-link" href="#current">Xem hiện tại <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Mốc chưa nộp</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-clock" /></svg></span></div><div class="stat-value">@pendingMilestones</div><div class="stat-foot"><span class="muted">@Model.CompletedMilestones / @Model.TotalMilestones mốc đã nộp</span><a class="tiny-link" href="#current">Theo dõi <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Đồ án đã có điểm</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-award" /></svg></span></div><div class="stat-value">@Model.PastProjects.Count</div><div class="stat-foot"><span class="muted">Phiếu điểm đã được công bố</span><a class="tiny-link" href="#past">Xem quá khứ <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+</section>
+
+<section class="panel personal-section" id="current">
+    <div class="panel-heading">
+        <div><span class="section-kicker current-kicker">Đang thực hiện</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-book" /></svg>Đợt đồ án hiện tại</h2><p>Nhóm, Đề tài và mốc tiếp theo.</p></div>
+        <span class="timeline-badge timeline-current"><i></i> Hiện tại</span>
+    </div>
+    @if (Model.CurrentSemesterName is null)
+    {
+        <div class="timeline-empty"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></span><strong>Chưa có học kỳ đồ án đang hoạt động</strong></div>
+    }
+    else if (Model.CurrentProject is null)
+    {
+        <div class="current-course-card current-course-unassigned">
+            <div class="course-card-icon"><svg><use href="#icon-book" /></svg></div>
+            <div class="course-card-main"><span class="course-term">@Model.CurrentSemesterName · @Model.CurrentAcademicYear</span><h3>Chưa tham gia đồ án trong học kỳ này</h3><p>Tạo nhóm, chọn Đề tài hoặc gửi đề xuất.</p><div class="course-actions"><a class="primary-button" asp-controller="Teams" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg>Tạo nhóm</a><a class="outline-button" asp-controller="Topics" asp-action="Index"><svg aria-hidden="true"><use href="#icon-book" /></svg>Xem Đề tài</a></div></div>
+        </div>
+    }
+    else
+    {
+        <article class="current-course-card">
+            <div class="course-card-icon"><svg><use href="#icon-book" /></svg></div>
+            <div class="course-card-main">
+                <div class="course-card-topline"><span class="course-term">@Model.CurrentSemesterName · @Model.CurrentAcademicYear</span><span class="status-pill status-open">Đang học</span></div>
+                <h3>@(Model.CurrentProject.TopicTitle ??"Chưa chọn Đề tài")</h3>
+                <p>Nhóm: <strong>@Model.CurrentProject.TeamName</strong> · @Model.CurrentProject.MemberCount thành viên</p>
+                <p>Giảng viên hướng dẫn: <strong>@(Model.CurrentProject.LecturerName ??"Chưa phân công")</strong></p>
+                <div class="course-progress-row"><span>Tiến độ nộp mốc</span><strong>@Model.CompletedMilestones / @Model.TotalMilestones</strong></div>
+                <div class="progress-track" role="progressbar" aria-label="Tiến độ nộp các mốc" aria-valuenow="@milestoneProgress" aria-valuemin="0" aria-valuemax="100"><span style="width:@milestoneProgress%"></span></div>
+                <div class="course-actions"><a class="primary-button" asp-controller="Submissions" asp-action="Index"><svg aria-hidden="true"><use href="#icon-file" /></svg>Xem tiến độ và bài nộp</a><a class="outline-button" asp-controller="Teams" asp-action="Index"><svg aria-hidden="true"><use href="#icon-users" /></svg>Nhóm &amp; thành viên</a></div>
+            </div>
+        </article>
+    }
+
+    <div class="timeline-task-heading"><div><strong class="icon-inline-title"><svg aria-hidden="true"><use href="#icon-clock" /></svg>Các mốc cần nộp</strong><small>Sắp xếp theo hạn hoàn thành trong học kỳ.</small></div><span>@Model.CompletedMilestones/@Model.TotalMilestones đã nộp</span></div>
+    @if (Model.Timeline.Count == 0)
+    {
+        <div class="timeline-empty compact"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-clock" /></svg></span><strong>Chưa có mốc cần thực hiện</strong></div>
+    }
+    else
+    {
+        <ol class="milestone-timeline">
+        @foreach (var item in Model.Timeline)
+        {
+            var overdue = !item.IsSubmitted && item.DueAt < DateTimeOffset.UtcNow;
+            var dueSoon = !item.IsSubmitted && !overdue && item.DueAt <= DateTimeOffset.UtcNow.AddDays(7);
+            var stateClass = item.IsSubmitted ?"task-done" : overdue ?"task-overdue" : dueSoon ?"task-soon" :"task-upcoming";
+            var stateLabel = item.IsSubmitted ?"Đã nộp" : overdue ?"Quá hạn" : dueSoon ?"Sắp đến hạn" :"Cần thực hiện";
+            <li class="milestone-task @stateClass">
+                <span class="task-marker" aria-hidden="true"><svg><use href="@(item.IsSubmitted ?"#icon-check" : overdue ?"#icon-alert" :"#icon-clock")" /></svg></span>
+                <div class="task-copy"><div class="task-title-row"><strong>@item.Title</strong><span class="task-status">@stateLabel</span></div><small>@(string.IsNullOrWhiteSpace(item.Description) ?"Hạn nộp" : item.Description) · @item.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div>
+                @if (!item.IsSubmitted)
+                {
+                    <a class="tiny-link" asp-controller="Submissions" asp-action="Create">Nộp bài <b><svg><use href="#icon-arrow" /></svg></b></a>
+                }
+            </li>
+        }
+        </ol>
+    }
+</section>
+
+<section class="panel personal-section" id="past">
+    <div class="panel-heading"><div><span class="section-kicker past-kicker">Đã hoàn thành</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-award" /></svg>Kết quả các đợt trước</h2><p>Điểm các đồ án ở học kỳ trước đã được công bố.</p></div><span class="timeline-badge timeline-past">@Model.PastProjects.Count đồ án</span></div>
+    @if (Model.PastProjects.Count == 0)
+    {
+        <div class="timeline-empty compact"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-award" /></svg></span><strong>Chưa có kết quả được công bố</strong></div>
+    }
+    else
+    {
+        <div class="past-project-list">
+        @foreach (var project in Model.PastProjects)
+        {
+            <article class="past-project-card">
+                <div class="past-project-mark"><svg><use href="#icon-check" /></svg></div>
+                <div class="past-project-main"><span class="course-term">@project.SemesterName · @project.AcademicYear</span><h3>@(project.TopicTitle ?? project.TeamName)</h3><p>@project.TeamName</p></div>
+                <div class="grade-badges">
+                @foreach (var grade in project.Grades)
+                {
+                    <span class="grade-badge"><small>@grade.EvaluationLabel</small><strong>@grade.Score.ToString("0.##")<i>/10</i></strong></span>
+                }
+                </div>
+            </article>
+        }
+        </div>
+    }
+</section>
+
+<section class="panel personal-section" id="future">
+    <div class="panel-heading"><div><span class="section-kicker future-kicker">Sắp diễn ra</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-calendar" /></svg>Đợt đồ án sắp tới</h2><p>Các đợt theo ngành và khóa của bản.</p></div><span class="timeline-badge timeline-future">Sắp tới</span></div>
+    @if (Model.FutureSemesters.Count == 0)
+    {
+        <div class="future-setup-card"><span class="future-icon"><svg><use href="#icon-calendar" /></svg></span><div><strong>Chưa có đợt đồ án tương lai</strong><p>Chưa có đợt sắp mở.</p></div></div>
+    }
+    else
+    {
+        <div class="future-semester-list">
+        @foreach (var semester in Model.FutureSemesters)
+        {
+            <article class="future-semester-card"><span class="future-icon"><svg><use href="#icon-calendar" /></svg></span><div><span class="course-term">@semester.AcademicYear</span><strong>@semester.SemesterName</strong><small>Mở: @semester.RegistrationOpensAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · Đóng: @semester.RegistrationClosesAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div><span class="task-status">Sắp diễn ra</span></article>
+        }
+        </div>
+    }
+</section>
+

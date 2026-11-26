@@ -1,0 +1,53 @@
+@model IReadOnlyList<GradeAppeal>
+@{
+    var studentNames = (IDictionary<Guid, string>)ViewBag.StudentNames;
+}
+<div class="welcome-row"><div><h1>Phúc khảo</h1></div></div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel grade-appeal-empty"><strong>Chưa có yêu cầu phúc khảo</strong></section>
+}
+else
+{
+    <section class="grade-appeal-list" aria-label="Danh sách phúc khảo">
+    @foreach (var appeal in Model)
+    {
+        var canReview = appeal.AssignedToId is null || appeal.AssignedToId == User.GetUserId()
+            || User.IsInRole("Admin") || User.IsInRole("TrainingManager");
+        var isOverdue = appeal.Status == GradeAppealStatuses.Pending && appeal.ResponseDueAt.HasValue && appeal.ResponseDueAt.Value < DateTimeOffset.UtcNow;
+        var studentName = studentNames.TryGetValue(appeal.StudentId, out var name) ? name :"Sinh viên";
+        var dueValue = appeal.ResponseDueAt?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm") ?? (string)ViewBag.DefaultResponseDueAt;
+        <article class="panel grade-appeal-card" id="@appeal.Id">
+            <div class="grade-appeal-heading"><div><h2>@(appeal.Evaluation?.Rubric.Name ??"Phiếu chấm") · @studentName</h2><p>Gửi lúc @appeal.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="status-pill @(isOverdue ?"status-rejected" : appeal.Status == GradeAppealStatuses.Pending ?"status-pending" : appeal.Status == GradeAppealStatuses.Accepted ?"status-approved" :"status-rejected")">@(isOverdue ?"Quá hạn phản hồi" : appeal.Status)</span></div>
+            <div class="grade-appeal-copy"><strong>Lý do</strong><p>@appeal.Reason</p></div>
+            @if (appeal.AssignedTo is not null || appeal.ResponseDueAt.HasValue) { <p class="grade-appeal-meta">@if (appeal.AssignedTo is not null) { <span>Người xử lý: @appeal.AssignedTo.FullName</span> } @if (appeal.ResponseDueAt.HasValue) { <span>Hạn: @appeal.ResponseDueAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span> }</p> }
+            @if (!string.IsNullOrWhiteSpace(appeal.ReviewNote)) { <div class="grade-appeal-copy"><strong>Kết quả xử lý</strong><p>@appeal.ReviewNote</p></div> }
+            <details class="grade-appeal-history"><summary>Lịch sử xử lý (@appeal.Events.Count)</summary><ol>@foreach (var entry in appeal.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action</strong><span>@entry.Actor.FullName · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+
+            @if (appeal.Status == GradeAppealStatuses.Pending)
+            {
+                <form asp-action="Assign" method="post" class="grade-appeal-action">
+                    <input type="hidden" name="Id" value="@appeal.Id" />
+                    <div class="form-field"><label for="appeal-handler-@appeal.Id">Người xử lý</label><select id="appeal-handler-@appeal.Id" name="AssignedToId" class="hub-input" required><option value="">Chọn người phụ trách</option>@foreach (var handler in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Handlers){<option value="@handler.Value" selected="@(handler.Value == appeal.AssignedToId?.ToString())">@handler.Text</option>}</select></div>
+                    <div class="form-field"><label for="appeal-due-@appeal.Id">Hạn phản hồi</label><input id="appeal-due-@appeal.Id" name="ResponseDueAt" type="datetime-local" value="@dueValue" required class="hub-input" /></div>
+                    <button class="outline-button" type="submit">Lưu phân công</button>
+                </form>
+                @if (canReview)
+                {
+                    <form asp-action="Review" method="post" class="grade-appeal-action grade-appeal-review">
+                        <input type="hidden" name="Id" value="@appeal.Id" />
+                        <div class="form-field"><label for="appeal-note-@appeal.Id">Kết quả xử lý</label><textarea id="appeal-note-@appeal.Id" name="Note" class="hub-input hub-area" rows="2" minlength="5" maxlength="1200" required></textarea></div>
+                        <div class="grade-appeal-actions"><button class="primary-button" type="submit" name="Status" value="@GradeAppealStatuses.Accepted"><svg aria-hidden="true"><use href="#icon-check" /></svg> Chấp nhận</button><button class="outline-button" type="submit" name="Status" value="@GradeAppealStatuses.Rejected">Từ chối</button></div>
+                    </form>
+                }
+                else
+                {
+                    <p class="grade-appeal-meta">Đang chờ người được phân công xử lý.</p>
+                }
+            }
+        </article>
+    }
+    </section>
+}
+

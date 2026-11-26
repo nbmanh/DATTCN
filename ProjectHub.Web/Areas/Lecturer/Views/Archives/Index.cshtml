@@ -1,0 +1,67 @@
+@model IReadOnlyList<ProjectArchiveTeamViewModel>
+@{
+    ViewData["Title"] = "Kho đồ án lưu trữ";
+}
+<div class="welcome-row">
+    <div>
+        <h1>Kho đồ án lưu trữ</h1>
+        <p>Tra cứu nhóm, Đề tài và phiên bản báo cáo của các đợt đã khóa.</p>
+    </div>
+</div>
+<section class="panel">
+    <form method="get" class="filter-bar archive-filter">
+        <input class="hub-input" type="search" name="search" value="@ViewBag.Search" placeholder="Tìm Đề tài, nhóm hoặc sinh viên" aria-label="Tìm trong kho đồ án" />
+        <select class="hub-input" name="semesterId" asp-items="ViewBag.Semesters"><option value="">Tất cả đợt lưu trữ</option></select>
+        <button class="outline-button" type="submit"><svg class="icon-animate" aria-hidden="true" style="width:14px;height:14px;margin-right:6px;"><use href="#icon-search" /></svg>Tìm kiếm</button>
+    </form>
+</section>
+<section class="panel table-panel">
+    @if ((bool)ViewBag.ResultLimitReached) { <p class="table-subtext">Đang hiển thị tối đa 500 kết quả. Hãy thu hẹp từ khóa hoặc chọn đợt.</p> }
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg></span>
+            <strong>Chưa có đồ án lưu trữ phù hợp</strong>
+            <small>Chọn một đợt đã lưu trữ hoặc kiểm tra lại từ khóa.</small>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead><tr><th>Đề tài / Đợt</th><th>Nhóm và sinh viên</th><th>Báo cáo</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>@item.Topic</strong><span class="table-subtext">@item.Semester · @item.AcademicYear</span><span class="table-subtext">@item.Department · @item.Major</span></td>
+                        <td><strong>@item.Team</strong><span class="table-subtext">@string.Join(", ", item.Members)</span></td>
+                        <td>
+                            @if (item.Submissions.Count == 0)
+                            {
+                                <span class="table-subtext">Chưa có báo cáo</span>
+                            }
+                            else
+                            {
+                                <ul class="archive-submissions">
+                                    @foreach (var submission in item.Submissions)
+                                    {
+                                        <li>
+                                            <a asp-action="Download" asp-route-id="@submission.Id"><svg class="icon-animate" aria-hidden="true"><use href="#icon-download" /></svg> @submission.Milestone · v@submission.Version</a>
+                                            <span class="table-subtext">@submission.FileName · @submission.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(submission.IsLate ? " · Nộp trễ" : "")</span>
+                                            @if (!string.IsNullOrWhiteSpace(submission.Feedback))
+                                            {
+                                                <span class="table-subtext">Nhận xét: @submission.Feedback</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

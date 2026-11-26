@@ -1,0 +1,45 @@
+@{
+    var team = (Team)ViewBag.Team;
+    var milestones = (IReadOnlyList<Milestone>)ViewBag.Milestones;
+    var permissions = (IReadOnlyList<SubmissionMakeupPermission>)ViewBag.Permissions;
+}
+<div class="welcome-row">
+    <div><h1>Mở quyền nộp bù</h1><p>@team.Name — @team.Topic?.Title</p></div>
+    <a class="outline-button" asp-action="Index">Quay lại bài nộp</a>
+</div>
+<section class="panel table-panel">
+    <h2>Danh sách sinh viên</h2>
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead><tr><th>Sinh viên</th><th>Mức nộp và hạn cho phép</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var student in team.Members.OrderBy(item => item.Student.FullName))
+            {
+                <tr>
+                    <td><strong>@student.Student.FullName</strong><small class="table-subtext">@student.Student.StudentProfile?.StudentCode</small></td>
+                    <td>
+                        @foreach (var milestone in milestones)
+                        {
+                            var current = permissions.FirstOrDefault(item => item.StudentId == student.StudentId && item.MilestoneId == milestone.Id);
+                            <form asp-action="OpenMakeup" method="post" class="makeup-permission-form">
+                                <input type="hidden" name="teamId" value="@team.Id" />
+                                <input type="hidden" name="studentId" value="@student.StudentId" />
+                                <input type="hidden" name="milestoneId" value="@milestone.Id" />
+                                <strong>@milestone.Title</strong>
+                                @if (current is not null)
+                                {
+                                    <span class="status-pill @(current.ClosesAt > DateTimeOffset.UtcNow ?"status-open" :"status-closed")">@(current.ClosesAt > DateTimeOffset.UtcNow ? $"Mở đến {current.ClosesAt.ToLocalTime():dd/MM HH:mm}" :"Đã hết hạn")</span>
+                                }
+                                <label>Cho nộp đến <input class="hub-input" type="datetime-local" name="closesAt" min="@DateTimeOffset.Now.AddMinutes(5).ToString("yyyy-MM-ddTHH:mm")" max="@DateTimeOffset.Now.AddDays(30).ToString("yyyy-MM-ddTHH:mm")" required /></label>
+                                <label>Lý do <input class="hub-input" name="reason" maxlength="1200" minlength="5" required placeholder="Ghi ngắn gọn lý do mở nộp bù" /></label>
+                                <button class="outline-button" type="submit">@(current is null ?"Mở quyền" :"Gia hạn")</button>
+                            </form>
+                        }
+                    </td>
+                    <td></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

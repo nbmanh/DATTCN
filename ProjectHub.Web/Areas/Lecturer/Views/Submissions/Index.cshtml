@@ -1,0 +1,81 @@
+﻿@model IReadOnlyList<Submission>
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+@{
+    var missingSubmissions = ViewBag.MissingSubmissions as IReadOnlyList<LecturerSubmissionTask> ?? Array.Empty<LecturerSubmissionTask>();
+    var submissionFilter = (string)ViewBag.SubmissionFilter;
+}
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Bài nộp</h1><p>Tệp do các nhóm hướng dẫn gửi theo từng mốc.</p></div></div>
+<section class="panel submission-queue-panel">
+    <div class="panel-heading"><h2>Mốc chưa có bài nộp</h2><span>@missingSubmissions.Count cần theo dõi</span></div>
+    @if (missingSubmissions.Count == 0)
+    {
+        <p class="empty-cell">Không có mốc nào quá hạn hoặc đến hạn trong 14 ngày tới.</p>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="hub-table"><thead><tr><th>Nhóm / Đề tài</th><th>Mốc</th><th>Sinh viên</th><th>Hạn nộp</th><th>Trạng thái</th></tr></thead><tbody>
+        @foreach (var task in missingSubmissions)
+        {
+            <tr><td><strong>@task.TeamName</strong><small class="table-subtext">@task.TopicTitle</small></td><td>@task.MilestoneTitle</td><td>@task.StudentNames</td><td>@task.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td><span class="status-pill @(task.IsOverdue ? "status-rejected" : "status-pending")">@(task.IsOverdue ? "Quá hạn" : "Sắp đến hạn")</span></td></tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+<section class="panel makeup-team-links"><h2>Quyền nộp bù</h2><div class="quick-link-row">@foreach (var team in (IReadOnlyList<LecturerMakeupTeamLink>)ViewBag.MakeupTeams){<a class="outline-button" asp-action="Makeup" asp-route-teamId="@team.Id">@team.TeamName · @team.TopicTitle</a>}</div></section>
+<nav class="submission-filter-row" aria-label="Lọc bài nộp">
+    <a class="tab-btn @(submissionFilter == "all" ? "active" : "")" asp-action="Index">Tất cả (@ViewBag.SubmittedCount)</a>
+    <a class="tab-btn @(submissionFilter == "pending" ? "active" : "")" asp-action="Index" asp-route-status="pending">Chờ nhận xét (@ViewBag.PendingReviewCount)</a>
+    <a class="tab-btn @(submissionFilter == "late" ? "active" : "")" asp-action="Index" asp-route-status="late">Nộp muộn (@ViewBag.LateCount)</a>
+    <a class="tab-btn @(submissionFilter == "reviewed" ? "active" : "")" asp-action="Index" asp-route-status="reviewed">Đã nhận xét</a>
+</nav>
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead><tr><th>Nhóm</th><th>Đề tài</th><th>Mốc / phiên bản</th><th>Người nộp</th><th>Thời điểm</th><th>Nhận xét gửi nhóm</th><th>Tệp</th><th>Góp ý theo phiên bản</th><th>Trùng lặp</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="9" class="empty-cell">Chưa có bài nộp.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.Team.Name</strong></td>
+                    <td>@item.Team.Topic?.Title</td>
+                    <td>@item.Milestone.Title · v@item.VersionNumber @(item.IsLate ?"(nộp muộn)" :"")</td>
+                    <td>@item.SubmittedBy.FullName</td>
+                    <td>@item.SubmittedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(item.Feedback))
+                        {
+                            <small>@item.Feedback<br />@item.FeedbackBy?.FullName</small>
+                        }
+                        @if (item.Team.Semester.IsActive && !item.Team.Semester.IsArchived)
+                        {
+                        <form asp-action="Review" method="post" class="inline-form">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input class="hub-input" name="feedback" maxlength="2000" placeholder="Gửi nhận xét" />
+                            <button class="tiny-link" type="submit">Lưu nhận xét</button>
+                        </form>
+                        }
+                    </td>
+                    <td><a class="tiny-link" asp-action="Download" asp-route-id="@item.Id">Tải về</a></td>
+                    <td>@foreach(var comment in item.Comments.OrderBy(x=>x.CreatedAt)){<small><strong>@comment.Author.FullName</strong>: @comment.Body<br/></small>}@if (item.Team.Semester.IsActive && !item.Team.Semester.IsArchived){<form asp-controller="SubmissionComments" asp-area="" asp-action="Create" method="post"><input type="hidden" name="submissionId" value="@item.Id"/><input type="hidden" name="returnUrl" value="/Lecturer/Submissions"/><input name="body" maxlength="3000" placeholder="Góp ý phiên bản" required/><button class="tiny-link">Gửi</button></form>}</td>
+                    <td>
+                        @if (item.SimilarityPercent.HasValue)
+                        {
+                            <span class="status-pill status-pending">@item.SimilarityPercent.Value.ToString("0.00")% · @item.PlagiarismProvider</span>
+                            <small class="table-subtext">@item.PlagiarismCheckedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                        }
+                        @if (WebHostEnvironment.IsDevelopment() && item.Team.Semester.IsActive && !item.Team.Semester.IsArchived)
+                        {
+                            <form asp-action="CheckPlagiarism" method="post"><input type="hidden" name="id" value="@item.Id" /><button class="tiny-link" type="submit">Chạy mô phỏng</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,23 @@
+<section class="assistant-chat" data-assistant-chat data-endpoint="@Url.Content("~/assistant/chat")" aria-label="Trợ lý AI ProjectHub">
+    <div class="assistant-chat-panel" data-chat-panel hidden>
+        <header class="assistant-chat-header">
+            <span class="assistant-chat-mark"><svg aria-hidden="true"><use href="#icon-spark" /></svg></span>
+            <div><strong>Trợ lý ProjectHub</strong><small>Hỏi về đồ án và thực tập</small></div>
+            <button class="assistant-chat-icon-button" type="button" data-chat-clear aria-label="Xóa đoạn chat" title="Xóa đoạn chat"><svg aria-hidden="true"><use href="#icon-trash" /></svg></button>
+            <button class="assistant-chat-icon-button" type="button" data-chat-close aria-label="Đóng chat"><svg aria-hidden="true"><use href="#icon-close" /></svg></button>
+        </header>
+        <div class="assistant-chat-messages" data-chat-messages role="log" aria-live="polite" aria-relevant="additions text">
+            <div class="assistant-chat-message assistant-chat-message-ai">Chào bạn! Mình có thể hướng dẫn các bước chọn đề tài, nộp báo cáo, theo dõi tiến độ và thực tập.</div>
+        </div>
+        <div class="assistant-chat-disclosure">Tin nhắn được gửi đến dịch vụ AI để tạo câu trả lời. Không nhập mật khẩu hoặc dữ liệu nhạy cảm.</div>
+        <form class="assistant-chat-compose" data-chat-form>
+            <label class="visually-hidden" for="assistant-chat-input">Tin nhắn</label>
+            <textarea id="assistant-chat-input" name="message" rows="1" maxlength="1600" placeholder="Nhập câu hỏi…" required></textarea>
+            <button class="assistant-chat-send" type="submit" aria-label="Gửi tin nhắn"><svg aria-hidden="true"><use href="#icon-send" /></svg></button>
+        </form>
+        <div class="assistant-chat-status" data-chat-status role="status" aria-live="polite"></div>
+    </div>
+    <button class="assistant-chat-launcher" type="button" data-chat-open aria-expanded="false" aria-controls="assistant-chat-panel">
+        <svg aria-hidden="true"><use href="#icon-message" /></svg><span>Chat với AI</span>
+    </button>
+</section>

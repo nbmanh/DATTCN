@@ -1,0 +1,9 @@
+@model JoinTeamViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Tham gia nhóm</h1></div></div>
+<form asp-action="Join" method="post" class="hub-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="InviteCode">Mã mời (8 ký tự)</label>
+    <input class="hub-input" asp-for="InviteCode" />
+    <span asp-validation-for="InviteCode" class="field-error"></span>
+    <div class="form-actions"><button class="primary-button" type="submit">Tham gia</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>

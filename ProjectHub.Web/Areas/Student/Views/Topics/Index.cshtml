@@ -1,0 +1,107 @@
+@model StudentTopicsPageViewModel
+@{
+    var states = ViewBag.TopicStates as IReadOnlyDictionary<Guid, StudentTopicSemesterState> ?? new Dictionary<Guid, StudentTopicSemesterState>();
+    ViewData["StudentTopicTab"] = "topics";
+}
+@await Html.PartialAsync("_StudentTopicTabs")
+<div class="welcome-row">
+    <div><h1>Đề tài theo môn</h1><p>Chọn kỳ và môn để xem đề tài đang mở.</p></div><a class="primary-button" asp-action="Propose" asp-route-semesterId="@ViewBag.SelectedSemesterId">Đăng ký đề tài</a>
+</div>
+<form method="get" class="toolbar course-filter-bar">
+    <label for="topic-period">Kỳ học</label>
+    <select class="hub-input" id="topic-period" name="periodId" asp-items="ViewBag.Periods" onchange="this.form.submit()"><option value="">Tất cả kỳ</option></select>
+    <label for="topic-course">Môn đồ án</label>
+    <select class="hub-input" id="topic-course" name="semesterId" asp-items="ViewBag.Offerings"><option value="">Tất cả môn</option></select>
+    <button class="outline-button" type="submit">Tra cứu</button>
+</form>
+@if (Model.MyProposals.Count > 0)
+{
+    <section class="panel table-panel" style="margin-bottom:18px;">
+        <div class="panel-heading"><div><h2>Đề tài bản đã đề xuất</h2></div></div>
+        <div class="table-wrap"><table class="hub-table">
+            <thead><tr><th>Đề tài</th><th>Đợt</th><th>Giảng viên hướng dẫn</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var proposal in Model.MyProposals)
+            {
+                var (statusClass, statusText) = proposal.Status switch
+                {
+                    TopicStatus.Open => ("status-approved","Đã duyệt"),
+                    TopicStatus.RevisionRequested => ("status-pending","Cần chỉnh sửa"),
+                    TopicStatus.Rejected => ("status-rejected","Từ chối"),
+                    TopicStatus.Closed => ("status-closed","Đã đóng"),
+                    _ => ("status-pending","Chờ duyệt")
+                };
+                <tr>
+                    <td><strong>@proposal.Title</strong>@if (proposal.HasDocument) { <div><a class="tiny-link" asp-action="DownloadProposal" asp-route-id="@proposal.Id">Tải file Word</a></div> }</td><td>@proposal.SemesterName</td><td>@proposal.LecturerName</td>
+                    <td><span class="status-pill @statusClass">@statusText</span></td>
+                    <td>@(string.IsNullOrWhiteSpace(proposal.ReviewNote) ?"—" : proposal.ReviewNote)</td>
+                    <td>@if (proposal.CanEdit) { <a class="outline-button" asp-action="EditProposal" asp-route-id="@proposal.Id">Sửa và gửi lại</a> }</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        @if (Model.ProposalPageCount > 1)
+        {
+            <nav class="toolbar" aria-label="Trang đề tài đã đề xuất">
+                <span>Trang @Model.ProposalPage / @Model.ProposalPageCount</span>
+                @if (Model.ProposalPage > 1) { <a class="outline-button" asp-route-periodId="@ViewBag.SelectedPeriodId" asp-route-semesterId="@ViewBag.SelectedSemesterId" asp-route-topicPage="@Model.TopicPage" asp-route-proposalPage="@(Model.ProposalPage - 1)">Trước</a> }
+                @if (Model.ProposalPage < Model.ProposalPageCount) { <a class="outline-button" asp-route-periodId="@ViewBag.SelectedPeriodId" asp-route-semesterId="@ViewBag.SelectedSemesterId" asp-route-topicPage="@Model.TopicPage" asp-route-proposalPage="@(Model.ProposalPage + 1)">Tiếp</a> }
+            </nav>
+        }
+    </section>
+}
+@if (Model.OpenTopics.Count == 0)
+{
+    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span><strong>Chưa có Đề tài đang mở</strong><small>Đợi giảng viên đăng và giáo vụ duyệt Đề tài.</small></div></div>
+}
+else
+{
+    <div class="topic-grid">
+        @foreach (var topic in Model.OpenTopics)
+        {
+            var full = topic.CurrentTeams >= topic.MaxTeams;
+            var state = states.GetValueOrDefault(topic.SemesterId);
+            var canRegister = state?.CanRegister == true;
+            var registeredId = state?.RegisteredTopicId;
+            <article class="panel topic-card">
+                <span class="eyebrow dark-eyebrow">@topic.Semester.CohortName · @topic.Semester.CourseName</span>
+                <span class="eyebrow dark-eyebrow">@topic.Lecturer.FullName</span>
+                <h2>@topic.Title</h2>
+                <p>@(string.IsNullOrWhiteSpace(topic.Description) ?"Chưa có mô tả chi tiết." : topic.Description)</p>
+                @if(!string.IsNullOrWhiteSpace(topic.Objectives)){<p><strong>Mục tiêu:</strong> @topic.Objectives</p>}
+                @if(!string.IsNullOrWhiteSpace(topic.KnowledgeRequirements)){<p><strong>Kiến thức:</strong> @topic.KnowledgeRequirements</p>}
+                @if(!string.IsNullOrWhiteSpace(topic.Technologies)){<p><strong>Công nghệ:</strong> @topic.Technologies</p>}
+                @if(!string.IsNullOrWhiteSpace(topic.Field)){<p><strong>Lĩnh vực:</strong> @topic.Field</p>}
+                @if(topic.ReferenceStoredFileName is not null){<p><a class="tiny-link" asp-action="DownloadReference" asp-route-id="@topic.Id">Tải tài liệu tham khảo</a></p>}
+                <div class="topic-meta">
+                    <span class="js-capacity">@topic.CurrentTeams / @topic.MaxTeams nhóm</span>
+                    @if (registeredId == topic.Id)
+                    {
+                        <span class="status-pill status-open">Nhóm bản đã đăng ký</span>
+                    }
+                    else if (full)
+                    {
+                        <span class="status-pill status-closed">Đã đầy</span>
+                    }
+                    else if (canRegister)
+                    {
+                        <button type="button" class="primary-button js-register-topic" data-id="@topic.Id" data-url="@Url.Action("Register","Topics")">Đăng ký Đề tài</button>
+                    }
+                    else
+                    {
+                        <span class="muted">Chỉ nhóm trưởng chưa có Đề tài mới đăng ký được</span>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+    @if (Model.TopicPageCount > 1)
+    {
+        <nav class="toolbar" aria-label="Trang đề tài">
+            <span>Trang @Model.TopicPage / @Model.TopicPageCount</span>
+            @if (Model.TopicPage > 1) { <a class="outline-button" asp-route-periodId="@ViewBag.SelectedPeriodId" asp-route-semesterId="@ViewBag.SelectedSemesterId" asp-route-topicPage="@(Model.TopicPage - 1)" asp-route-proposalPage="@Model.ProposalPage">Trước</a> }
+            @if (Model.TopicPage < Model.TopicPageCount) { <a class="outline-button" asp-route-periodId="@ViewBag.SelectedPeriodId" asp-route-semesterId="@ViewBag.SelectedSemesterId" asp-route-topicPage="@(Model.TopicPage + 1)" asp-route-proposalPage="@Model.ProposalPage">Tiếp</a> }
+        </nav>
+    }
+}
+

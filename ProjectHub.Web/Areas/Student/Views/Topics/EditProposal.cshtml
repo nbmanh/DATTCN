@@ -1,0 +1,22 @@
+@model TopicFormViewModel
+@{
+    var semester = (Semester)ViewBag.Semester;
+    ViewData["StudentTopicTab"] = "topics";
+}
+@await Html.PartialAsync("_StudentTopicTabs")
+<section class="page-heading"><div><h1>Sửa đề xuất Đề tài</h1></div></section>
+<section class="panel">
+    @if (!string.IsNullOrWhiteSpace((string?)ViewBag.ReviewNote))
+    {
+        <div class="flash flash-err">Yêu cầu chỉnh sửa: @ViewBag.ReviewNote</div>
+    }
+    <form asp-action="EditProposal" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="form-grid">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <label>Đợt đồ án<input value="@semester.Name" disabled /></label>
+        <label>Tên Đề tài<input asp-for="Title" required maxlength="250" /></label>
+        <label class="wide">Ý tưởng (không bắt buộc)<textarea asp-for="Description" maxlength="5000"></textarea></label>
+        @if (!string.IsNullOrWhiteSpace((string?)ViewBag.ProposalFileName)) { <p class="wide">File hiện tại: <a asp-action="DownloadProposal" asp-route-id="@Model.Id">@ViewBag.ProposalFileName</a></p> }
+        <label class="wide" for="proposalFile">Thay file Word (nếu cần)<input class="hub-input" id="proposalFile" name="proposalFile" type="file" accept=".doc,.docx" /></label>
+        <div class="form-actions"><button class="primary-button" type="submit">Gửi lại</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+    </form>
+</section>

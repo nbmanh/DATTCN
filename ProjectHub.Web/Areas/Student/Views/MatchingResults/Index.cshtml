@@ -1,0 +1,52 @@
+@model IReadOnlyList<StudentMatchingResultViewModel>
+@{ ViewData["StudentTopicTab"] = "results"; }
+@await Html.PartialAsync("_StudentTopicTabs")
+<div class="welcome-row"><div><h1>Kết quả ghép Đề tài</h1></div></div>
+@if (ViewBag.Semesters is not null && ((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters).Any())
+{
+    <form method="get" class="toolbar team-semester-filter"><label for="result-semester">Kỳ · môn</label><select id="result-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()"></select></form>
+}
+
+@if (Model.Count == 0)
+{
+    <section class="panel matching-result-empty"><svg aria-hidden="true"><use href="#icon-target" /></svg><strong>Chưa có kết quả ghép dành cho bản</strong></section>
+}
+else
+{
+    <div class="matching-result-list">
+    @foreach (var item in Model)
+    {
+        <article class="panel matching-result-card">
+            <div class="matching-result-heading"><div><h2>@item.SemesterName</h2><p>@item.AcademicYear</p></div>
+                @if (item.MatchingRunId is null) { <span class="status-pill status-pending">Chưa công bố</span> }
+                else if (item.AssignmentId is null) { <span class="status-pill status-pending">Chưa được ghép</span> }
+                else if (item.StudentConfirmed) { <span class="status-pill status-approved">Đã xác nhận</span> }
+                else { <span class="status-pill status-open">Chờ bản xác nhận</span> }
+            </div>
+            @if (item.MatchingRunId is null)
+            {
+                <p class="matching-result-message">Bộ phận quản lý chưa công bố kết quả cho đợt này.</p>
+            }
+            else if (item.AssignmentId is Guid assignmentId)
+            {
+                <div class="matching-result-topic"><svg aria-hidden="true"><use href="#icon-lightbulb" /></svg><div><strong>@item.TopicTitle</strong><span>@(item.PreferenceRank is int rank ? $"Nguyện vọng {rank}" :"Ngoài danh sách nguyện vọng")</span></div></div>
+                <p class="matching-result-message">Công bố lúc @item.PublishedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                @if (!item.StudentConfirmed && item.IsActive && !item.IsArchived)
+                {
+                    <form asp-action="Confirm" method="post"><input type="hidden" name="id" value="@assignmentId" /><button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-check" /></svg> Xác nhận Đề tài</button></form>
+                }
+                else if (!item.IsActive || item.IsArchived)
+                {
+                    <p class="matching-result-message">Đợt đã đóng · chỉ xem</p>
+                }
+            }
+            else
+            {
+                <p class="matching-result-message">Bạn chưa được ghép trong vòng này. Bộ phận quản lý có thể chạy vòng bổ sung.</p>
+                @if (!string.IsNullOrWhiteSpace(item.Summary)) { <p class="matching-result-summary">@item.Summary</p> }
+            }
+        </article>
+    }
+    </div>
+}
+

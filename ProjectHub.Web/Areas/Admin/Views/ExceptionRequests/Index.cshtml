@@ -1,0 +1,85 @@
+@model IReadOnlyList<AdminExceptionRequestListItem>
+<div class="welcome-row"><div><h1>Yêu cầu phát sinh</h1><p>Xem xét các đề nghị liên quan đến đồ án và thực tập.</p></div></div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel exception-empty"><svg aria-hidden="true"><use href="#icon-check" /></svg><strong>Không có yêu cầu cần xử lý</strong></section>
+}
+else
+{
+    <div class="exception-request-list">
+    @foreach (var item in Model)
+    {
+        var isOverdue = item.Status == ExceptionRequestStatus.Pending && item.ResponseDueAt.HasValue && item.ResponseDueAt.Value < DateTimeOffset.UtcNow;
+        var canProcess = item.AssignedToId is null || item.AssignedToId == User.GetUserId() || User.IsInRole("Admin") || User.IsInRole("TrainingManager");
+        var dueValue = item.ResponseDueAt?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm") ?? (string)ViewBag.DefaultResponseDueAt;
+        <article class="panel exception-request-card" id="@item.Id">
+            <div class="exception-request-heading">
+                <div><span class="exception-request-scope">@item.ScopeName · @item.SemesterName</span><h2>@item.KindName</h2></div>
+                <span class="status-pill status-@(isOverdue ?"rejected" : item.Status is ExceptionRequestStatus.NeedsSupplement or ExceptionRequestStatus.Approved ?"pending" : item.Status == ExceptionRequestStatus.Completed ?"approved" : item.Status.ToString().ToLowerInvariant())">@(isOverdue ?"Quá hạn phản hồi" : item.Status switch { ExceptionRequestStatus.Pending =>"Chờ xử lý", ExceptionRequestStatus.Approved =>"Đã đồng ý · chờ cập nhật", ExceptionRequestStatus.Rejected =>"Từ chối", ExceptionRequestStatus.NeedsSupplement =>"Cần bổ sung", ExceptionRequestStatus.Completed =>"Đã xử lý", _ =>"Đang xử lý" })</span>
+            </div>
+            <p class="exception-request-context">@item.ContextName · @item.StudentName</p>
+            <dl class="exception-request-details">
+                <div><dt>Nội dung đề nghị</dt><dd>@item.DesiredChange</dd></div>
+                <div><dt>Lý do</dt><dd>@item.Reason</dd></div>
+            </dl>
+            <div class="exception-request-footer"><span>Gửi lúc @item.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (item.AssignedToName is not null) { <span>Người xử lý: @item.AssignedToName</span> }@if (item.ResponseDueAt.HasValue) { <span>Hạn phản hồi @item.ResponseDueAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span> }</div>
+            @if (!string.IsNullOrWhiteSpace(item.ReviewNote)) { <div class="exception-review-note"><strong>Phản hồi đã lưu</strong><p>@item.ReviewNote</p></div> }
+            <details class="exception-history">
+                <summary>Lịch sử xử lý (@item.Events.Count)</summary>
+                <ol>
+                    @foreach (var entry in item.Events)
+                    {
+                        <li><strong>@entry.Action</strong><span>@entry.ActorName · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>
+                    }
+                </ol>
+            </details>
+            @if (item.Status == ExceptionRequestStatus.Pending && item.IsSemesterWritable)
+            {
+                <form asp-action="Assign" method="post" class="exception-review-form">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <div class="form-field"><label for="exception-handler-@item.Id">Người xử lý</label><select id="exception-handler-@item.Id" name="AssignedToId" class="hub-input" required><option value="">Chọn người phụ trách</option>@foreach (var handler in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Handlers){<option value="@handler.Value" selected="@(handler.Value == item.AssignedToId?.ToString())">@handler.Text</option>}</select></div>
+                    <div class="form-field"><label for="exception-due-@item.Id">Hạn phản hồi</label><input id="exception-due-@item.Id" name="ResponseDueAt" type="datetime-local" value="@dueValue" required class="hub-input" /></div>
+                    <div class="exception-review-actions"><button class="outline-button" type="submit">Lưu phân công</button></div>
+                </form>
+                @if (item.AssignedToId is not null && canProcess)
+                {
+                <form asp-action="Review" method="post" class="exception-review-form">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <div class="form-field"><label for="review-note-@item.Id">Quyết định / hướng xử lý</label><textarea id="review-note-@item.Id" name="ReviewNote" rows="2" maxlength="1200" minlength="5" required placeholder="Ghi nội dung đã giải quyết hoặc lý do từ chối"></textarea></div>
+                    <div class="exception-review-actions">
+                        <button class="primary-button" type="submit" name="Status" value="@ExceptionRequestStatus.Approved"><svg aria-hidden="true"><use href="#icon-check" /></svg> Duyệt</button>
+                        <button class="outline-button" type="submit" name="Status" value="@ExceptionRequestStatus.NeedsSupplement">Cần bổ sung</button>
+                        <button class="outline-button" type="submit" name="Status" value="@ExceptionRequestStatus.Rejected">Từ chối</button>
+                    </div>
+                </form>
+                }
+                else
+                {
+                    <p class="exception-request-footer">@(item.AssignedToId is null ?"Phân công người xử lý trước khi ra quyết định." :"Đang chờ người được phân công xử lý.")</p>
+                }
+            }
+            else if (item.Status == ExceptionRequestStatus.Approved && item.IsSemesterWritable)
+            {
+                @if (canProcess)
+                {
+                <form asp-action="Complete" method="post" class="exception-complete-form">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <div class="form-field"><label for="completion-note-@item.Id">Thay đổi đã thực hiện</label><textarea id="completion-note-@item.Id" name="completionNote" rows="2" maxlength="1200" minlength="5" required placeholder="Ghi rõ thông tin hồ sơ đã cập nhật"></textarea></div>
+                    <button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-check" /></svg> Hoàn tất yêu cầu</button>
+                </form>
+                }
+                else
+                {
+                    <p class="exception-request-footer">Đang chờ người được phân công cập nhật hồ sơ.</p>
+                }
+            }
+            else if (item.Status is ExceptionRequestStatus.Pending or ExceptionRequestStatus.Approved)
+            {
+                <p class="exception-request-footer">Đợt không hoạt động hoặc đã lưu trữ · chỉ xem</p>
+            }
+        </article>
+    }
+    </div>
+}
+

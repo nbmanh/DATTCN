@@ -1,0 +1,38 @@
+@model IReadOnlyList<GuidanceMeetingListItem>
+<div class="welcome-row"><div><h1>Lịch hướng dẫn</h1><p>Xác nhận lịch hẹn và nhật ký từ các nhóm đồ án.</p></div></div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel guidance-empty"><svg aria-hidden="true"><use href="#icon-calendar" /></svg><strong>Chưa có lịch hẹn hoặc nhật ký cần xử lý</strong></section>
+}
+else
+{
+    <div class="guidance-meeting-list">
+    @foreach (var item in Model)
+    {
+        var statusClass = item.Status switch { GuidanceMeetingStatus.Proposed or GuidanceMeetingStatus.NeedsReschedule or GuidanceMeetingStatus.LogSubmitted =>"status-pending", GuidanceMeetingStatus.Confirmed or GuidanceMeetingStatus.Completed =>"status-approved", GuidanceMeetingStatus.Declined =>"status-rejected", _ =>"status-closed" };
+        <article class="panel guidance-meeting-card" id="@item.Id">
+            <div class="guidance-meeting-heading"><div><h2>@item.TeamName</h2><p>@item.TopicName · @item.SemesterName</p></div><span class="status-pill @statusClass">@GuidanceMeetingStatusLabels.Get(item.Status)</span></div>
+            <dl class="guidance-meeting-meta"><div><dt>Thời gian</dt><dd>@item.StartsAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") – @item.EndsAt.ToLocalTime().ToString("HH:mm")</dd></div><div><dt>Đề nghị bởi</dt><dd>@item.RequestedBy</dd></div>@if (!string.IsNullOrWhiteSpace(item.Location)){<div><dt>Địa điểm</dt><dd>@item.Location</dd></div>}</dl>
+            <div class="guidance-meeting-content"><strong>Nội dung cần trao đổi</strong><p>@item.Agenda</p></div>
+            @if(item.IsSemesterReadOnly){<p class="muted">Đợt đã đóng · lịch sử chỉ xem</p>}
+            @if (!string.IsNullOrWhiteSpace(item.MeetingNotes)) { <div class="guidance-meeting-content"><strong>Nhật ký của nhóm</strong><p>@item.MeetingNotes</p>@if (!string.IsNullOrWhiteSpace(item.NextSteps)){<strong>Việc tiếp theo</strong><p>@item.NextSteps</p>}</div> }
+            @if (!item.IsSemesterReadOnly && item.Status == GuidanceMeetingStatus.Proposed)
+            {
+                <form asp-action="Respond" method="post" class="guidance-action-form">
+                    <input type="hidden" name="Id" value="@item.Id" />
+                    <div class="form-field"><label for="meeting-response-@item.Id">Phản hồi cho nhóm</label><textarea id="meeting-response-@item.Id" name="Note" class="hub-input hub-area" rows="2" maxlength="1200" minlength="5" required></textarea></div>
+                    <div class="guidance-form-actions"><button class="primary-button" type="submit" name="Status" value="@GuidanceMeetingStatus.Confirmed"><svg aria-hidden="true"><use href="#icon-check" /></svg> Xác nhận</button><button class="outline-button" type="submit" name="Status" value="@GuidanceMeetingStatus.NeedsReschedule">Đề nghị đổi lịch</button><button class="outline-button" type="submit" name="Status" value="@GuidanceMeetingStatus.Declined">Từ chối</button></div>
+                </form>
+            }
+            @if (!item.IsSemesterReadOnly && item.Status == GuidanceMeetingStatus.LogSubmitted)
+            {
+                <form asp-action="ConfirmLog" method="post" class="guidance-action-form"><input type="hidden" name="id" value="@item.Id" /><div class="form-field"><label for="meeting-confirm-@item.Id">Xác nhận / nhận xét</label><textarea id="meeting-confirm-@item.Id" name="note" class="hub-input hub-area" rows="2" maxlength="1200" minlength="5" required></textarea></div><button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-check" /></svg> Xác nhận nhật ký</button></form>
+            }
+            @if (!string.IsNullOrWhiteSpace(item.ReviewNote) && item.Status != GuidanceMeetingStatus.LogSubmitted) { <div class="guidance-review-note"><strong>Phản hồi đã gửi</strong><p>@item.ReviewNote</p></div> }
+            <details class="guidance-history"><summary>Lịch sử cập nhật (@item.Events.Count)</summary><ol>@foreach(var entry in item.Events){<li><strong>@entry.Action</strong><span>@entry.ActorName · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+        </article>
+    }
+    </div>
+}
+

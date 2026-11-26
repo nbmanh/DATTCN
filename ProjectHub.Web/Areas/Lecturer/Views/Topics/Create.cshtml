@@ -1,0 +1,25 @@
+@model TopicFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Đăng Đề tài</h1></div></div>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="hub-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="SemesterId"></label>
+    <select class="hub-input" asp-for="SemesterId" asp-items="ViewBag.Courses"><option value="">Chọn khóa / lớp môn</option></select>
+    <span asp-validation-for="SemesterId" class="field-error"></span>
+    <label asp-for="Title"></label>
+    <input class="hub-input" asp-for="Title" />
+    <span asp-validation-for="Title" class="field-error"></span>
+    <label asp-for="Description"></label>
+    <textarea class="hub-input hub-area" asp-for="Description"></textarea>
+    <label asp-for="Objectives">Mục tiêu</label><textarea class="hub-input hub-area" asp-for="Objectives"></textarea>
+    <label asp-for="KnowledgeRequirements">Kiến thức yêu cầu</label><textarea class="hub-input hub-area" asp-for="KnowledgeRequirements"></textarea>
+    <label asp-for="Technologies">Công nghệ</label><input class="hub-input" asp-for="Technologies" />
+    <label asp-for="Field">Lĩnh vực / hướng nghiên cứu</label><input class="hub-input" asp-for="Field" list="research-field-catalog" /><datalist id="research-field-catalog">@foreach (var entry in (IEnumerable<string>)ViewBag.ResearchFields) { <option value="@entry"></option> }</datalist>
+    <label for="referenceFile">Tài liệu đính kèm (PDF, Word hoặc ZIP; tối đa 10 MB)</label><input class="hub-input" type="file" name="referenceFile" accept=".pdf,.doc,.docx,.zip" />
+    <label asp-for="MaxTeams"></label>
+    <input class="hub-input" asp-for="MaxTeams" />
+    <span asp-validation-for="MaxTeams" class="field-error"></span>
+    <label asp-for="MaxMembersPerTeam"></label>
+    <input class="hub-input" asp-for="MaxMembersPerTeam" />
+    <span asp-validation-for="MaxMembersPerTeam" class="field-error"></span>
+    <div class="form-actions"><button class="primary-button" type="submit">Gửi Đề tài</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>

@@ -1,0 +1,44 @@
+@model CreateExceptionRequestViewModel
+<div class="welcome-row">
+    <div><h1>Gửi yêu cầu phát sinh</h1><p>Chọn hồ sơ, ghi nội dung cần xử lý và lý do.</p></div>
+</div>
+
+<form asp-action="Create" method="post" class="panel exception-create-form" data-exception-create>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="form-field">
+        <label asp-for="ContextKey">Hồ sơ</label>
+        <select asp-for="ContextKey" asp-items="ViewBag.Contexts"><option value="">Chọn hồ sơ</option></select>
+        <span asp-validation-for="ContextKey" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Kind">Loại yêu cầu</label>
+        <select asp-for="Kind">
+            <option value="0">Chọn loại yêu cầu</option>
+            @foreach (var kind in Enum.GetValues<ExceptionRequestKind>().Where(item => item != ExceptionRequestKind.None))
+            {
+                <option value="@((int)kind)"
+                        data-project="@ProjectHub.Web.Infrastructure.ExceptionRequestLabels.IsAllowed(ExceptionRequestScope.Project, kind).ToString().ToLowerInvariant()"
+                        data-internship="@ProjectHub.Web.Infrastructure.ExceptionRequestLabels.IsAllowed(ExceptionRequestScope.Internship, kind).ToString().ToLowerInvariant()">
+                    @ProjectHub.Web.Infrastructure.ExceptionRequestLabels.Kind(kind)
+                </option>
+            }
+        </select>
+        <span asp-validation-for="Kind" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="DesiredChange">Nội dung muốn thay đổi</label>
+        <textarea asp-for="DesiredChange" rows="3" maxlength="1200" placeholder="Ghi rõ thông tin hoặc phương án bản đề nghị"></textarea>
+        <span asp-validation-for="DesiredChange" class="field-error"></span>
+    </div>
+    <div class="form-field">
+        <label asp-for="Reason">Lý do</label>
+        <textarea asp-for="Reason" rows="4" maxlength="1200" placeholder="Trình bày ngắn gọn lý do"></textarea>
+        <span asp-validation-for="Reason" class="field-error"></span>
+    </div>
+    <div class="form-actions">
+        <button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-send" /></svg> Gửi yêu cầu</button>
+        <a class="outline-button" asp-action="Index">Quay lại</a>
+    </div>
+</form>
+<script src="~/js/exception-requests.js" asp-append-version="true"></script>
+

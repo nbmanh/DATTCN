@@ -1,0 +1,67 @@
+@model IReadOnlyList<StudentExceptionRequestListItem>
+<div class="welcome-row">
+    <div><h1>Yêu cầu phát sinh</h1><p>Theo dõi yêu cầu liên quan đến đồ án hoặc thực tập.</p></div>
+    @if (ViewBag.CanRequest == true)
+    {
+        <a class="primary-button" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg> Gửi yêu cầu</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel exception-empty">
+        <svg aria-hidden="true"><use href="#icon-message" /></svg>
+        <strong>Chưa có yêu cầu nào</strong>
+        <span>Khi cần đổi thông tin, xin gia hạn hoặc xử lý trường hợp phát sinh, gửi yêu cầu tại đây.</span>
+    </section>
+}
+else
+{
+    <div class="exception-request-list">
+    @foreach (var item in Model)
+    {
+        <article class="panel exception-request-card" id="@item.Id">
+            <div class="exception-request-heading">
+                <div><span class="exception-request-scope">@item.ScopeName · @item.SemesterName</span><h2>@item.KindName</h2></div>
+                <span class="status-pill status-@(item.Status is ExceptionRequestStatus.NeedsSupplement or ExceptionRequestStatus.Approved ?"pending" : item.Status == ExceptionRequestStatus.Completed ?"approved" : item.Status.ToString().ToLowerInvariant())">@(item.Status switch { ExceptionRequestStatus.Pending =>"Chờ xử lý", ExceptionRequestStatus.Approved =>"Đã đồng ý · chờ cập nhật", ExceptionRequestStatus.Rejected =>"Từ chối", ExceptionRequestStatus.NeedsSupplement =>"Cần bổ sung", ExceptionRequestStatus.Completed =>"Đã xử lý", _ =>"Đang xử lý" })</span>
+            </div>
+            <p class="exception-request-context">@item.ContextName</p>
+            <dl class="exception-request-details">
+                <div><dt>Nội dung đề nghị</dt><dd>@item.DesiredChange</dd></div>
+                <div><dt>Lý do</dt><dd>@item.Reason</dd></div>
+            </dl>
+            <div class="exception-request-footer">
+                <span>Gửi lúc @item.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                @if (item.AssignedToName is not null) { <span>Người xử lý: @item.AssignedToName</span> }
+                @if (item.ResponseDueAt.HasValue) { <span>Hạn xử lý @item.ResponseDueAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</span> }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(item.ReviewNote))
+            {
+                <div class="exception-review-note"><strong>Phản hồi</strong><p>@item.ReviewNote</p></div>
+            }
+            @if (item.Status == ExceptionRequestStatus.NeedsSupplement && item.IsSemesterWritable)
+            {
+                <form asp-action="Supplement" method="post" class="exception-supplement-form">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <div class="form-field"><label for="supplement-@item.Id">Thông tin bổ sung</label><textarea id="supplement-@item.Id" name="Note" rows="2" maxlength="1200" minlength="5" required></textarea></div>
+                    <button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-send" /></svg> Gửi bổ sung</button>
+                </form>
+            }
+            else if (item.Status == ExceptionRequestStatus.NeedsSupplement)
+            {
+                <p class="exception-request-footer">Đợt đã đóng · chỉ xem</p>
+            }
+            <details class="exception-history">
+                <summary>Lịch sử xử lý (@item.Events.Count)</summary>
+                <ol>
+                    @foreach (var entry in item.Events)
+                    {
+                        <li><strong>@entry.Action</strong><span>@entry.ActorName · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>
+                    }
+                </ol>
+            </details>
+        </article>
+    }
+    </div>
+}
+

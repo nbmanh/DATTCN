@@ -1,0 +1,74 @@
+@model IReadOnlyList<Evaluation>
+@{
+    var courseGrades = (IReadOnlyList<StudentCourseGradeItem>)ViewBag.CourseGrades;
+    var finalGrades = (IReadOnlyList<CapstoneFinalGradeRow>)ViewBag.FinalGrades;
+}
+<div class="welcome-row">
+    <div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Kết quả đánh giá</h1><p>Điểm môn học và kết quả đồ án.</p></div>
+</div>
+@if (ViewBag.Semesters is not null && ((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters).Any())
+{
+    <form method="get" class="toolbar team-semester-filter"><label for="grade-semester">Kỳ · môn</label><select id="grade-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()"></select></form>
+}
+@if (courseGrades.Count > 0)
+{
+    <section class="panel table-panel roster-table-panel">
+        <div class="panel-heading"><div><h2>Điểm môn học</h2><p>Điểm được nhập cho từng sinh viên trong danh sách khóa/môn.</p></div></div>
+        <table class="hub-table">
+            <thead><tr><th>Khóa / lớp</th><th>Môn đồ án</th><th>Học kỳ</th><th>Điểm</th><th>Giảng viên</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+            @foreach (var item in courseGrades)
+            {
+                <tr><td>@item.CohortName</td><td>@item.CourseName</td><td>@item.SemesterName</td><td><strong>@item.Score.ToString("0.##") / 10</strong></td><td>@item.LecturerName</td><td>@(string.IsNullOrWhiteSpace(item.Note) ?"—" : item.Note)</td></tr>
+            }
+            </tbody>
+        </table>
+    </section>
+}
+@if (finalGrades.Count > 0)
+{
+    <section class="panel table-panel roster-table-panel">
+        <div class="panel-heading"><div><h2>Điểm đồ án cuối kỳ</h2></div></div>
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead><tr><th>Nhóm / Đề tài</th><th>Đợt</th><th>Hướng dẫn</th><th>Phản biện</th><th>Hội đồng</th><th>Điểm cuối kỳ</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                @foreach (var item in finalGrades)
+                {
+                    <tr>
+                        <td><strong>@item.TeamName</strong><br /><small>@item.TopicTitle</small></td>
+                        <td>@item.SemesterName · @item.AcademicYear</td>
+                        <td>@(item.AdvisorScore?.ToString("0.00") ??"—")</td>
+                        <td>@(item.ReviewerScore?.ToString("0.00") ??"—")</td>
+                        <td>@(item.DefenseScore?.ToString("0.00") ??"—")</td>
+                        <td><strong>@(item.FinalScore?.ToString("0.00") ??"—")</strong></td>
+                        <td>@item.Status</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+@if (Model.Count == 0 && courseGrades.Count == 0)
+{
+    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-award" /></svg></span><strong>Chưa có điểm</strong></div></div>
+}
+@if (Model.Count > 0)
+{
+    <div class="card-grid">
+    @foreach (var item in Model)
+    {
+        <article class="panel">
+            <div class="panel-heading"><div><h2>@(item.Kind switch { EvaluationKind.Advisor =>"Đánh giá giảng viên hướng dẫn", EvaluationKind.Reviewer =>"Đánh giá giảng viên phản biện", _ =>"Đánh giá hội đồng bảo vệ" })</h2><p>@item.Team.Name · @item.Team.Topic?.Title · @item.Submission?.Milestone.Title v@item.Submission?.VersionNumber · @item.Lecturer.FullName · @item.Rubric.Name v@item.RubricVersion</p></div><strong>@item.TotalScore.ToString("0.00") / 10</strong></div>
+            <ul class="criteria-list">
+            @foreach (var line in item.Grades.OrderBy(row => row.Criterion.Name))
+            {
+                <li><span>@line.Criterion.Name (@line.Criterion.WeightPercentage%)<br /><small>@(string.IsNullOrWhiteSpace(line.Comment) ?"Chưa có nhận xét" : line.Comment)</small></span><strong>@line.Score.ToString("0.##") / @line.Criterion.MaxScore</strong></li>
+            }
+            </ul>
+        </article>
+    }
+    </div>
+}
+

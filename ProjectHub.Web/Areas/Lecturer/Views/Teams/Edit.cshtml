@@ -1,0 +1,7 @@
+@model LecturerTeamFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Sửa nhóm</h1><p>Chỉ có thể đổi tên nhóm.</p></div></div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="hub-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="Name"></label><input class="hub-input" asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span>
+    <div class="form-actions"><button class="primary-button" type="submit">Lưu thay đổi</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>

@@ -1,0 +1,17 @@
+@model GuidanceMeetingFormViewModel
+<div class="welcome-row"><div><h1>Đặt lịch hướng dẫn</h1></div><a class="outline-button" asp-action="Index">Quay lại</a></div>
+
+<section class="panel guidance-form-panel">
+    <form asp-action="Create" method="post" class="form-stack">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-field"><label asp-for="TeamId">Nhóm đồ án</label><select asp-for="TeamId" asp-items="Model.Teams" class="hub-input"><option value="">Chọn nhóm</option></select><span asp-validation-for="TeamId" class="field-error"></span></div>
+        <div class="form-row">
+            <div class="form-field"><label asp-for="StartsAt">Bắt đầu</label><input asp-for="StartsAt" type="datetime-local" class="hub-input" /><span asp-validation-for="StartsAt" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="EndsAt">Kết thúc</label><input asp-for="EndsAt" type="datetime-local" class="hub-input" /><span asp-validation-for="EndsAt" class="field-error"></span></div>
+        </div>
+        <div class="form-field"><label asp-for="Location">Địa điểm hoặc đường dẫn họp</label><input asp-for="Location" class="hub-input" maxlength="220" /><span asp-validation-for="Location" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Agenda">Nội dung cần trao đổi</label><textarea asp-for="Agenda" class="hub-input hub-area" rows="4" maxlength="1500"></textarea><span asp-validation-for="Agenda" class="field-error"></span></div>
+        <div class="guidance-form-actions"><button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-send" /></svg> Gửi lịch hẹn</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+    </form>
+</section>
+

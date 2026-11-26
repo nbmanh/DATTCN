@@ -1,0 +1,16 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] ="Đã xảy ra lỗi";
+}
+<div class="message-page">
+    <div class="message-icon">!</div>
+    <span class="eyebrow dark-eyebrow">LỖI HỆ THỐNG</span>
+    <h1>Không thể hoàn tất yêu cầu.</h1>
+    <p>Vui lòng thử lại. Nếu lỗi tiếp tục, liên hệ giáo vụ khoa.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="muted">Mã yêu cầu: @Model.RequestId</p>
+    }
+    <a class="primary-button" asp-controller="Home" asp-action="Index">về trang của tôi <svg aria-hidden="true"><use href="#icon-arrow" /></svg></a>
+</div>
+

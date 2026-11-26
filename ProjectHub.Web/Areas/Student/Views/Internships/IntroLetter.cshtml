@@ -1,0 +1,225 @@
+@model InternshipPlacement
+@{
+    Layout = null;
+    var student = Model.Student;
+    var semester = Model.Semester;
+    var company = Model.Company;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giấy Giới Thiệu Thực Tập - @(student?.FullName ??"Sinh viên")</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 14pt;
+            line-height: 1.5;
+            color: #000;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+        }
+        .page-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+        .header-table td {
+            vertical-align: top;
+            text-align: center;
+        }
+        .header-left {
+            width: 45%;
+        }
+        .header-right {
+            width: 55%;
+        }
+        .doc-title {
+            text-align: center;
+            font-size: 18pt;
+            font-weight: bold;
+            margin: 30px 0 10px 0;
+            text-transform: uppercase;
+        }
+        .doc-subtitle {
+            text-align: center;
+            font-size: 13pt;
+            font-style: italic;
+            margin-bottom: 25px;
+        }
+        .dear-section {
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        .content p {
+            margin: 10px 0;
+            text-align: justify;
+        }
+        .student-info {
+            margin: 15px 0 15px 25px;
+        }
+        .student-info table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .student-info td {
+            padding: 4px 0;
+        }
+        .signature-table {
+            width: 100%;
+            margin-top: 40px;
+            border-collapse: collapse;
+        }
+        .signature-table td {
+            text-align: center;
+            vertical-align: top;
+            width: 50%;
+        }
+        .toolbar {
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #0284c7;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-family: sans-serif;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background: #64748b;
+        }
+        @@media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+            .page-container {
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+            .toolbar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="javascript:history.back()" class="btn btn-secondary"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Quay lại</a>
+        <button onclick="window.print()" class="btn"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-printer" /></svg> In / Lưu thành PDF</button>
+    </div>
+
+    <div class="page-container">
+        <table class="header-table">
+            <tr>
+                <td class="header-left">
+                    <div>BỘ GIÁO DỤC VÀ ĐÀO TẠO</div>
+                    <strong>TRƯỜNG ĐẠI HỌC CÔNG NGHỆ</strong><br />
+                    <span>Khoa: @(student?.Department ??"Công nghệ Thông tin")</span>
+                    <hr style="width: 60%; margin: 5px auto; border-top: 1px solid #000;" />
+                    <div style="font-size: 11pt;">Số: @(Model.Id.ToString()[..8].ToUpper())/GGT-ĐH</div>
+                </td>
+                <td class="header-right">
+                    <strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br />
+                    <strong>Độc lập – Tự do – Hạnh phúc</strong>
+                    <hr style="width: 50%; margin: 5px auto; border-top: 1px solid #000;" />
+                    <div style="font-style: italic; font-size: 12pt;">Hà Nội, ngày @DateTime.Now.Day tháng @DateTime.Now.Month năm @DateTime.Now.Year</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="doc-title">GIẤY GIỚI THIỆU THỰC TẬP</div>
+        <div class="doc-subtitle">(V/v: Tiếp nhận sinh viên thực tập chuyên ngành)</div>
+
+        <div class="dear-section">
+            Kính gửi: BAN GIÁM ĐỐC / PHÒNG NHÂN SỰ QUÝ DOANH NGHIỆP<br />
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>@company.Name.ToUpper()</strong>
+        </div>
+
+        <div class="content">
+            <p>
+                Trường Đại học Công nghệ trân trọng gửi lời chào và lời chúc thành công đến Quý Cơ quan/Doanh nghiệp.
+            </p>
+            <p>
+                Căn cứ theo kế hoạch đào tạo năm học @semester.AcademicYear của Nhà trường nhằm giúp sinh viên cọ xát thực tế, rèn luyện kỹ năng nghề nghiệp và áp dụng kiến thức chuyên ngành vào thực tiễn sản xuất - kinh doanh;
+            </p>
+            <p>
+                Khoa trân trọng giới thiệu sinh viên có thông tin dưới đây đến liên hệ và thực tập tại Quý Doanh nghiệp:
+            </p>
+
+            <div class="student-info">
+                <table>
+                    <tr>
+                        <td style="width: 180px;">Họ và tên sinh viên:</td>
+                        <td><strong>@(student?.FullName ??"—")</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Mã số sinh viên:</td>
+                        <td><strong>@(student?.StudentCode ??"—")</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Khoa / Viện:</td>
+                        <td>@(student?.Department ??"Công nghệ Thông tin")</td>
+                    </tr>
+                    <tr>
+                        <td>Chuyên ngành:</td>
+                        <td>@(student?.Major ??"Kỹ thuật phần mềm")</td>
+                    </tr>
+                    <tr>
+                        <td>Khóa học:</td>
+                        <td>@semester.CohortName (Học kỳ: @semester.Name)</td>
+                    </tr>
+                    <tr>
+                        <td>Thời gian thực tập:</td>
+                        <td>Từ ngày @(Model.StartsAt?.ToString("dd/MM/yyyy") ?? DateTime.Now.ToString("dd/MM/yyyy")) đến ngày @(Model.EndsAt?.ToString("dd/MM/yyyy") ?? DateTime.Now.AddMonths(3).ToString("dd/MM/yyyy"))</td>
+                    </tr>
+                    <tr>
+                        <td>Nội dung / Đề cương:</td>
+                        <td>@(string.IsNullOrWhiteSpace(Model.Plan) ?"Thực tập chuyên môn kỹ thuật theo kế hoạch của đơn vị" : Model.Plan)</td>
+                    </tr>
+                </table>
+            </div>
+
+            <p>
+                Kính mong Quý Cơ quan/Doanh nghiệp tạo điều kiện tiếp nhận và hỗ trợ sinh viên hoàn thành tốt kỳ thực tập chuyên ngành.
+            </p>
+            <p>
+                Xin trân trọng cảm ơn sự phối hợp và đồng hành của Quý Doanh nghiệp!
+            </p>
+        </div>
+
+        <table class="signature-table">
+            <tr>
+                <td></td>
+                <td>
+                    <strong>TRƯỞNG KHOA / ĐẠI DIỆN NHÀ TRƯỜNG</strong><br />
+                    <em>(Ký, đóng dấu và ghi rõ họ tên)</em>
+                    <br /><br /><br /><br /><br />
+                    <strong>TS. Nguyễn Văn Hướng</strong>
+                </td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
+

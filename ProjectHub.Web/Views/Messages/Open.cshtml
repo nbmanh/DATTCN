@@ -1,0 +1,3 @@
+@model MessageThread
+<section class="page-heading"><div><span class="eyebrow">TRAO ĐỔI</span><h1>@Model.Subject</h1></div></section>
+<section class="panel">@foreach(var m in Model.Messages.OrderBy(x=>x.SentAt)){<article class="list-row"><strong>@m.Sender.FullName · @m.SentAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong><p>@m.Body</p></article>}<form asp-action="Reply" method="post"><input type="hidden" name="id" value="@Model.Id"/><textarea name="body" required placeholder="Viết tin nhắn"></textarea><button class="button-primary">Gửi</button></form></section>

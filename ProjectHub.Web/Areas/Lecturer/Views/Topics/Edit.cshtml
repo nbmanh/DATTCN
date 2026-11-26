@@ -1,0 +1,19 @@
+@model TopicFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Sửa Đề tài</h1><p>Cập nhật nội dung và giới hạn nhóm cho Đề tài.</p></div></div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="hub-form panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    @if(!string.IsNullOrWhiteSpace(Model.ReviewNote)){<div class="flash flash-err">Phản hồi của khoa: @Model.ReviewNote</div>}
+    <input type="hidden" asp-for="SemesterId" />
+    <div class="form-context"><small>Khóa / môn</small><strong>@ViewBag.CourseLabel</strong></div>
+    <label asp-for="Title"></label><input class="hub-input" asp-for="Title" /><span asp-validation-for="Title" class="field-error"></span>
+    <label asp-for="Description"></label><textarea class="hub-input hub-area" asp-for="Description"></textarea>
+    <label asp-for="Objectives">Mục tiêu</label><textarea class="hub-input hub-area" asp-for="Objectives"></textarea>
+    <label asp-for="KnowledgeRequirements">Kiến thức yêu cầu</label><textarea class="hub-input hub-area" asp-for="KnowledgeRequirements"></textarea>
+    <label asp-for="Technologies">Công nghệ</label><input class="hub-input" asp-for="Technologies" />
+    <label asp-for="Field">Lĩnh vực / hướng nghiên cứu</label><input class="hub-input" asp-for="Field" list="research-field-catalog" /><datalist id="research-field-catalog">@foreach (var entry in (IEnumerable<string>)ViewBag.ResearchFields) { <option value="@entry"></option> }</datalist>
+    @if(Model.HasReference){<p><a asp-action="DownloadReference" asp-route-id="@Model.Id">Tải tài liệu hiện tại</a></p>}
+    <label for="referenceFile">Thay tài liệu đính kèm (PDF, Word hoặc ZIP; tối đa 10 MB)</label><input class="hub-input" type="file" name="referenceFile" accept=".pdf,.doc,.docx,.zip" />
+    <label asp-for="MaxTeams"></label><input class="hub-input" asp-for="MaxTeams" /><span asp-validation-for="MaxTeams" class="field-error"></span>
+    <label asp-for="MaxMembersPerTeam"></label><input class="hub-input" asp-for="MaxMembersPerTeam" /><span asp-validation-for="MaxMembersPerTeam" class="field-error"></span>
+    <div class="form-actions"><button class="primary-button" type="submit">Lưu thay đổi</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+</form>

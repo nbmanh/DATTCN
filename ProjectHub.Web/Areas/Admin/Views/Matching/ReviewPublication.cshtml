@@ -1,0 +1,65 @@
+@model MatchingPublicationReviewViewModel
+@{
+    ViewData["Title"] ="Rà soát kết quả ghép";
+    ViewData["Section"] ="Rà soát kết quả ghép";
+    ViewData["MatchingHubTab"] = "capstone";
+    ViewData["MatchingHubSemesterId"] = Model.SemesterId;
+}
+@await Html.PartialAsync("_MatchingHubTabs")
+<section class="page-heading">
+    <div>
+        <h1>Kiểm tra phân công</h1>
+        <p>@Model.SemesterName — @Model.Strategy — Tạo lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+    </div>
+    <a class="outline-button" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Quay lại danh sách</a>
+</section>
+
+<section class="panel publish-review-summary">
+    <h2>Kết quả sẽ được công khai cho sinh viên</h2>
+    <p>@Model.Summary</p>
+    <div class="publish-review-stats" aria-label="Tóm tắt phân công">
+        <div><strong>@Model.Assignments.Count</strong><span>Sinh viên đã ghép</span></div>
+        <div><strong>@Model.LockedAssignmentCount</strong><span>Phân công đã khóa</span></div>
+        <div class="@(Model.UnassignedCount > 0 ?"has-unassigned" :"")"><strong>@Model.UnassignedCount</strong><span>Chưa được ghép</span></div>
+    </div>
+    @if (Model.UnassignedCount > 0)
+    {
+        <div class="flash flash-err">Còn sinh viên chưa được ghép. Hãy quay lại điều chỉnh nếu cần trước khi công bố.</div>
+    }
+    else
+    {
+        <p class="publish-review-note">Danh sách hiện tại đã ghép được sinh viên thuộc đợt này.</p>
+    }
+</section>
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Danh sách phân công</h2><p>Kiểm tra tên sinh viên và Đề tài trước khi xác nhận.</p></div></div>
+    @if (Model.Assignments.Count == 0)
+    {
+        <div class="empty-state spacious"><strong>Chưa có phân công nào</strong><small>Quay lại để tạo kết quả ghép.</small></div>
+    }
+    else
+    {
+        <div class="table-wrap"><table><thead><tr><th>Mã sinh viên</th><th>Sinh viên</th><th>Đề tài</th><th>Nguyện vọng</th><th>Trạng thái</th></tr></thead><tbody>
+            @foreach (var item in Model.Assignments)
+            {
+                <tr><td>@item.StudentCode</td><td>@item.StudentName</td><td>@item.TopicTitle</td><td>@(item.PreferenceRank is null ?"Không theo nguyện vọng" : $"Nguyện vọng {item.PreferenceRank}")</td><td>@(item.IsLocked ?"Đã khóa" :"Có thể điều chỉnh")</td></tr>
+            }
+        </tbody></table></div>
+    }
+</section>
+
+@if (Model.Assignments.Count > 0)
+{
+    <section class="panel publish-review-confirm">
+        <form asp-action="Publish" method="post">
+            <input type="hidden" name="id" value="@Model.RunId" />
+            <label class="publish-review-check"><input type="checkbox" name="confirmed" value="true" required /><span>Tôi đã kiểm tra danh sách phân công và đồng ý công khai kết quả cho sinh viên.</span></label>
+            <div class="toolbar"><a class="outline-button" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Quay lại chỉnh sửa</a><button class="button-primary" type="submit">Công bố kết quả ghép</button></div>
+        </form>
+    </section>
+}
+else
+{
+    <section class="panel"><a class="outline-button" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Quay lại tạo hoặc chỉnh sửa lần ghép</a></section>
+}

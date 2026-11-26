@@ -1,0 +1,16 @@
+@model MilestoneFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Thêm mốc nộp bài</h1></div></div>
+<form asp-action="Create" method="post" class="hub-form panel">
+    <input type="hidden" asp-for="SemesterId" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <label asp-for="Title"></label>
+    <input class="hub-input" asp-for="Title" />
+    <span asp-validation-for="Title" class="field-error"></span>
+    <label asp-for="Description"></label>
+    <textarea class="hub-input hub-area" asp-for="Description"></textarea>
+    <label asp-for="DueAt"></label>
+    <input class="hub-input" asp-for="DueAt" type="datetime-local" />
+    <label asp-for="SortOrder"></label>
+    <input class="hub-input" asp-for="SortOrder" />
+    <div class="form-actions"><button class="primary-button" type="submit">Lưu mốc</button><a class="outline-button" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Hủy</a></div>
+</form>

@@ -1,0 +1,242 @@
+@model IReadOnlyList<InternshipOpportunity>
+@{
+    var company = (Company)ViewBag.Company;
+    var semesters = (IReadOnlyList<Semester>)ViewBag.Semesters;
+    var placements = (IReadOnlyList<InternshipPlacement>)ViewBag.Placements;
+    var weeklyPlans = (IReadOnlyList<InternshipWeeklyPlan>)ViewBag.WeeklyPlans;
+    var logs = (IReadOnlyList<InternshipLog>)ViewBag.Logs;
+    var reports = (IReadOnlyList<InternshipReport>)ViewBag.Reports;
+    var companyRubric = (Rubric?)ViewBag.CompanyRubric;
+    var applicationCount = Model.Sum(item => item.Applications.Count);
+    var logReviewCount = logs.Count(log => !log.IsAttendanceConfirmed && log.Placement.CompanyMentorId == (Guid)ViewBag.MentorUserId);
+}
+<section class="page-heading enterprise-heading">
+    <div><span class="eyebrow">Doanh nghiệp</span><h1>@company.Name</h1><p>Hồ sơ: @(company.IsApproved ?"Đã duyệt" :"Đang chờ khoa duyệt")</p></div>
+    @if (company.IsApproved)
+    {
+        <a class="button-primary" href="#enterprise-opportunities">Xem vị trí và hồ sơ</a>
+    }
+</section>
+
+<nav class="enterprise-work-nav" aria-label="Các công việc doanh nghiệp">
+    @if (company.IsApproved)
+    {
+        <a href="#enterprise-create">Đăng vị trí</a>
+    }
+    <a href="#enterprise-opportunities">Vị trí và ứng viên <span>@Model.Count</span></a>
+    <a href="#enterprise-placements">Sinh viên được nhận <span>@placements.Count</span></a>
+    <a href="#enterprise-logs">Nhật ký cần xử lý <span>@logReviewCount</span></a>
+</nav>
+
+@if (!company.IsApproved)
+{
+    <section class="panel enterprise-approval-note"><h2>Hồ sơ đang chờ duyệt</h2></section>
+}
+else
+{
+    <details class="panel enterprise-stage" id="enterprise-create">
+        <summary><span><strong>Đăng vị trí thực tập</strong></span></summary>
+        <div class="enterprise-stage-content">
+            @if (semesters.Count == 0)
+            {
+                <div class="empty-state"><strong>Chưa có đợt thực tập đang mở</strong></div>
+            }
+            else
+            {
+                <form asp-action="Create" method="post" class="form-grid">
+                    <label>Đợt thực tập<select name="SemesterId" required>@foreach (var semester in semesters){<option value="@semester.Id">@semester.CohortName — @semester.Name — @semester.AcademicYear</option>}</select></label>
+                    <label>Vị trí<input name="Title" required maxlength="220" /></label>
+                    <label>Số lượng<input name="Capacity" type="number" min="1" value="1" /></label>
+                    <label>Địa điểm<input name="Location" maxlength="180" /></label>
+                    <label>Bắt đầu<input name="StartsAt" type="date" required /></label>
+                    <label>Kết thúc<input name="EndsAt" type="date" required /></label>
+                    <label class="wide">Mô tả<textarea name="Description" required></textarea></label>
+                    <label class="wide">Yêu cầu<textarea name="Requirements"></textarea></label>
+                    <label class="wide">Chế độ/quyền lợi<textarea name="Benefits"></textarea></label>
+                    <button class="button-primary" type="submit">Gửi vị trí cho khoa duyệt</button>
+                </form>
+            }
+        </div>
+    </details>
+}
+
+<details class="panel enterprise-stage" id="enterprise-opportunities" open>
+    <summary><span><strong>Vị trí và ứng viên</strong><small>@Model.Count vị trí — @applicationCount hồ sơ ứng tuyển</small></span></summary>
+    <div class="enterprise-stage-content">
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state"><strong>Chưa có vị trí thực tập</strong><small>@(company.IsApproved ?"Vị trí đang nhận hồ sơ." :"Vị trí sẽ hiện sau khi được duyệt.")</small></div>
+        }
+        else
+        {
+            @foreach (var item in Model)
+            {
+                <article class="enterprise-opportunity-row">
+                    <div class="enterprise-opportunity-heading"><div><h3>@item.Title</h3><p>@item.Semester.Name — @item.Location — @item.Capacity chỗ</p></div><span class="status-pill">@(item.IsApproved ? (item.IsOpen ?"Đang mở" :"Đã đóng") :"Chờ duyệt")</span></div>
+                    @if (!string.IsNullOrWhiteSpace(item.Description)) { <p class="enterprise-description">@item.Description</p> }
+                    @if (item.Applications.Count == 0)
+                    {
+                        <p class="enterprise-no-applicants">Chưa có hồ sơ ứng tuyển.</p>
+                    }
+                    else
+                    {
+                        <details class="enterprise-applicants">
+                            <summary>Hồ sơ ứng tuyển (@item.Applications.Count)</summary>
+                            <div class="enterprise-applicant-list">
+                                @foreach (var application in item.Applications)
+                                {
+                                    @if (item.Semester.IsActive && !item.Semester.IsArchived && (application.Status is ApplicationStatus.Pending or ApplicationStatus.Interview))
+                                    {
+                                        <form asp-action="Respond" method="post" class="enterprise-applicant-row">
+                                            <input type="hidden" name="applicationId" value="@application.Id" />
+                                            <div><strong>@application.Student.FullName <span>(@application.Student.StudentCode)</span></strong><small>@(application.Status == ApplicationStatus.Interview ?"Đã mời phỏng vấn" :"Đang chờ xử lý") — @application.CoverNote</small>@if (!string.IsNullOrWhiteSpace(application.CvStoredFileName)){<a class="enterprise-cv-link" asp-action="DownloadApplicationCv" asp-route-applicationId="@application.Id">Tải CV</a>}<details class="application-history"><summary>Lịch sử (@application.Events.Count)</summary><ol>@foreach(var entry in application.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action — @ProjectHub.Web.Infrastructure.ApplicationStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") — @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details></div>
+                                            <select name="status" aria-label="Trạng thái hồ sơ của @application.Student.FullName"><option value="Interview" selected="@(application.Status == ApplicationStatus.Interview)">Mời phỏng vấn</option><option value="Accepted">Nhận</option><option value="Rejected">Từ chối</option></select>
+                                            <input name="feedback" maxlength="2000" placeholder="Phản hồi cho sinh viên" aria-label="Phản hồi cho @application.Student.FullName" />
+                                            <button class="button-secondary" type="submit">Lưu quyết định</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        var statusText = application.Status switch
+                                        {
+                                            ApplicationStatus.Accepted =>"Đã nhận",
+                                            ApplicationStatus.Rejected =>"Đã từ chối",
+                                            _ =>"Sinh viên đã rút hồ sơ"
+                                        };
+                                        <div class="enterprise-applicant-row">
+                                            <div><strong>@application.Student.FullName <span>(@application.Student.StudentCode)</span></strong><small>@statusText — @application.CoverNote</small>@if (!string.IsNullOrWhiteSpace(application.CvStoredFileName)){<a class="enterprise-cv-link" asp-action="DownloadApplicationCv" asp-route-applicationId="@application.Id">Tải CV</a>}<details class="application-history"><summary>Lịch sử (@application.Events.Count)</summary><ol>@foreach(var entry in application.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action — @ProjectHub.Web.Infrastructure.ApplicationStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") — @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details></div>
+                                            @if (!string.IsNullOrWhiteSpace(application.CompanyFeedback)) { <p>@application.CompanyFeedback</p> }
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </details>
+                    }
+                </article>
+            }
+        }
+    </div>
+</details>
+
+<details class="panel enterprise-stage" id="enterprise-reports">
+    <summary><span><strong>Báo cáo thực tập</strong><small>@reports.Count báo cáo đã nộp</small></span></summary>
+    <div class="enterprise-stage-content">
+        @if (reports.Count == 0)
+        {
+            <div class="empty-state"><strong>Chưa có báo cáo</strong></div>
+        }
+        else
+        {
+            @foreach (var report in reports)
+            {
+                <article class="enterprise-log-row">
+                    <div class="enterprise-opportunity-heading"><div><h3>@report.Placement.Student.FullName — @(report.Kind == InternshipReportKind.Final ?"Báo cáo cuối kỳ" : report.PeriodLabel)</h3><p>Phiên bản @report.VersionNumber — @report.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="status-pill">@(report.IsLate ?"Nộp trễ" :"Đúng hạn")</span></div>
+                    <a asp-area="" asp-controller="InternshipReports" asp-action="Download" asp-route-id="@report.Id" class="button-secondary">Tải báo cáo</a>
+                    @if (!string.IsNullOrWhiteSpace(report.Feedback)) { <p class="enterprise-no-applicants">Nhận xét hiện tại: @report.Feedback</p> }
+                                    @if (report.Placement.Semester.IsActive && !report.Placement.Semester.IsArchived && report.Placement.CompanyMentorId == (Guid)ViewBag.MentorUserId)
+                    {
+                        <form asp-area="" asp-controller="InternshipReports" asp-action="Review" method="post" class="enterprise-log-form">
+                            <input type="hidden" name="id" value="@report.Id" />
+                            <label>Nhận xét báo cáo<textarea name="feedback" maxlength="2000" required>@report.Feedback</textarea></label>
+                            <button class="button-secondary" type="submit">Lưu nhận xét</button>
+                        </form>
+                    }
+                    @await Html.PartialAsync("_InternshipRecordComments", new InternshipRecordCommentsViewModel(report.Comments.ToList(), report.Id, null, $"{Context.Request.Path}{Context.Request.QueryString}"))
+                </article>
+            }
+        }
+    </div>
+</details>
+
+<details class="panel enterprise-stage" id="enterprise-placements">
+    <summary><span><strong>Sinh viên được nhận</strong><small>@placements.Count sinh viên thực tập</small></span></summary>
+    <div class="enterprise-stage-content">
+        @if (placements.Count == 0)
+        {
+            <div class="empty-state"><strong>Chưa có sinh viên được nhận</strong></div>
+        }
+        else
+        {
+            @foreach (var placement in placements)
+            {
+                <article class="enterprise-opportunity-row">
+                    <div class="enterprise-opportunity-heading"><div><h3>@placement.Student.FullName</h3><p>@placement.Semester.Name — @placement.Plan</p></div><span class="status-pill">@ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(placement.Status)</span></div>
+                    <details class="application-history"><summary>Lịch sử hồ sơ (@placement.Events.Count)</summary><ol>@foreach(var entry in placement.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action — @ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") — @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+                    @foreach (var week in weeklyPlans.Where(item => item.PlacementId == placement.Id))
+                    {
+                        <details class="enterprise-applicants">
+                            <summary>Tuần @week.WeekNumber — @week.StartsOn.ToString("dd/MM/yyyy")—@week.EndsOn.ToString("dd/MM/yyyy") — @week.Goal</summary>
+                            <p>@week.Activities</p>
+                            <p>Kết quả dự kiến: @week.ExpectedOutcome</p>
+                        </details>
+                    }
+                    @if (placement.CompanyMentorId is null)
+                    {
+                        <p class="enterprise-no-applicants">Chờ khoa phân công người hướng dẫn.</p>
+                    }
+                    else
+                    {
+                        @if (!placement.Semester.IsActive || placement.Semester.IsArchived)
+                        {
+                            <p class="enterprise-no-applicants">Đợt đã đóng; dữ liệu chỉ xem.</p>
+                        }
+                        else if (companyRubric is null)
+                        {
+                            <p class="enterprise-no-applicants">Chưa có phiếu đánh giá được công bố.</p>
+                        }
+                        else
+                        {
+                            <form asp-action="Evaluate" method="post" class="enterprise-evaluation-form">
+                                <input type="hidden" name="placementId" value="@placement.Id" />
+                                <input type="hidden" name="rubricId" value="@companyRubric.Id" />
+                                <h4>@companyRubric.Name — Phiên bản @companyRubric.Version</h4>
+                                @for (var i = 0; i < companyRubric.Criteria.Count; i++)
+                                {
+                                    var criterion = companyRubric.Criteria.OrderBy(x => x.Id).ElementAt(i);
+                                    <label>@criterion.Name — @criterion.WeightPercentage%<small>@criterion.Description @criterion.LevelDescriptions</small><input type="hidden" name="scores[@i].CriterionId" value="@criterion.Id" /><input name="scores[@i].Score" type="number" min="0" max="@criterion.MaxScore" step="0.1" required aria-label="Điểm @criterion.Name" placeholder="0—@criterion.MaxScore" /></label>
+                                    <input name="scores[@i].Comment" maxlength="1000" placeholder="Nhận xét tiêu chí @criterion.Name" />
+                                }
+                                <label>Nhận xét chung<input name="comments" maxlength="2000" placeholder="Thái độ, kỹ năng, chuyên môn" required /></label>
+                                <label>Đề nghị việc làm<select name="employmentOffer"><option value="">Chưa ghi nhận</option><option value="true">Có đề nghị tuyển dụng/giữ lại</option><option value="false">Chưa có đề nghị</option></select></label>
+                                <button class="button-primary" type="submit">Gửi đánh giá</button>
+                            </form>
+                        }
+                    }
+                </article>
+            }
+        }
+    </div>
+</details>
+
+<details class="panel enterprise-stage" id="enterprise-logs">
+    <summary><span><strong>Nhật ký và chuyên cần</strong><small>@logReviewCount nhật ký đang chờ xác nhận</small></span></summary>
+    <div class="enterprise-stage-content">
+        @if (logs.Count == 0)
+        {
+            <div class="empty-state"><strong>Chưa có nhật ký thực tập</strong></div>
+        }
+        else
+        {
+            @foreach (var log in logs)
+            {
+                <article class="enterprise-log-row">
+                    <div class="enterprise-opportunity-heading"><div><h3>@log.Placement.Student.FullName — @log.WorkDate.ToString("dd/MM/yyyy")</h3><p>@log.WorkDescription</p></div><span class="status-pill">@(log.WasAbsent is true ?"Vắng mặt" : log.IsAttendanceConfirmed ?"Có mặt" :"Chờ xác nhận")</span></div>
+                    <p class="enterprise-description">Kết quả: @log.Outcome — Khó khăn: @log.Difficulty</p>
+                    @if (log.IsAttendanceConfirmed)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(log.Feedback)) { <p class="enterprise-no-applicants">Nhận xét: @log.Feedback</p> }
+                    }
+                    else if (log.Placement.Semester.IsActive && !log.Placement.Semester.IsArchived && log.Placement.CompanyMentorId == (Guid)ViewBag.MentorUserId)
+                    {
+                        <form asp-action="ConfirmLog" method="post" class="enterprise-log-form"><input type="hidden" name="id" value="@log.Id" /><label>Nhận xét người hướng dẫn<input name="feedback" maxlength="2000" /></label><div class="button-row"><button class="button-secondary" type="submit" name="wasAbsent" value="false">Xác nhận có mặt</button><button class="button-secondary" type="submit" name="wasAbsent" value="true">Ghi nhận vắng</button></div></form>
+                    }
+                    else
+                    {
+                        <p class="enterprise-no-applicants">Đang chờ người hướng dẫn được phân công xác nhận.</p>
+                    }
+                    @await Html.PartialAsync("_InternshipRecordComments", new InternshipRecordCommentsViewModel(log.Comments.ToList(), null, log.Id, $"{Context.Request.Path}{Context.Request.QueryString}"))
+                </article>
+            }
+        }
+    </div>
+</details>

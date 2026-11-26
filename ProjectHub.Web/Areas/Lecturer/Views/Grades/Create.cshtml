@@ -1,0 +1,32 @@
+﻿@model GradeFormViewModel
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Chấm điểm: @Model.TeamName</h1></div></div>
+<div class="grading-layout">
+    <section class="panel grading-document">
+        <div class="panel-heading"><div><h2>@Model.SubmissionMilestone · v@Model.SubmissionVersion</h2><p>@Model.SubmissionName</p></div>
+            <a class="tiny-link" asp-controller="Submissions" asp-action="Download" asp-route-id="@Model.SubmissionId">Tải tệp</a>
+        </div>
+        @if (Model.SubmissionIsPdf)
+        {
+            <iframe title="Báo cáo nhóm" src="@Url.Action("Preview","Submissions", new { id = Model.SubmissionId })"></iframe>
+        }
+        else
+        {
+            <div class="empty-state spacious"><strong>Tệp này không xem trước được trong trình duyệt</strong><small>Tải tệp xuống để đọc, sau đó nhập điểm ở biểu mẫu bên cạnh.</small></div>
+        }
+    </section>
+    <form asp-action="Create" method="post" class="hub-form panel grading-form">
+        <input type="hidden" asp-for="TeamId" />
+        <input type="hidden" asp-for="RubricId" />
+        <input type="hidden" asp-for="SubmissionId" />
+        <input type="hidden" asp-for="Kind" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        @for (var i = 0; i < Model.Lines.Count; i++)
+        {
+            <input type="hidden" asp-for="Lines[i].CriterionId" />
+            <label>@Model.Lines[i].Name (@Model.Lines[i].WeightPercentage% · tối đa @Model.Lines[i].MaxScore)</label>
+            <input class="hub-input" asp-for="Lines[i].Score" />
+            <textarea class="hub-input hub-area" asp-for="Lines[i].Comment" placeholder="Nhận xét (không bắt buộc)"></textarea>
+        }
+        <div class="form-actions"><button class="primary-button" type="submit">Lưu điểm</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+    </form>
+</div>

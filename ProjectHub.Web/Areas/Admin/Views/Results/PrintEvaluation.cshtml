@@ -1,0 +1,41 @@
+﻿@model Evaluation
+@{
+    var role = Model.Kind switch { EvaluationKind.Advisor =>"Giảng viên hướng dẫn", EvaluationKind.Reviewer =>"Giảng viên phản biện", _ =>"Hội đồng bảo vệ" };
+}
+<div class="print-actions"><button class="primary-button" type="button" onclick="window.print()">In / lưu PDF</button></div>
+<main class="print-document">
+    <header class="print-institution"><strong>TRƯỜNG ĐẠI HỌC VINH</strong><span>PHIẾU ĐÁNH GIÁ ĐỒ ÁN</span></header>
+    <h1>Phiếu nhận xét và chấm điểm đồ án</h1>
+    <dl class="print-fields">
+        <div><dt>Đợt</dt><dd>@Model.Team.Semester.Name · @Model.Team.Semester.AcademicYear</dd></div>
+        <div><dt>Đề tài</dt><dd>@Model.Team.Topic?.Title</dd></div>
+        <div><dt>Nhóm</dt><dd>@Model.Team.Name · @string.Join(",", Model.Team.Members.Select(item => item.Student.FullName))</dd></div>
+        <div><dt>Bản được chấm</dt><dd>@(Model.Submission?.Milestone.Title ??"—") · v@(Model.Submission?.VersionNumber)</dd></div>
+        <div><dt>Người đánh giá</dt><dd>@Model.Lecturer.FullName · @role</dd></div>
+        <div><dt>Phiếu</dt><dd>@Model.Rubric.Name · phiên bản @Model.RubricVersion</dd></div>
+    </dl>
+    <table class="print-table"><thead><tr><th>Tiêu chí</th><th>Trọng số</th><th>Điểm</th><th>Nhận xét</th></tr></thead><tbody>
+    @foreach (var grade in Model.Grades.OrderBy(item => item.Criterion.Name))
+    {
+        <tr><td>@grade.Criterion.Name<small>@grade.Criterion.Description</small></td><td>@grade.Criterion.WeightPercentage%</td><td>@grade.Score.ToString("0.##") / @grade.Criterion.MaxScore.ToString("0.##")</td><td>@grade.Comment</td></tr>
+    }
+    </tbody></table>
+    <p class="print-total">Điểm: @Model.TotalScore.ToString("0.00") / 10</p>
+    <p class="print-comments">Nhận xét chung: ...........................................................................................................................</p>
+    <footer class="print-signatures"><span>Sinh viên</span><span>Người đánh giá<br />@Model.Lecturer.FullName</span></footer>
+    <small class="print-note">Bản in từ ProjectHub · @Model.EvaluatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+</main>
+<style>
+@@page { size: A4; margin: 18mm; }
+.print-document { max-width: 760px; margin: 28px auto; color: #172b3a; font: 14px/1.5 Arial, sans-serif; }
+.print-institution { display:flex; justify-content:space-between; border-bottom:1px solid #536b7b; padding-bottom:12px; }
+.print-document h1 { margin:28px 0 20px; text-align:center; font-size:22px; }
+.print-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; }
+.print-fields dt { font-size:12px; color:#536b7b; } .print-fields dd { margin:2px 0 0; font-weight:600; }
+.print-table { width:100%; border-collapse:collapse; margin-top:24px; } .print-table th,.print-table td { border:1px solid #8a9aa5; padding:8px; text-align:left; vertical-align:top; }
+.print-table small { display:block; color:#536b7b; } .print-total { text-align:right; font-size:18px; font-weight:bold; }
+.print-comments { margin-top:22px; min-height:70px; } .print-signatures { display:flex; justify-content:space-around; text-align:center; margin-top:70px; }
+.print-note { display:block; margin-top:40px; color:#536b7b; }
+.print-actions { text-align:center; margin:18px; } @@media print { .print-actions { display:none; } .print-document { margin:0; max-width:none; } }
+@@media (max-width:600px) { .print-document { margin:16px; } .print-fields { grid-template-columns:1fr; } }
+</style>

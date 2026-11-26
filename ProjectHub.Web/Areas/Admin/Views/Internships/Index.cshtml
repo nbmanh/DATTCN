@@ -1,0 +1,185 @@
+@model IReadOnlyList<InternshipPlacement>
+@{
+    ViewData["Nav"] ="internships";
+    ViewData["Title"] ="Phân công thực tập";
+    ViewData["Section"] ="Phân công thực tập";
+    ViewData["MatchingHubTab"] = "placements";
+    var pendingCount = Model.Count(x => x.Status is InternshipPlacementStatus.Pending or InternshipPlacementStatus.NeedsSupplement);
+    var unassignedLecturerCount = Model.Count(x => x.FacultyAdvisorId == null);
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">GIÁO VỤ / QUẢN TRỊ</span>
+        <h1>Phân công & Duyệt nơi thực tập</h1>
+    </div>
+    <a class="outline-button internship-grades-link" asp-action="Grades"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-chart" /></svg> Bảng điểm thực tập</a>
+</div>
+
+@await Html.PartialAsync("_MatchingHubTabs")
+
+<div class="stat-grid internship-stat-grid" style="margin-bottom:20px;">
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Hồ sơ cần duyệt</span>
+            <span class="stat-icon orange"><svg><use href="#icon-clock" /></svg></span>
+        </div>
+        <div class="stat-value" style="color:@(pendingCount > 0 ?"#b45309" :"#1e293b");">@pendingCount</div>
+        <div class="stat-foot"><span class="muted">Hồ sơ chờ phê duyệt</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Chưa phân công giảng viên</span>
+            <span class="stat-icon blue"><svg><use href="#icon-user" /></svg></span>
+        </div>
+        <div class="stat-value">@unassignedLecturerCount</div>
+        <div class="stat-foot"><span class="muted">Cần gán GV hướng dẫn</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Đánh giá chờ công bố</span>
+            <span class="stat-icon green"><svg><use href="#icon-chart" /></svg></span>
+        </div>
+        <div class="stat-value">@(((IReadOnlyList<InternshipEvaluation>)ViewBag.Evaluations).Count)</div>
+        <div class="stat-foot"><span class="muted">Phiếu điểm hoàn tất</span></div>
+    </article>
+</div>
+
+<section class="panel" style="margin-bottom:20px;">
+    <div class="panel-heading">
+        <div>
+            <h2>Danh sách hồ sơ thực tập</h2>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state internship-empty-state" style="position:static;">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-check" /></svg></span>
+            <strong>Không có hồ sơ thực tập nào tồn đọng</strong>
+        </div>
+    }
+    else
+    {
+        <div class="table-panel" style="padding:0; margin-top:14px;">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>Sinh viên</th>
+                        <th>Học kỳ</th>
+                        <th>Đơn vị thực tập</th>
+                        <th>Trạng thái</th>
+                        <th>Phân công giảng viên & Duyệt</th>
+                        <th style="text-align:right;">Biểu mẫu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@p.Student.FullName</strong>
+                                <small style="display:block; color:#64748b;">MSSV: @p.Student.StudentCode</small>
+                            </td>
+                            <td><span style="font-size:12px;">@p.Semester.Name</span></td>
+                            <td>
+                                <strong>@p.Company.Name</strong>
+                                @if (p.IsSelfArranged)
+                                {
+                                    <span class="status-pill status-draft" style="font-size:10px; margin-left:4px;">Tự tìm</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="status-pill @(p.Status == InternshipPlacementStatus.Approved ?"status-approved" : p.Status == InternshipPlacementStatus.Rejected ?"status-rejected" :"status-pending")">@ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(p.Status)</span>
+                                <details class="application-history"><summary>Lịch sử (@p.Events.Count)</summary><ol>@foreach(var entry in p.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action · @ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+                            </td>
+                            <td>
+                                @if(p.Semester.IsActive && !p.Semester.IsArchived){
+                                <form asp-action="Review" method="post" class="internship-review-form">
+                                    <input type="hidden" name="id" value="@p.Id" />
+                                    <select name="status" class="hub-input" required>
+                                        <option value="Approved" selected="@(p.Status == InternshipPlacementStatus.Approved)">Duyệt hồ sơ</option>
+                                        <option value="NeedsSupplement" selected="@(p.Status == InternshipPlacementStatus.NeedsSupplement)">Yêu cầu bổ sung</option>
+                                        <option value="Rejected" selected="@(p.Status == InternshipPlacementStatus.Rejected)">Từ chối hồ sơ</option>
+                                    </select>
+                                    <select name="facultyAdvisorId" class="hub-input">
+                                        <option value="">Giữ người hướng dẫn hiện tại</option>
+                                        @foreach (var lecturer in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Lecturers)
+                                        {
+                                            <option value="@lecturer.Value" selected="@(lecturer.Value == p.FacultyAdvisorId?.ToString())">@lecturer.Text</option>
+                                        }
+                                    </select>
+                                    <textarea name="reviewNote" rows="2" maxlength="1200" placeholder="Lý do bổ sung hoặc từ chối"></textarea>
+                                    <button class="primary-button" type="submit">Lưu xử lý</button>
+                                </form>
+                                }else{<span class="muted">Đợt đã đóng · chỉ xem</span>}
+                            </td>
+                            <td style="text-align:right;">
+                                <div style="display:inline-flex; gap:6px;">
+                                    <a asp-action="IntroLetter" asp-route-id="@p.Id" class="outline-button" target="_blank" style="min-height:32px; padding:0 8px; font-size:11px;" title="In Giấy giới thiệu thực tập">
+                                        <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-file" /></svg> Giấy GT
+                                    </a>
+                                    <a asp-action="AcceptanceForm" asp-route-id="@p.Id" class="outline-button" target="_blank" style="min-height:32px; padding:0 8px; font-size:11px;" title="In Phiếu tiếp nhận thực tập">
+                                        <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-file" /></svg> Phiếu TN
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Đánh giá thực tập chờ công bố</h2>
+        </div>
+    </div>
+
+    @{
+        var evals = (IReadOnlyList<InternshipEvaluation>)ViewBag.Evaluations;
+    }
+    @if (evals.Count == 0)
+    {
+        <div class="empty-state internship-empty-state" style="position:static;">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-check" /></svg></span>
+            <strong>Không có đánh giá nào chờ công bố</strong>
+        </div>
+    }
+    else
+    {
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+            @foreach (var e in evals)
+            {
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px;">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                            <strong style="color:#1e293b; font-size:14px;">@e.Placement.Student.FullName</strong>
+                            <span class="status-pill status-open" style="font-size:11px;">@e.Kind</span>
+                            <span style="font-weight:700; color:#0f766e; font-size:14px;">@e.Score.ToString("0.00") / 10 điểm</span>
+                        </div>
+                        @if (e.Grades.Count > 0)
+                        {
+                            <ul class="criteria-list internship-review-criteria">
+                                @foreach (var grade in e.Grades.OrderBy(x => x.Criterion.Name))
+                                {
+                                    <li><span>@grade.Criterion.Name@if (!string.IsNullOrWhiteSpace(grade.Comment)) { <small>@grade.Comment</small> }</span><strong>@grade.Score.ToString("0.##") / @grade.Criterion.MaxScore.ToString("0.##")</strong></li>
+                                }
+                            </ul>
+                        }
+                        <p style="margin:0; color:#64748b; font-size:13px;">@e.Comments</p>
+                    </div>
+                    @if(e.Placement.Semester.IsActive && !e.Placement.Semester.IsArchived){<form asp-action="PublishEvaluation" method="post" style="margin:0;">
+                        <a class="outline-button" asp-action="PrintEvaluation" asp-route-id="@e.Id" target="_blank">In phiếu</a>
+                        <input type="hidden" name="id" value="@e.Id" />
+                        <button class="primary-button" style="min-height:34px; padding:0 14px; font-size:12px;">Công bố điểm</button>
+                    </form>}else{<span class="muted">Đợt đã đóng · chỉ xem</span>}
+                </div>
+            }
+        </div>
+    }
+</section>
+

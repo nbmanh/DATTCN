@@ -1,0 +1,23 @@
+@model IReadOnlyList<Semester>
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Đợt đồ án được phân công</h1><p>Đề tài, nhóm và sinh viên trong các đợt.</p></div></div>
+<div class="course-offering-grid">
+    @if (Model.Count == 0)
+    {
+        <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></span><strong>Chưa có đợt đồ án được phân công</strong><small>Liên hệ quản trị viên để được phân công.</small></div></div>
+    }
+    else
+    {
+        @foreach (var item in Model)
+        {
+            <article class="panel course-offering-card">
+                <div class="course-offering-top"><span class="course-offering-icon"><svg aria-hidden="true"><use href="#icon-book" /></svg></span><span class="status-pill @(item.IsActive ?"status-open" :"status-closed")">@(item.IsActive ?"Đang mở" :"Đã đóng")</span></div>
+                <span class="course-term">@item.AcademicYear · @item.Name</span>
+                <h2>@item.CourseName</h2>
+                <p class="cohort-label">@item.CohortName</p>
+                <div class="course-offering-meta"><span>@item.Topics.Count Đề tài</span><span>Đăng ký đến @item.RegistrationClosesAt.LocalDateTime.ToString("dd/MM/yyyy")</span></div>
+                <div class="course-offering-actions"><a class="outline-button" asp-area="Lecturer" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@item.Id">Quản lý Đề tài</a><a class="outline-button" asp-area="Lecturer" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@item.Id">Quản lý nhóm</a><a class="outline-button" asp-area="Lecturer" asp-controller="Students" asp-action="Index" asp-route-semesterId="@item.Id">Danh sách sinh viên</a></div>
+            </article>
+        }
+    }
+</div>
+

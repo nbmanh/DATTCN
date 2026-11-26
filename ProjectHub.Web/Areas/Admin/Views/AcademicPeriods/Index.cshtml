@@ -1,0 +1,35 @@
+@model IReadOnlyList<AcademicPeriod>
+@{
+    ViewData["Title"] = "Kỳ học";
+    ViewData["Section"] = "Kỳ học";
+    var usage = (IReadOnlyDictionary<Guid, int>)ViewBag.Usage;
+}
+
+<div class="welcome-row"><div><h1>Kỳ học</h1><p>Khai báo kỳ trước khi tạo đợt đồ án hoặc thực tập.</p></div></div>
+
+<section class="panel" style="margin-bottom:16px;">
+    <form asp-action="Create" method="post" class="form-row align-end">
+        <div class="form-field"><label for="period-year">Năm học</label><input class="hub-input" id="period-year" name="academicYear" maxlength="20" placeholder="2026–2027" required /></div>
+        <div class="form-field"><label for="period-name">Kỳ</label><select class="hub-input" id="period-name" name="name"><option>Học kỳ 1</option><option>Học kỳ 2</option><option>Học kỳ hè</option></select></div>
+        <button class="primary-button" type="submit">Thêm kỳ học</button>
+    </form>
+</section>
+
+<section class="panel table-panel"><div class="table-wrap"><table class="hub-table">
+    <thead><tr><th>Năm học</th><th>Kỳ</th><th>Số đợt</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @if (Model.Count == 0)
+    {
+        <tr><td colspan="5" class="empty-cell">Chưa có kỳ học. Thêm kỳ để bắt đầu tạo đợt.</td></tr>
+    }
+    else
+    {
+        @foreach (var period in Model)
+        {
+            <tr><td><strong>@period.AcademicYear</strong></td><td>@period.Name</td><td>@usage.GetValueOrDefault(period.Id)</td>
+                <td><span class="status-pill @(period.IsActive ? "status-approved" : "status-closed")">@(period.IsActive ? "Đang dùng" : "Đã ngừng")</span></td>
+                <td><form asp-action="Toggle" method="post" class="inline-form"><input type="hidden" name="id" value="@period.Id" /><button class="tiny-link" type="submit">@(period.IsActive ? "Ngừng dùng" : "Bật lại")</button></form></td></tr>
+        }
+    }
+    </tbody>
+</table></div></section>

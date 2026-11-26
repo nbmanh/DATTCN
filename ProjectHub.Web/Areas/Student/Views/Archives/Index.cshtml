@@ -1,0 +1,64 @@
+@model IReadOnlyList<ArchivedProjectSearchItem>
+@{
+    ViewData["Title"] ="Kho đồ án tham khảo";
+    ViewData["Section"] ="Kho đồ án tham khảo";
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Kho đồ án tham khảo</h1>
+        <p>Tên Đề tài và phần tóm tắt đã được khoa công khai</p>
+    </div>
+</div>
+
+<section class="panel archive-search-panel">
+    <form method="get" class="filter-bar archive-filter">
+        <input class="hub-input" type="search" name="search" value="@ViewBag.Search"
+               placeholder="Tìm tên Đề tài, lĩnh vực hoặc năm học" aria-label="Tìm tên Đề tài, lĩnh vực hoặc năm học" />
+        <select class="hub-input" name="semesterId" asp-items="ViewBag.Semesters">
+            <option value="">Tất cả đợt đã lưu trữ</option>
+        </select>
+        <button class="outline-button" type="submit"><svg aria-hidden="true"><use href="#icon-search" /></svg>Tìm</button>
+    </form>
+</section>
+
+<section class="panel table-panel student-archive-results">
+    @if ((bool)ViewBag.ResultLimitReached)
+    {
+        <p class="table-subtext">Đang hiển thị 200 kết quả đầu. Hãy chọn đợt hoặc thu hẹp từ khóa.</p>
+    }
+    @if ((bool)ViewBag.ScopeUnavailable)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg></span>
+            <strong>Chưa có thông tin khoa để tìm kho đồ án</strong>
+            <small>Hãy cập nhật hồ sơ sinh viên để xem các Đề tài đã lưu trữ trong khoa.</small>
+        </div>
+    }
+    else if (Model.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg></span>
+            <strong>Chưa tìm thấy Đề tài lưu trữ</strong>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead><tr><th>Đề tài</th><th>Tóm tắt</th><th>Đợt</th></tr></thead>
+                <tbody>
+                @foreach (var project in Model)
+                {
+                    <tr>
+                        <td><strong>@project.Topic</strong></td>
+                        <td>@(string.IsNullOrWhiteSpace(project.Summary) ?"Chưa có phần tóm tắt." : project.Summary)</td>
+                        <td><strong>@project.AcademicYear</strong><span class="table-subtext">@project.Semester</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+

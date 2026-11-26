@@ -1,0 +1,240 @@
+@model InternshipPlacement
+@{
+    Layout = null;
+    var student = Model.Student;
+    var semester = Model.Semester;
+    var company = Model.Company;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phiếu Tiếp Nhận Thực Tập - @(student?.FullName ??"Sinh viên")</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 14pt;
+            line-height: 1.5;
+            color: #000;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+        }
+        .page-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+        .header-table td {
+            vertical-align: top;
+            text-align: center;
+        }
+        .header-left {
+            width: 45%;
+        }
+        .header-right {
+            width: 55%;
+        }
+        .doc-title {
+            text-align: center;
+            font-size: 18pt;
+            font-weight: bold;
+            margin: 25px 0 10px 0;
+            text-transform: uppercase;
+        }
+        .doc-subtitle {
+            text-align: center;
+            font-size: 13pt;
+            font-style: italic;
+            margin-bottom: 25px;
+        }
+        .dear-section {
+            margin: 15px 0;
+            font-weight: bold;
+        }
+        .section-title {
+            font-weight: bold;
+            margin: 15px 0 5px 0;
+            text-decoration: underline;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        .info-table td {
+            padding: 5px 0;
+        }
+        .dotted-line {
+            border-bottom: 1px dotted #555;
+            display: inline-block;
+            min-width: 250px;
+        }
+        .signature-table {
+            width: 100%;
+            margin-top: 30px;
+            border-collapse: collapse;
+        }
+        .signature-table td {
+            text-align: center;
+            vertical-align: top;
+            width: 50%;
+        }
+        .toolbar {
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #0284c7;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-family: sans-serif;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background: #64748b;
+        }
+        @@media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+            .page-container {
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+            .toolbar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="javascript:history.back()" class="btn btn-secondary"><svg class="back-icon" aria-hidden="true"><use href="#icon-arrow" /></svg>Quay lại</a>
+        <button onclick="window.print()" class="btn"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-printer" /></svg> In / Lưu thành PDF</button>
+    </div>
+
+    <div class="page-container">
+        <table class="header-table">
+            <tr>
+                <td class="header-left">
+                    <div>ĐƠN VỊ TIẾP NHẬN:</div>
+                    <strong>@company.Name.ToUpper()</strong><br />
+                    <span>Địa chỉ: @(string.IsNullOrWhiteSpace(company.Address) ?"......................................................." : company.Address)</span>
+                    <hr style="width: 60%; margin: 5px auto; border-top: 1px solid #000;" />
+                </td>
+                <td class="header-right">
+                    <strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br />
+                    <strong>Độc lập – Tự do – Hạnh phúc</strong>
+                    <hr style="width: 50%; margin: 5px auto; border-top: 1px solid #000;" />
+                    <div style="font-style: italic; font-size: 12pt;">Ngày ..... tháng ..... năm 202...</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="doc-title">PHIẾU TIẾP NHẬN SINH VIÊN THỰC TẬP</div>
+        <div class="doc-subtitle">(Dành cho đơn vị/doanh nghiệp tiếp nhận sinh viên)</div>
+
+        <div class="dear-section">
+            Kính gửi: BAN GIÁM HIỆU / KHOA @(student?.Department?.ToUpper() ??"CÔNG NGHỆ THÔNG TIN")<br />
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;TRƯỜNG ĐẠI HỌC CÔNG NGHỆ
+        </div>
+
+        <div class="content">
+            <div class="section-title">I. ĐƠN VỊ TIẾP NHẬN THỰC TẬP:</div>
+            <table class="info-table">
+                <tr>
+                    <td style="width: 200px;">Tên đơn vị/công ty:</td>
+                    <td><strong>@company.Name</strong></td>
+                </tr>
+                <tr>
+                    <td>Người đại diện / liên hệ:</td>
+                    <td>@(string.IsNullOrWhiteSpace(company.ContactName) ?"..................................................................." : company.ContactName)</td>
+                </tr>
+                <tr>
+                    <td>Chức vụ / Bộ phận:</td>
+                    <td>@(company.Industry ??"...................................................................")</td>
+                </tr>
+                <tr>
+                    <td>Điện thoại liên hệ:</td>
+                    <td>@(company.ContactPhone ??"...................................................................")</td>
+                </tr>
+                <tr>
+                    <td>Email:</td>
+                    <td>@(company.ContactEmail ??"...................................................................")</td>
+                </tr>
+            </table>
+
+            <div class="section-title">II. ĐỒNG Ý TIẾP NHẬN SINH VIÊN:</div>
+            <table class="info-table">
+                <tr>
+                    <td style="width: 200px;">Họ và tên sinh viên:</td>
+                    <td><strong>@(student?.FullName ??"—")</strong></td>
+                </tr>
+                <tr>
+                    <td>Mã số sinh viên:</td>
+                    <td><strong>@(student?.StudentCode ??"—")</strong></td>
+                </tr>
+                <tr>
+                    <td>Lớp / Khóa:</td>
+                    <td>@semester.CohortName - @semester.Name</td>
+                </tr>
+                <tr>
+                    <td>Vị trí thực tập dự kiến:</td>
+                    <td><span class="dotted-line">Kỹ sư phần mềm / Thực tập sinh chuyên môn</span></td>
+                </tr>
+                <tr>
+                    <td>Cán bộ hướng dẫn tại đơn vị:</td>
+                    <td><span class="dotted-line">...............................................................................</span></td>
+                </tr>
+                <tr>
+                    <td>Thời gian tiếp nhận:</td>
+                    <td>Từ ngày @(Model.StartsAt?.ToString("dd/MM/yyyy") ??"..../..../202...") đến ngày @(Model.EndsAt?.ToString("dd/MM/yyyy") ??"..../..../202...")</td>
+                </tr>
+            </table>
+
+            <div class="section-title">III. CAM KẾT CỦA ĐƠN VỊ:</div>
+            <p style="margin: 5px 0;">
+                Đơn vị đồng ý tiếp nhận sinh viên theo học kỳ đào tạo của Trường; bố trí cán bộ hướng dẫn chuyên môn và tạo điều kiện làm việc an toàn, lành mạnh để sinh viên hoàn thành tốt kế hoạch thực tập.
+            </p>
+        </div>
+
+        <table class="signature-table">
+            <tr>
+                <td>
+                    <strong>SINH VIÊN THỰC TẬP</strong><br />
+                    <em>(Ký và ghi rõ họ tên)</em>
+                    <br /><br /><br /><br /><br />
+                    <strong>@(student?.FullName ??"—")</strong>
+                </td>
+                <td>
+                    <strong>ĐẠI DIỆN ĐƠN VỊ TIẾP NHẬN</strong><br />
+                    <em>(Ký tên, đóng dấu)</em>
+                    <br /><br /><br /><br /><br />
+                    <strong>......................................................</strong>
+                </td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
+

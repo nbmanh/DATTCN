@@ -1,0 +1,73 @@
+PARAGRAPHS 112 TABLES 1 SECTIONS 2
+P0 [Normal] TRƯỜNG ĐẠI HỌC VINH
+P1 [Normal] TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ
+P2 [Normal] KHOA CÔNG NGHỆ THÔNG TIN
+P5 [Normal] ĐỒ ÁN HỌC PHẦN
+P6 [Normal] CÔNG NGHỆ PHẦN MỀM
+P10 [Normal] XÂY DỰNG WEBSITE
+P11 [Normal] QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ [Size 21]
+P14 [Normal] LỚP: LT02 - NHÓM: 01
+P21 [Normal] Nghệ An, 12/2026
+P22 [Heading 1] MỞ ĐẦU
+P26 [Heading 1] LỜI CẢM ƠN
+P27 [Normal] <Yêu cầu tự viết, không dùng các phần mềm AI>
+P29 [Heading 1] DANH MỤC CÁC HÌNH
+P34 [Heading 1] DANH MỤC CÁC BẢNG
+P41 [Heading 1] MỤC LỤC
+P42 [toc 1] MỞ ĐẦU	ii
+P43 [toc 1] DANH MỤC CÁC HÌNH	iii
+P44 [toc 1] DANH MỤC CÁC BẢNG	iv
+P45 [toc 1] MỤC LỤC	1
+P46 [toc 1] CHƯƠNG 1. GIỚI THIỆU BÀI TOÁN QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ (Heading 1, nằm ở trang mới)	2
+P47 [toc 2] 1.1. Tiêu đề mục 1.1 (chọn Heading 2 – đậm)	2
+P48 [toc 2] 1.2. Tiêu đề mục 1.2 (chọn Heading 2)	3
+P49 [toc 1] CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ BÀI TOÁN QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ (Heading 1, nằm ở trang mới)	4
+P50 [toc 2] 2.1. Tiêu đề mục 2.1 (chọn Heading 2 – đậm)	4
+P51 [toc 2] 2.2. Tiêu đề mục 1.2 (chọn Heading 2)	4
+P52 [toc 1] CHƯƠNG 3. XÂY DỰNG WEBSITE QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ (Heading 1, nằm ở trang mới)	5
+P53 [toc 2] 3.1. Tiêu đề mục 3.1 (chọn Heading 2 – đậm)	5
+P54 [toc 2] 3.2. Tiêu đề mục 3.2 (chọn Heading 2)	5
+P55 [toc 1] TÀI LIỆU THAM KHẢO	6
+P59 [Heading 1] CHƯƠNG 1. GIỚI THIỆU BÀI TOÁN QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ (Heading 1, nằm ở trang mới)
+P60 [Normal] Giới thiệu một số thông tin về chương (dãn dòng và định dạng phù hợp)
+P61 [Heading 2] 1.1. Tiêu đề mục 1.1 (chọn Heading 2 – đậm)
+P63 [Heading 3] 1.1.1. Tiêu đề mục 1.1.1 (chọn Heading 3 – đậm nghiêng)
+P64 [Normal] Nội dung của mục dãn dòng và định dạng phù hợp (theo hình dưới cho tất cả mọi nơi)
+P66 [Heading 3] 1.1.2. Tiêu đề mục 1.1.2 (chọn Heading 3 – đậm nghiêng)
+P67 [Heading 4] 1.1.2.1. Tiêu đề mục 1.1.2.1 (chọn Heading 4 – nghiêng)
+P69 [Heading 4] 1.1.2.2. Tiêu đề mục 1.1.2.2 (chọn Heading 4 – nghiêng)
+P70 [Heading 2] 1.2. Tiêu đề mục 1.2 (chọn Heading 2)
+P74 [Heading 1] CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ BÀI TOÁN QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ (Heading 1, nằm ở trang mới)
+P75 [Normal] Giới thiệu một số thông tin về chương (dãn dòng và định dạng phù hợp)
+P76 [Heading 2] 2.1. Tiêu đề mục 2.1 (chọn Heading 2 – đậm)
+P78 [Heading 3] 2.1.1. Tiêu đề mục 2.1.1 (chọn Heading 3 – đậm nghiêng)
+P79 [Normal] Nội dung của mục dãn dòng và định dạng phù hợp (theo hình dưới cho tất cả mọi nơi)
+P81 [Heading 3] 2.1.2. Tiêu đề mục 2.1.2 (chọn Heading 3 – đậm nghiêng)
+P82 [Heading 4] 2.1.2.1. Tiêu đề mục 2.1.2.1 (chọn Heading 4 – nghiêng)
+P84 [Heading 4] 2.1.2.2. Tiêu đề mục 2.1.2.2 (chọn Heading 4 – nghiêng)
+P85 [Heading 2] 2.2. Tiêu đề mục 1.2 (chọn Heading 2)
+P88 [Heading 1] CHƯƠNG 3. XÂY DỰNG WEBSITE QUẢN LÝ CÂU LẠC BỘ BÓNG ĐÁ (Heading 1, nằm ở trang mới)
+P89 [Normal] Giới thiệu một số thông tin về chương (dãn dòng và định dạng phù hợp)
+P90 [Heading 2] 3.1. Tiêu đề mục 3.1 (chọn Heading 2 – đậm)
+P92 [Heading 3] 3.1.1. Tiêu đề mục 3.1.1 (chọn Heading 3 – đậm nghiêng)
+P93 [Normal] Nội dung của mục dãn dòng và định dạng phù hợp (theo hình dưới cho tất cả mọi nơi)
+P95 [Heading 3] 3.1.2. Tiêu đề mục 3.1.2 (chọn Heading 3 – đậm nghiêng)
+P96 [Heading 4] 3.1.2.1. Tiêu đề mục 3.1.2.1 (chọn Heading 4 – nghiêng)
+P98 [Heading 4] 3.1.2.2. Tiêu đề mục 3.1.2.2 (chọn Heading 4 – nghiêng)
+P99 [Heading 2] 3.2. Tiêu đề mục 3.2 (chọn Heading 2)
+P103 [Heading 1] TÀI LIỆU THAM KHẢO
+P104 [Normal] [1] Lê Văn Phùng, Kỹ nghệ phần mềm, NXB Thông tin và Truyền thông, 2014.
+P105 [Normal] [2] Lê Văn Phùng, Lê Hương Giang, Kỹ nghệ phần mềm nâng cao, NXB Thông tin và truyền thông, 2015.
+P106 [Normal] [3] Đoàn Văn Ban, Nguyễn Thị Tĩnh, Giáo trình phân tích thiết kế hệ thống hướng đối tượng bằng UML, NXB Đại học sư phạm, 2011.
+P107 [Normal] [4] Ian Sommerville, Software Engineering, Ninth Edition, Addison-Wesley, 2011.
+P108 [Normal] [5] Scott Tilley, Harry J. Rosenblatt, Systems Analys and Design, Shelly Cashman Series, 11th Edition, 2016.
+P109 [Normal] <Thêm một vài tài liệu liên quan đến công cụ ở đây> theo định dạng sau:
+P110 [Normal] [#] Tên tác giả, Tên sách, phiên bản (nếu có), nhà xuất bản, năm xuất bản.
+TABLE 0 rows 5 cols 2
+GVHD: | TS. Cao Thanh Sơn
+SVTH: | Nguyễn Quốc Khánh, 215748010110012
+ | Hoàng Đức Minh, 215748010110010
+ | Lâm Bảo Minh, 215748010110003
+ | Mai Xuân Quý, 215748010110004
+SECTION 0 size 7560310x10692130 margins 914400,914400,914400,914400
+SECTION 1 size 7560310x10692130 margins 914400,914400,914400,914400

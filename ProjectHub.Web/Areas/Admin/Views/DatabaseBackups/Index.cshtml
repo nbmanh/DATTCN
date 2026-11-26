@@ -1,0 +1,83 @@
+@model DatabaseBackupPageViewModel
+@{
+    string FormatSize(long bytes) => bytes >= 1024L * 1024 * 1024
+        ? $"{bytes / (1024d * 1024 * 1024):N1} GB"
+        : $"{bytes / (1024d * 1024):N1} MB";
+}
+
+<section class="page-heading">
+    <div>
+        <h1>Sao lưu dữ liệu</h1>
+        <p>Tạo, kiểm tra hoặc phục hồi bản sao cơ sở dữ liệu.</p>
+    </div>
+    <form asp-action="Create" method="post">
+        <button class="button-primary" type="submit"><svg aria-hidden="true"><use href="#icon-save" /></svg>Tạo bản sao</button>
+    </form>
+</section>
+
+<section class="panel database-backup-overview">
+    <div>
+        <span>Cơ sở dữ liệu</span>
+        <strong>@Model.DatabaseName</strong>
+    </div>
+    <div>
+        <span>Thư mục lưu</span>
+        <code>@(Model.BackupDirectory ??"Chưa cấu hình")</code>
+    </div>
+</section>
+
+@if (!Model.CanListBackups)
+{
+    <section class="panel backup-message">
+        <strong>Chưa truy cập được thư mục sao lưu</strong>
+        <p>Hãy cấu hình `DatabaseOperations:BackupDirectory` hoặc cấp quyền cho SQL Server và ứng dụng trên thư mục sao lưu.</p>
+    </section>
+}
+
+<section class="panel table-panel database-backup-list">
+    @if (Model.Backups.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <strong>Chưa có bản sao lưu</strong>
+            <small>Tạo bản sao để có thể phục hồi dữ liệu khi cần.</small>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead><tr><th>Tệp sao lưu</th><th>Thời gian</th><th>Dung lượng</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var backup in Model.Backups)
+                {
+                    <tr>
+                        <td data-label="Tệp sao lưu"><strong>@backup.FileName</strong></td>
+                        <td data-label="Thời gian">@backup.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td data-label="Dung lượng">@FormatSize(backup.SizeBytes)</td>
+                        <td data-label="Thao tác">
+                            <div class="database-backup-actions">
+                                <form asp-action="Verify" method="post">
+                                    <input type="hidden" name="fileName" value="@backup.FileName" />
+                                    <button class="outline-button" type="submit">Kiểm tra</button>
+                                </form>
+                                <details class="database-restore">
+                                    <summary>Phục hồi</summary>
+                                    <form asp-action="Restore" method="post">
+                                        <input type="hidden" name="fileName" value="@backup.FileName" />
+                                        <label for="confirm-@backup.FileName">Nhập @Model.DatabaseName để xác nhận</label>
+                                        <input class="hub-input" id="confirm-@backup.FileName" name="confirmation" autocomplete="off" required />
+                                        <button class="danger-button" type="submit">Phục hồi bản này</button>
+                                    </form>
+                                </details>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<p class="database-backup-warning">Phục hồi thay dữ liệu hiện tại bằng bản đã chọn. Trước khi phục hồi, hệ thống tự tạo và kiểm tra một bản sao an toàn.</p>
+

@@ -1,0 +1,307 @@
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@{
+    var nav = ViewData["Nav"] as string ?? "";
+    var tokens = Antiforgery.GetAndStoreTokens(Context);
+    bool IsAdminArea() => User.IsInRole("Admin") || User.IsInRole("TrainingManager") || User.IsInRole("DepartmentHead");
+    string RoleLabel() => string.Join(", ", new[]
+    {
+        User.IsInRole("Admin") ? "Quản trị viên" : null,
+        User.IsInRole("TrainingManager") ? "Phòng đào tạo" : null,
+        User.IsInRole("DepartmentHead") ? "Trưởng bộ môn/Khoa" : null,
+        User.IsInRole("Lecturer") ? "Giảng viên" : null,
+        User.IsInRole("Student") ? "Sinh viên" : null,
+        User.IsInRole("EnterpriseMentor") ? "Doanh nghiệp" : null
+    }.Where(role => role is not null));
+    string Active(string key) => nav == key ? "active" : "";
+    string NavIcon() => nav switch
+    {
+        "home" => "icon-grid",
+        "semesters" or "calendar" => "icon-calendar",
+        "defenses" => "icon-presentation",
+        "guidance-meetings" => "icon-meeting",
+        "users" or "teams" => "icon-users",
+        "reviewers" => "icon-user-check",
+        "topics" => "icon-lightbulb",
+        "workflow-requests" => "icon-transfer",
+        "exception-requests" => "icon-alert",
+        "companies" => "icon-building",
+        "opportunities" or "internships" or "internship-placements" => "icon-briefcase",
+        "matching" => "icon-target",
+        "internship-matching" => "icon-puzzle",
+        "preferences" or "advisor-preferences" or "catalog" => "icon-list-check",
+        "submissions" => "icon-upload",
+        "grades" or "results" => "icon-award",
+        "appeals" => "icon-scale",
+        "rubrics" => "icon-clipboard-check",
+        "archives" or "lecturer-archives" or "student-archives" => "icon-archive",
+        "audit" => "icon-shield-check",
+        "backups" => "icon-database",
+        "reports" => "icon-report",
+        "courses" => "icon-book",
+        "announcements" => "icon-megaphone",
+        "messages" => "icon-message",
+        "notifications" => "icon-bell",
+        "profile" => "icon-user",
+        _ => "icon-grid"
+    };
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="request-verification-token" content="@tokens.RequestToken" />
+    <title>@ViewData["Title"] - ProjectHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/tabler/tabler.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/projecthub-theme.css" asp-append-version="true" />
+</head>
+<body>
+<svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+    <symbol id="icon-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8"/></symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8 13h8M8 17h6"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3zM12 9v4m0 3h.01"/></symbol>
+    <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5"/></symbol>
+    <symbol id="icon-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-5-6.5a6 6 0 1 1 6 0c-.9.6-1 1.5-1 2.5h-4c0-1-.1-1.9-1-2.5zM12 3v1M4.9 5.9l.7.7m12.5-.7-.7.7M3 12h1m16 0h1"/></symbol>
+    <symbol id="icon-list-check" viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M3 5l1.5 1.5L7 4M3 12l1.5 1.5L7 11M3 19l1.5 1.5L7 18"/></symbol>
+    <symbol id="icon-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="icon-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-13 5h18m-11 0v2h4v-2"/></symbol>
+    <symbol id="icon-arrows" viewBox="0 0 24 24"><path d="M7 7h13l-3-3m3 3-3 3M17 17H4l3 3m-3-3 3-3"/></symbol>
+    <symbol id="icon-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/></symbol>
+    <symbol id="icon-message" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L4 20l1.2-3.5A7.2 7.2 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7z"/></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="icon-lock-open" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></symbol>
+    <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 16l4-4-4-4M8 12h11"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3zM14.8 6.7l2.9 2.9"/></symbol>
+    <symbol id="icon-save" viewBox="0 0 24 24"><path d="M4 4h14l2 2v14H4zM8 4v6h8V4M8 20v-7h8v7"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 17v3h16v-3"/></symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2.5-7.5zM10.5 13.5 21 3"/></symbol>
+    <symbol id="icon-login" viewBox="0 0 24 24"><path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M10 16l4-4-4-4m4 4H3"/></symbol>
+    <symbol id="icon-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3M7 14h10v7H7zM18 11h.01"/></symbol>
+    <symbol id="icon-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 3 3-2 2 2 2-3 3-2-2-3 3"/></symbol>
+    <symbol id="icon-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3zM19 16l1 2.5 2.5 1-2.5 1L19 23l-1-2.5-2.5-1 2.5-1L19 16z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="icon-megaphone" viewBox="0 0 24 24"><path d="m3 11 14-5v12L3 13v-2z"/><path d="M17 9h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M6 13v6a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="icon-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-3h4v3"/></symbol>
+    <symbol id="icon-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+    <symbol id="icon-clipboard-check" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1zM9 12l2 2 4-4"/></symbol>
+    <symbol id="icon-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
+    <symbol id="icon-shield-check" viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="icon-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zm-14 0 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM12 3v18M4 7h16M9 21h6"/></symbol>
+    <symbol id="icon-presentation" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="12" rx="2"/><path d="m7 21 5-6 5 6M12 15v6M9 9h6"/></symbol>
+    <symbol id="icon-user-check" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0m1.5-6 2 2 4-4"/></symbol>
+    <symbol id="icon-puzzle" viewBox="0 0 24 24"><path d="M4 11V7a2 2 0 0 1 2-2h4a2.5 2.5 0 0 0 5 0h3a2 2 0 0 1 2 2v4a2.5 2.5 0 0 1 0 5v4a2 2 0 0 1-2 2h-4a2.5 2.5 0 0 1-5 0H6a2 2 0 0 1-2-2v-4a2.5 2.5 0 0 0 0-5z"/></symbol>
+    <symbol id="icon-report" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="icon-meeting" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13v4l2.5 1.5"/></symbol>
+    <symbol id="icon-transfer" viewBox="0 0 24 24"><path d="m7 10 5-6 5 6H7zm10 4-5 6-5-6h10z"/></symbol>
+</svg>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="page app-shell @(IsAdminArea() ? "role-admin" : User.IsInRole("Lecturer") ? "role-lecturer" : User.IsInRole("EnterpriseMentor") ? "role-enterprise" : "role-student")">
+        <aside class="navbar navbar-vertical navbar-expand-lg navbar-dark sidebar">
+            <div class="container-fluid">
+            <div class="sidebar-header">
+                <a class="brand navbar-brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">P</span><span>Project<span class="brand-light">Hub</span></span></a>
+                <button class="mobile-nav-toggle navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-links" aria-controls="sidebar-links" aria-expanded="false" aria-label="Mở điều hướng"><svg class="icon-animate"><use href="#icon-menu" /></svg></button>
+            </div>
+            <div class="collapse navbar-collapse" id="sidebar-links">
+            <nav class="sidebar-links navbar-nav pt-lg-3" aria-label="Điều hướng chính">
+            @if (IsAdminArea())
+            {
+                <details class="overview-nav" open="@(nav == "home" ? "open" : null)">
+                    <summary class="overview-trigger @(nav == "home" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</summary>
+                    <nav class="overview-links" aria-label="Công việc quản lý">
+                        @if (nav != "home")
+                        {
+                            <a class="nav-link side-link" asp-area="Admin" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Bảng tổng quan</a>
+                        }
+                        <a class="nav-link side-link @Active("semesters")" asp-area="Admin" asp-controller="Semesters" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-calendar" /></svg></span>Đợt đồ án</a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("TrainingManager"))
+                        {
+                            <a class="nav-link side-link @Active("catalog")" asp-area="Admin" asp-controller="Catalog" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-list-check" /></svg></span>Danh mục dùng chung</a>
+                        }
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a class="nav-link side-link @Active("users")" asp-area="Admin" asp-controller="Users" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Người dùng</a>
+                        }
+                        <a class="nav-link side-link @Active("topics")" asp-area="Admin" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Duyệt Đề tài</a>
+                        <a class="nav-link side-link @Active("archives")" asp-area="Admin" asp-controller="Archives" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-archive" /></svg></span>Kho lưu trữ</a>
+                        <a class="nav-link side-link @Active("exception-requests")" asp-area="Admin" asp-controller="ExceptionRequests" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-alert" /></svg></span>Yêu cầu phát sinh</a>
+                        <a class="nav-link side-link @Active("companies")" asp-area="Admin" asp-controller="Companies" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-building" /></svg></span>Đơn vị thực tập</a>
+                        <a class="nav-link side-link @((nav == "matching" || nav == "internship-matching" || nav == "internships") ? "active" : "")" asp-area="Admin" asp-controller="Matching" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-target" /></svg></span>Ghép & phân công</a>
+                        <a class="nav-link side-link @Active("reviewers")" asp-area="Admin" asp-controller="ReviewerAssignments" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-user-check" /></svg></span>Phản biện chéo</a>
+                        <a class="nav-link side-link @Active("defenses")" asp-area="Admin" asp-controller="Defenses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-presentation" /></svg></span>Lịch bảo vệ</a>
+                        <a class="nav-link side-link @Active("rubrics")" asp-area="Admin" asp-controller="Rubrics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-clipboard-check" /></svg></span>Tiêu chí chấm điểm</a>
+                        <a class="nav-link side-link @Active("results")" asp-area="Admin" asp-controller="Results" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Công bố điểm</a>
+                        <a class="nav-link side-link @Active("appeals")" asp-area="Admin" asp-controller="GradeAppeals" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-scale" /></svg></span>Phúc khảo</a>
+                        <a class="nav-link side-link @Active("reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-report" /></svg></span>Báo cáo</a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a class="nav-link side-link @Active("backups")" asp-area="Admin" asp-controller="DatabaseBackups" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-database" /></svg></span>Sao lưu dữ liệu</a>
+                        }
+                        <a class="nav-link side-link @Active("audit")" asp-area="Admin" asp-controller="Audit" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-shield-check" /></svg></span>Nhật ký hệ thống</a>
+                    </nav>
+                </details>
+            }
+            @if (User.IsInRole("Lecturer"))
+            {
+                <details class="overview-nav" open="@(nav == "home" ? "open" : null)">
+                    <summary class="overview-trigger @(nav == "home" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</summary>
+                    <nav class="overview-links" aria-label="Công việc giảng viên">
+                        @if (nav != "home")
+                        {
+                            <a class="nav-link side-link" asp-area="Lecturer" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan giảng viên</a>
+                        }
+                        <a class="nav-link side-link @Active("courses")" asp-area="Lecturer" asp-controller="Courses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Đợt được phân công</a>
+                        <a class="nav-link side-link @Active("topics")" asp-area="Lecturer" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài</a>
+                        <a class="nav-link side-link @Active("teams")" asp-area="Lecturer" asp-controller="Teams" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Nhóm hướng dẫn</a>
+                        <a class="nav-link side-link @Active("guidance-meetings")" asp-area="Lecturer" asp-controller="GuidanceMeetings" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-meeting" /></svg></span>Lịch hướng dẫn</a>
+                        <a class="nav-link side-link @Active("submissions")" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-upload" /></svg></span>Tiến độ và bài nộp</a>
+                        <a class="nav-link side-link @Active("lecturer-archives")" asp-area="Lecturer" asp-controller="Archives" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-archive" /></svg></span>Kho đồ án</a>
+                        <a class="nav-link side-link @Active("grades")" asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Chấm điểm</a>
+                        <a class="nav-link side-link @Active("advisor-preferences")" asp-area="Lecturer" asp-controller="AdvisorPreferences" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-list-check" /></svg></span>Ưu tiên hướng dẫn</a>
+                        <a class="nav-link side-link @Active("internships")" asp-area="Lecturer" asp-controller="Internships" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Sinh viên thực tập</a>
+                    </nav>
+                </details>
+            }
+            @if (User.IsInRole("Student"))
+            {
+                <details class="overview-nav" open="@(nav == "home" ? "open" : null)">
+                    <summary class="overview-trigger @(nav == "home" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</summary>
+                    <nav class="overview-links" aria-label="Công việc sinh viên">
+                        @if (nav != "home")
+                        {
+                            <a class="nav-link side-link" asp-area="Student" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Trang cá nhân</a>
+                        }
+                        <a class="nav-link side-link @Active("student-courses")" asp-area="Student" asp-controller="Courses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Môn của tôi</a>
+                        <a class="nav-link side-link @((nav == "topics" || nav == "preferences" || nav == "matching-results") ? "active" : "")" asp-area="Student" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài & nguyện vọng</a>
+                        <a class="nav-link side-link @Active("internships")" asp-area="Student" asp-controller="Internships" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Thực tập</a>
+                        <a class="nav-link side-link @Active("student-archives")" asp-area="Student" asp-controller="Archives" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-archive" /></svg></span>Kho đồ án</a>
+                        <a class="nav-link side-link @Active("exception-requests")" asp-area="Student" asp-controller="ExceptionRequests" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-alert" /></svg></span>Yêu cầu phát sinh</a>
+                        <a class="nav-link side-link @Active("teams")" asp-area="Student" asp-controller="Teams" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Nhóm và thành viên</a>
+                        <a class="nav-link side-link @Active("guidance-meetings")" asp-area="Student" asp-controller="GuidanceMeetings" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-meeting" /></svg></span>Lịch hướng dẫn</a>
+                        <a class="nav-link side-link @Active("submissions")" asp-area="Student" asp-controller="Submissions" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-upload" /></svg></span>Tiến độ và bài nộp</a>
+                        <a class="nav-link side-link @Active("grades")" asp-area="Student" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Điểm và nhận xét</a>
+                        <a class="nav-link side-link @Active("appeals")" asp-area="Student" asp-controller="GradeAppeals" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-scale" /></svg></span>Phúc khảo</a>
+                    </nav>
+                </details>
+            }
+            @if (User.IsInRole("EnterpriseMentor"))
+            {
+                <details class="overview-nav" open="@(nav == "opportunities" ? "open" : null)">
+                    <summary class="overview-trigger @(nav == "opportunities" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Tổng quan</summary>
+                    <nav class="overview-links" aria-label="Công việc doanh nghiệp">
+                        <a class="nav-link side-link @Active("opportunities")" asp-area="Enterprise" asp-controller="Opportunities" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Tin thực tập và ứng viên</a>
+                    </nav>
+                </details>
+            }
+            <div class="menu-label">TIỆN ÍCH</div>
+            <a class="nav-link side-link @((nav == "announcements" || nav == "notifications") ? "active" : "")" asp-area="" asp-controller="Announcements" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-megaphone" /></svg></span>Thông báo</a>
+            <a class="nav-link side-link @Active("messages")" asp-area="" asp-controller="Messages" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-message" /></svg></span>Trao đổi</a>
+            <a class="nav-link side-link @Active("calendar")" asp-area="" asp-controller="Calendar" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-calendar" /></svg></span>Lịch chung</a>
+            </nav>
+            <div class="sidebar-bottom navbar-footer">
+                <div class="profile-row">
+                    <div class="avatar">@((User.Identity?.Name ?? "U")[0].ToString().ToUpperInvariant())</div>
+                    <div class="profile-name"><strong>@User.Identity?.Name</strong><small>@RoleLabel()</small></div>
+                    <form asp-area="" asp-controller="Auth" asp-action="Logout" method="post"><button class="icon-button" title="Đăng xuất" aria-label="Đăng xuất" type="submit"><svg class="icon-animate"><use href="#icon-logout" /></svg></button></form>
+                </div>
+            </div>
+            </div>
+            </div>
+        </aside>
+        <div class="page-wrapper main-column">
+            <header class="navbar navbar-expand-md app-topbar d-print-none">
+                <div class="container-xl">
+                <div class="breadcrumb mb-0"><span>ProjectHub</span><span>/</span><span class="breadcrumb-icon" aria-hidden="true"><svg class="icon-animate"><use href="#@NavIcon()" /></svg></span><strong>@ViewData["Section"]</strong></div>
+                <div class="topbar-actions">
+                    <details class="account-menu">
+                        <summary aria-label="Mở menu tài khoản">
+                            <span class="account-name">@User.Identity?.Name</span>
+                            <span class="top-avatar">@((User.Identity?.Name ?? "U")[0].ToString().ToUpperInvariant())</span>
+                            <span class="account-chevron" aria-hidden="true"><svg class="icon-animate"><use href="#icon-chevron" /></svg></span>
+                        </summary>
+                        <nav class="account-menu-panel" aria-label="Menu tài khoản">
+                            @if (IsAdminArea())
+                            {
+                                <a asp-area="Admin" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Khu vực quản lý</a>
+                                <a asp-area="Admin" asp-controller="Results" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-chart" /></svg></span>Kết quả</a>
+                            }
+                            @if (User.IsInRole("Lecturer"))
+                            {
+                                <a asp-area="Lecturer" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Khu vực giảng viên</a>
+                                <a asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-chart" /></svg></span>Chấm điểm</a>
+                            }
+                            @if (User.IsInRole("Student"))
+                            {
+                                <a asp-area="Student" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Trang cá nhân</a>
+                                <a asp-area="Student" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-chart" /></svg></span>Điểm</a>
+                            }
+                            @if (User.IsInRole("EnterpriseMentor"))
+                            {
+                                <a asp-area="Enterprise" asp-controller="Opportunities" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-building" /></svg></span>Doanh nghiệp</a>
+                            }
+                            <a asp-area="" asp-controller="Profile" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-user" /></svg></span>Hồ sơ</a>
+                            <div class="account-menu-divider"></div>
+                            <form asp-area="" asp-controller="Auth" asp-action="Logout" method="post"><button type="submit"><span><svg class="icon-animate"><use href="#icon-logout" /></svg></span>Thoát</button></form>
+                        </nav>
+                    </details>
+                </div>
+                </div>
+            </header>
+            <main class="page-body">
+                <div class="container-xl page-content">
+                @if (TempData["Status"] is string ok)
+                {
+                    <div class="flash flash-ok">@ok</div>
+                }
+                @if (TempData["Error"] is string err)
+                {
+                    <div class="flash flash-err">@err</div>
+                }
+                @RenderBody()
+                </div>
+            </main>
+        </div>
+    </div>
+    @await Html.PartialAsync("_AssistantChat")
+}
+else
+{
+    <main class="public-page">@RenderBody()</main>
+}
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script src="~/lib/tabler/tabler.min.js" asp-append-version="true"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <script src="~/js/assistant-chat.js" asp-append-version="true"></script>
+}
+</body>
+</html>
+

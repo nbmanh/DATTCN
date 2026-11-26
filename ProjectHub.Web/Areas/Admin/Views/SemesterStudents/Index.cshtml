@@ -1,0 +1,29 @@
+@model SemesterRosterPage
+@{
+    ViewData["Nav"] ="semesters";
+    ViewData["Title"] ="Danh sách sinh viên";
+    ViewData["Section"] ="Đợt đồ án & Thực tập";
+}
+<div class="welcome-row"><div><h1>Danh sách sinh viên</h1><p>@Model.SemesterName — @Model.CohortName — @Model.CourseName</p></div><a class="outline-button" asp-controller="Semesters" asp-action="Index">Quay lại</a></div>
+@if (Model.IsWritable)
+{
+    <section class="panel" style="margin-bottom:18px;"><div class="panel-heading"><div><h2>Danh sách theo khóa và lớp</h2><p>Sinh viên có hồ sơ lớp thuộc khóa này sẽ được thêm vào đợt.</p></div><div style="display:flex; flex-wrap:wrap; gap:8px;">
+        @if (Model.AcademicCohortId.HasValue)
+        {
+            <form asp-action="SyncCohort" method="post"><input type="hidden" name="semesterId" value="@Model.SemesterId"/><button class="primary-button" type="submit">Đồng bộ lớp của khóa</button></form>
+        }
+        <a class="outline-button" asp-action="Template" asp-route-semesterId="@Model.SemesterId">Mẫu Excel</a>
+        @if (Model.Students.Count > 0) { <a class="outline-button" asp-action="Export" asp-route-semesterId="@Model.SemesterId">Xuất danh sách</a> }
+    </div></div>
+        <h3>Nhập danh sách riêng từ Excel</h3>
+        <form asp-action="Import" method="post" enctype="multipart/form-data" class="form-grid"><input type="hidden" name="semesterId" value="@Model.SemesterId"/><label class="form-field"><span>Tệp danh sách (.xlsx)</span><input type="file" name="file" accept=".xlsx" required/></label><div><button class="primary-button" type="submit">Nhập danh sách</button></div></form>
+    </section>
+}
+@if (Model.IsWritable && Model.Students.Count == 0)
+{
+    <section class="panel"><p>Chưa có sinh viên trong danh sách. Sinh viên chưa thể tham gia đợt này.</p></section>
+}
+<section class="panel table-panel"><div class="table-wrap"><table class="hub-table"><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>Ngành</th><th>Lớp</th><th>GPA</th><th>Tín chỉ</th></tr></thead><tbody>
+@if (Model.Students.Count == 0) { <tr><td colspan="6" class="empty-cell">Chưa có sinh viên trong đợt.</td></tr> }
+else { foreach (var student in Model.Students) { <tr><td>@student.StudentCode</td><td><strong>@student.FullName</strong></td><td>@student.Major</td><td>@(string.IsNullOrWhiteSpace(student.ClassName) ?"—" : student.ClassName)</td><td>@(student.Gpa?.ToString("0.00") ??"—")</td><td>@(student.Credits?.ToString() ??"—")</td></tr> } }
+</tbody></table></div></section>

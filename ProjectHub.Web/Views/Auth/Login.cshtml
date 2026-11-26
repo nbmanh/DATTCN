@@ -1,0 +1,108 @@
+@model LoginViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnvironment
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] ="Đăng nhập";
+}
+<div class="login-layout">
+    <section class="login-art">
+        <a class="brand brand-white" asp-controller="Auth" asp-action="Login"><span class="brand-mark">P</span><span>Project<span class="brand-light">Hub</span></span></a>
+        <div class="art-copy">
+            <p class="login-art-title" aria-hidden="true">Quản lý đồ án<br />&amp; <em>thực tập</em>.</p>
+            <p>Theo dõi Đề tài, thực tập và kết quả.</p>
+        </div>
+        <div class="art-bottom">
+            <svg class="art-audience-icon" aria-hidden="true"><use href="#icon-users" /></svg>
+            <span>Dành cho sinh viên, giảng viên, nhà trường và doanh nghiệp</span>
+        </div>
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-grid"></div>
+    </section>
+
+    <section class="login-panel">
+        <div class="login-card">
+            <div class="mobile-brand brand"><span class="brand-mark">P</span><span>Project<span class="brand-light">Hub</span></span></div>
+            <div class="login-heading">
+                <h1>Đăng nhập</h1>
+            </div>
+
+            <form asp-action="Login" method="post" class="login-form" id="loginForm">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+                
+                <label for="loginUsername">Tên đăng nhập hoặc Email</label>
+                <div class="input-wrap">
+                    <span class="input-icon"><svg class="icon-animate" aria-hidden="true"><use href="#icon-mail" /></svg></span>
+                    <input asp-for="UserName" id="loginUsername" autocomplete="username" placeholder="Nhập tên đăng nhập hoặc email" required />
+                </div>
+                <span asp-validation-for="UserName" class="field-error"></span>
+
+                <div class="password-label">
+                    <label for="loginPassword">Mật khẩu</label>
+                    <a asp-controller="Auth" asp-action="ForgotPassword">Quên mật khẩu?</a>
+                </div>
+                <div class="input-wrap">
+                    <span class="input-icon"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lock" /></svg></span>
+                    <input asp-for="Password" id="loginPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+                    <button class="show-password" type="button" data-password-toggle aria-controls="loginPassword" aria-label="Hiện hoặc ẩn mật khẩu" aria-pressed="false"><svg class="icon-animate" aria-hidden="true"><use href="#icon-eye" /></svg></button>
+                </div>
+                <span asp-validation-for="Password" class="field-error"></span>
+
+                <label class="remember">
+                    <input asp-for="RememberMe" />
+                    <span>Ghi nhớ đăng nhập trên thiết bị này</span>
+                </label>
+
+                <button class="primary-button login-button" type="submit">Đăng nhập <svg class="icon-animate" aria-hidden="true"><use href="#icon-arrow" /></svg></button>
+            </form>
+
+            @if (!string.IsNullOrWhiteSpace(Configuration["Google:ClientId"]) && !string.IsNullOrWhiteSpace(Configuration["Google:ClientSecret"]))
+            {
+                <form asp-action="GoogleLogin" method="post" class="google-login-form">
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                    <button class="outline-button google-login-button" type="submit">Đăng nhập bằng Google trường</button>
+                </form>
+            }
+
+            @if (WebHostEnvironment.IsDevelopment())
+            {
+            <div class="account-demo">
+                <div class="account-demo-header">
+                    <strong>Tài khoản dùng thử</strong>
+                    <span>Chọn tài khoản</span>
+                </div>
+                <div class="account-demo-grid">
+                    <button type="button" class="outline-button account-demo-button" data-demo-username="admin" aria-label="Chọn tài khoản quản trị">
+                        <strong>Quản trị</strong>
+                        <span>admin</span>
+                    </button>
+                    <button type="button" class="outline-button account-demo-button" data-demo-username="gv.nguyen" aria-label="Chọn tài khoản giảng viên">
+                        <strong>Giảng viên</strong>
+                        <span>gv.nguyen</span>
+                    </button>
+                    <button type="button" class="outline-button account-demo-button" data-demo-username="sv.minh" aria-label="Chọn tài khoản sinh viên">
+                        <strong>Sinh viên</strong>
+                        <span>sv.minh</span>
+                    </button>
+                </div>
+            </div>
+            }
+
+            <div class="login-foot">
+                <span>© 2026 ProjectHub</span>
+                <span><i></i> Hệ thống mã hóa bảo mật Identity</span>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    document.querySelectorAll('[data-demo-username]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            document.getElementById('loginUsername').value = button.dataset.demoUsername;
+            var password = document.getElementById('loginPassword');
+            password.value = '';
+            password.focus();
+        });
+    });
+</script>
+

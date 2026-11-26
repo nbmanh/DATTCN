@@ -1,0 +1,38 @@
+@model IReadOnlyList<GradeAppeal>
+<div class="welcome-row"><div><h1>Phúc khảo</h1></div></div>
+@if (ViewBag.Semesters is not null && ((IEnumerable<SelectListItem>)ViewBag.Semesters).Any())
+{
+    <form method="get" class="toolbar team-semester-filter"><label for="appeal-semester">Kỳ · môn</label><select id="appeal-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()"></select></form>
+}
+
+<section class="panel grade-appeal-submit">
+    <form asp-action="Create" method="post" class="form-stack">
+        <div class="form-field"><label for="appeal-evaluation">Phiếu chấm</label><select id="appeal-evaluation" name="evaluationId" asp-items="@(new SelectList(ViewBag.Evaluations,"Id","Label"))" class="hub-input" required><option value="">Chọn phiếu chấm</option></select></div>
+        <div class="form-field"><label for="appeal-reason">Lý do</label><textarea id="appeal-reason" name="reason" class="hub-input hub-area" maxlength="2000" minlength="5" rows="3" required></textarea></div>
+        <button class="primary-button" type="submit"><svg aria-hidden="true"><use href="#icon-send" /></svg> Gửi phúc khảo</button>
+    </form>
+</section>
+
+<section class="grade-appeal-list" aria-label="Lịch sử phúc khảo">
+@if (Model.Count == 0)
+{
+    <div class="panel grade-appeal-empty"><strong>Chưa có yêu cầu phúc khảo</strong></div>
+}
+else
+{
+    @foreach (var appeal in Model)
+    {
+        <article class="panel grade-appeal-card" id="@appeal.Id">
+            <div class="grade-appeal-heading"><div><h2>@(appeal.Evaluation?.Rubric.Name ??"Phiếu chấm")</h2><p>Gửi lúc @appeal.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="status-pill @(appeal.Status == GradeAppealStatuses.Pending ?"status-pending" : appeal.Status == GradeAppealStatuses.Accepted ?"status-approved" :"status-rejected")">@appeal.Status</span></div>
+            <div class="grade-appeal-copy"><strong>Lý do</strong><p>@appeal.Reason</p></div>
+            @if (appeal.AssignedTo is not null || appeal.ResponseDueAt.HasValue)
+            {
+                <p class="grade-appeal-meta">@if (appeal.AssignedTo is not null) { <span>Người xử lý: @appeal.AssignedTo.FullName</span> } @if (appeal.ResponseDueAt.HasValue) { <span>Hạn phản hồi: @appeal.ResponseDueAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span> }</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(appeal.ReviewNote)) { <div class="grade-appeal-copy"><strong>Kết quả xử lý</strong><p>@appeal.ReviewNote</p></div> }
+            <details class="grade-appeal-history"><summary>Lịch sử xử lý (@appeal.Events.Count)</summary><ol>@foreach (var entry in appeal.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action</strong><span>@entry.Actor.FullName · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
+        </article>
+    }
+}
+</section>
+

@@ -1,0 +1,72 @@
+@model IReadOnlyList<EvaluationResultRow>
+@{
+    var finalGrades = (IReadOnlyList<CapstoneFinalGradeRow>)ViewBag.FinalGrades;
+}
+<div class="welcome-row">
+    <div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Kết quả chấm</h1><p>Rà soát điểm hướng dẫn, phản biện và hội đồng.</p></div>
+    <a class="outline-button" asp-action="ExportFinal"><svg aria-hidden="true"><use href="#icon-download" /></svg> Tải bảng điểm</a>
+</div>
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead><tr><th>Nhóm / Đề tài</th><th>Bản đã chấm</th><th>Người chấm</th><th>Vai trò</th><th>Rubric</th><th>Điểm</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="8" class="empty-cell">Chưa có phiếu chấm nào.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.TeamName</strong><br /><small>@item.TopicTitle</small></td>
+                    <td>@item.SubmissionLabel</td>
+                    <td>@item.LecturerName</td>
+                    <td>@(item.Kind switch { EvaluationKind.Advisor =>"Hướng dẫn", EvaluationKind.Reviewer =>"Phản biện", _ =>"Hội đồng" })</td>
+                    <td>@item.RubricName · v@item.RubricVersion</td>
+                    <td>@item.TotalScore.ToString("0.00")</td>
+                    <td>@(item.IsPublished ?"Đã công bố" :"Chờ công bố")</td>
+                    <td>
+                        <a class="tiny-link" asp-action="PrintEvaluation" asp-route-id="@item.EvaluationId" target="_blank">In phiếu</a>
+                        @if(!item.IsReadOnly){<form asp-action="SetPublished" method="post" class="inline-form">
+                            <input type="hidden" name="id" value="@item.EvaluationId" />
+                            <input type="hidden" name="isPublished" value="@(!item.IsPublished)" />
+                            <button class="tiny-link" type="submit">@(item.IsPublished ?"Ẩn điểm" :"Công bố")</button>
+                        </form>}else{<span class="muted">Đợt đã đóng · chỉ xem</span>}
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+<section class="panel table-panel">
+    <div class="panel-heading"><div><h2>Điểm cuối kỳ</h2></div></div>
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead><tr><th>Nhóm / Đề tài</th><th>Đợt</th><th>Hướng dẫn</th><th>Phản biện</th><th>Hội đồng</th><th>Điểm cuối kỳ</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+            @if (finalGrades.Count == 0)
+            {
+                <tr><td colspan="7" class="empty-cell">Chưa có nhóm đồ án.</td></tr>
+            }
+            else
+            {
+                foreach (var item in finalGrades)
+                {
+                    <tr>
+                        <td><strong>@item.TeamName</strong><br /><small>@item.TopicTitle</small></td>
+                        <td>@item.SemesterName · @item.AcademicYear</td>
+                        <td>@(item.AdvisorScore?.ToString("0.00") ??"—")</td>
+                        <td>@(item.ReviewerScore?.ToString("0.00") ??"—")</td>
+                        <td>@(item.DefenseScore?.ToString("0.00") ??"—")</td>
+                        <td><strong>@(item.FinalScore?.ToString("0.00") ??"—")</strong></td>
+                        <td>@item.Status</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+

@@ -1,0 +1,225 @@
+@model IReadOnlyList<Semester>
+@{
+    ViewData["Nav"] ="semesters";
+    ViewData["Title"] ="Đợt đồ án & Thực tập";
+    ViewData["Section"] ="Đợt đồ án & Thực tập";
+    var activeCount = Model.Count(x => x.IsActive && !x.IsArchived);
+    var capstoneCount = Model.Count(x => x.Kind == SemesterKind.Capstone);
+    var internshipCount = Model.Count(x => x.Kind == SemesterKind.Internship);
+    var rosterCounts = (IReadOnlyDictionary<Guid, int>)ViewBag.RosterCounts;
+}
+
+<div class="welcome-row">
+    <div>
+        <h1>Đợt đồ án &amp; Thực tập</h1>
+        <p>Quản lý đợt đồ án và thực tập.</p>
+    </div>
+    <div class="role-hero-actions">
+        <a class="outline-button" asp-controller="AcademicPeriods" asp-action="Index">Quản lý kỳ học</a>
+        <a class="primary-button" asp-action="Create">+ Tạo đợt mới</a>
+    </div>
+</div>
+
+<section class="panel" style="margin-bottom:16px;">
+    <form method="get" class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); align-items:end;">
+        <div class="form-field">
+            <label for="filter-year">Năm học</label>
+            <select class="hub-input" id="filter-year" name="academicYear">
+                <option value="">Tất cả năm học</option>
+                @foreach (var year in (IReadOnlyList<string>)ViewBag.AcademicYears)
+                {
+                    <option value="@year" selected="@(ViewBag.AcademicYear as string == year)">@year</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="filter-period">Kỳ học</label>
+            <select class="hub-input" id="filter-period" name="periodId">
+                <option value="">Tất cả kỳ / đợt</option>
+                @foreach (var value in (IReadOnlyList<AcademicPeriod>)ViewBag.Periods)
+                {
+                    <option value="@value.Id" selected="@(ViewBag.PeriodId is Guid selected && selected == value.Id)">@value.Name · @value.AcademicYear</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="filter-department">Khoa</label>
+            <select class="hub-input" id="filter-department" name="departmentId">
+                <option value="">Tất cả khoa</option>
+                @foreach (var value in (IReadOnlyList<AcademicCatalogEntry>)ViewBag.Departments)
+                {
+                    <option value="@value.Id" selected="@(ViewBag.DepartmentId is Guid selected && selected == value.Id)">@value.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="filter-major">Ngành</label>
+            <select class="hub-input" id="filter-major" name="majorId">
+                <option value="">Tất cả ngành</option>
+                @foreach (var value in (IReadOnlyList<AcademicCatalogEntry>)ViewBag.Majors)
+                {
+                    <option value="@value.Id" data-parent="@value.ParentId" selected="@(ViewBag.MajorId is Guid selected && selected == value.Id)">@value.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="filter-cohort">Khóa</label>
+            <select class="hub-input" id="filter-cohort" name="cohortId">
+                <option value="">Tất cả khóa</option>
+                @foreach (var value in (IReadOnlyList<AcademicCatalogEntry>)ViewBag.Cohorts)
+                {
+                    <option value="@value.Id" data-parent="@value.ParentId" selected="@(ViewBag.CohortId is Guid selected && selected == value.Id)">@value.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="filter-course">Môn học</label>
+            <select class="hub-input" id="filter-course" name="courseId">
+                <option value="">Tất cả môn</option>
+                @foreach (var value in (IReadOnlyList<AcademicCatalogEntry>)ViewBag.Courses)
+                {
+                    <option value="@value.Id" selected="@(ViewBag.CourseId is Guid selected && selected == value.Id)">@value.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-actions" style="margin:0;">
+            <button class="primary-button" type="submit">Lọc danh sách</button>
+            <a class="outline-button" asp-action="Index">Xóa lọc</a>
+        </div>
+    </form>
+</section>
+
+<div class="stat-grid" style="grid-template-columns:repeat(3, minmax(0, 1fr)); margin-bottom:20px;">
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Đang hoạt động</span>
+            <span class="stat-icon green"><svg><use href="#icon-calendar" /></svg></span>
+        </div>
+        <div class="stat-value">@activeCount</div>
+        <div class="stat-foot"><span class="muted">Đang mở đăng ký/thực hiện</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Đợt Đồ án chuyên ngành</span>
+            <span class="stat-icon blue"><svg><use href="#icon-book" /></svg></span>
+        </div>
+        <div class="stat-value">@capstoneCount</div>
+        <div class="stat-foot"><span class="muted">Khóa đồ án tốt nghiệp/CN</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Đợt Thực tập doanh nghiệp</span>
+            <span class="stat-icon orange"><svg><use href="#icon-briefcase" /></svg></span>
+        </div>
+        <div class="stat-value">@internshipCount</div>
+        <div class="stat-foot"><span class="muted">Kỳ thực tập sinh viên</span></div>
+    </article>
+</div>
+
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead>
+            <tr>
+                <th>Khóa / Tên đợt</th>
+                <th>Môn học &amp; Loại</th>
+                <th>Giảng viên phụ trách</th>
+                <th>Năm học</th>
+                <th>Thời gian đăng ký</th>
+                <th>Trạng thái</th>
+                <th style="text-align:right; min-width:160px;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="7" class="empty-cell">Chưa có đợt đồ án hoặc thực tập nào.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model)
+            {
+                var statusClass = item.IsArchived ?"status-closed" : item.IsActive ?"status-approved" :"status-draft";
+                var statusText = item.IsArchived ?"Đã lưu trữ" : item.IsActive ?"Đang mở" :"Đã đóng";
+
+                <tr>
+                    <td>
+                        <strong>@item.CohortName</strong>
+                        <small style="display:block; color:#64748b;">@item.Major · @item.Name</small>
+                    </td>
+                    <td>
+                        <strong>@item.CourseName</strong>
+                        <small class="semester-kind"><svg aria-hidden="true"><use href="@(item.Kind == SemesterKind.Internship ?"#icon-briefcase" :"#icon-book")" /></svg>@(item.Kind == SemesterKind.Internship ?"Thực tập doanh nghiệp" :"Đồ án chuyên ngành")</small>
+                    </td>
+                    <td>@(item.Lecturer?.FullName ??"Chưa phân công")</td>
+                    <td><strong>@item.AcademicYear</strong></td>
+                    <td>
+                        <small style="display:block; color:#334155;">Từ: @item.RegistrationOpensAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small>
+                        <small style="display:block; color:#b91c1c;">Đến: @item.RegistrationClosesAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</small>
+                    </td>
+                    <td>
+                        <span class="status-pill @statusClass">@statusText</span>
+                    </td>
+                    <td style="text-align:right;">
+                        <div style="display:inline-flex; align-items:center; gap:6px; justify-content:flex-end;">
+                            <a class="outline-button" asp-action="Edit" asp-route-id="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;">Sửa</a>
+                            <a class="outline-button" asp-controller="SemesterStudents" asp-action="Index" asp-route-semesterId="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;">Sinh viên (@rosterCounts.GetValueOrDefault(item.Id))</a>
+                            <a class="outline-button" asp-action="Capacities" asp-route-id="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;" title="Hạn mức giảng viên trong đợt này"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-users" /></svg> Hạn mức</a>
+                            <a class="outline-button" asp-controller="Milestones" asp-action="Index" asp-route-semesterId="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;" title="Cấu hình các mốc nộp báo cáo">Mốc nộp</a>
+                            <form asp-action="Archive" method="post" style="margin:0; display:inline;">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <button class="outline-button" type="submit" style="min-height:30px; padding:0 8px; font-size:11px;">
+                                    @(item.IsArchived ?"Mở lại" :"Lưu trữ")
+                                </button>
+                            </form>
+                            @if (item.IsArchived)
+                            {
+                                <form asp-action="SoftDelete" method="post" style="margin:0; display:inline;">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="outline-button" type="submit" style="min-height:30px; padding:0 8px; font-size:11px;">Ẩn</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (((IReadOnlyList<Semester>)ViewBag.DeletedItems).Count > 0)
+{
+    <section class="panel table-panel" style="margin-top:20px;">
+        <h2>Đợt đã ẩn</h2>
+        <div class="table-wrap"><table class="hub-table"><thead><tr><th>Đợt</th><th>Năm học</th><th></th></tr></thead><tbody>
+        @foreach (var item in (IReadOnlyList<Semester>)ViewBag.DeletedItems)
+        {
+            <tr><td><strong>@item.CohortName · @item.Name</strong><span class="table-subtext">@item.CourseName · @item.Department</span></td><td>@item.AcademicYear</td><td><form asp-action="RestoreDeleted" method="post"><input type="hidden" name="id" value="@item.Id" /><button class="outline-button" type="submit">Khôi phục</button></form></td></tr>
+        }
+        </tbody></table></div>
+    </section>
+}
+
+<script>
+    (function () {
+        var department = document.getElementById('filter-department');
+        var major = document.getElementById('filter-major');
+        var cohort = document.getElementById('filter-cohort');
+        function constrain(select, parentValue) {
+            Array.from(select.options).forEach(function (option, index) {
+                if (index === 0) return;
+                var visible = !parentValue || option.dataset.parent === parentValue;
+                option.hidden = !visible;
+                if (!visible && option.selected) select.value = '';
+            });
+        }
+        function updateMajors() {
+            constrain(major, department.value);
+            updateCohorts();
+        }
+        function updateCohorts() { constrain(cohort, major.value); }
+        department.addEventListener('change', updateMajors);
+        major.addEventListener('change', updateCohorts);
+    })();
+</script>
+

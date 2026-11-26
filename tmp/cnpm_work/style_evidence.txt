@@ -1,0 +1,15 @@
+Normal: font=Calibri/10.5 bold=None italic=None align=JUSTIFY (3) before=None after=None line=1.0
+Title: "no style with name 'Title'"
+Heading 1: font=None/14.0 bold=True italic=None align=CENTER (1) before=12.0 after=12.0 line=1.2
+Heading 2: font=None/14.0 bold=True italic=None align=None before=12.0 after=12.0 line=1.2
+Heading 3: font=None/14.0 bold=True italic=True align=None before=6.0 after=6.0 line=1.5
+Heading 4: font=None/14.0 bold=None italic=True align=None before=6.0 after=6.0 line=1.5
+toc 1: font=None/14.0 bold=True italic=None align=None before=6.0 after=6.0 line=1.2
+toc 2: font=None/14.0 bold=None italic=None align=None before=6.0 after=6.0 line=1.2
+PARA27 style=Normal align=None line=1.5 first=360045 left=None text=<Yêu cầu tự viết, không dùng các phần mềm AI>
+PARA60 style=Normal align=None line=1.5 first=360045 left=None text=Giới thiệu một số thông tin về chương (dãn dòng và định dạng phù hợp)
+PARA64 style=Normal align=None line=1.5 first=360045 left=None text=Nội dung của mục dãn dòng và định dạng phù hợp (theo hình dưới cho tất cả mọi nơi)
+PARA75 style=Normal align=None line=1.5 first=360045 left=None text=Giới thiệu một số thông tin về chương (dãn dòng và định dạng phù hợp)
+PARA79 style=Normal align=None line=1.5 first=360045 left=None text=Nội dung của mục dãn dòng và định dạng phù hợp (theo hình dưới cho tất cả mọi nơi)
+PARA89 style=Normal align=None line=1.5 first=360045 left=None text=Giới thiệu một số thông tin về chương (dãn dòng và định dạng phù hợp)
+PARA93 style=Normal align=None line=1.5 first=360045 left=None text=Nội dung của mục dãn dòng và định dạng phù hợp (theo hình dưới cho tất cả mọi nơi)

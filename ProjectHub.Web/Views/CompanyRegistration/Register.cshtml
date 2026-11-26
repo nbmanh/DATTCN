@@ -1,0 +1,16 @@
+@model CompanyRegistrationViewModel
+<section class="auth-card">
+    <span class="eyebrow">DOANH NGHIỆP</span>
+    <h1>Đăng ký tài khoản đối tác</h1>
+    <form asp-action="Register" method="post" class="form-stack">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-field"><label asp-for="Name">Tên doanh nghiệp</label><input class="hub-input" asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="ContactName">Người liên hệ</label><input class="hub-input" asp-for="ContactName" /><span asp-validation-for="ContactName" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Email">Email đăng nhập</label><input class="hub-input" asp-for="Email" /><span asp-validation-for="Email" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Phone">Điện thoại</label><input class="hub-input" asp-for="Phone" /></div>
+        <div class="form-field"><label asp-for="Industry">Lĩnh vực</label><input class="hub-input" asp-for="Industry" /></div>
+        <div class="form-field"><label asp-for="Address">Địa chỉ</label><input class="hub-input" asp-for="Address" /></div>
+        <div class="form-field"><label asp-for="Password">Mật khẩu</label><input class="hub-input" type="password" autocomplete="new-password" aria-describedby="Password-hint Password-error" asp-for="Password" /><span id="Password-hint" class="field-hint">Ít nhất 10 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</span><span id="Password-error" asp-validation-for="Password" class="field-error"></span></div>
+        <button class="button-primary" type="submit">Gửi đăng ký</button>
+    </form>
+</section>

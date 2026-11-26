@@ -1,0 +1,24 @@
+@model InternshipPlacement
+@{
+    var logs = (IReadOnlyList<InternshipLog>)ViewBag.Logs;
+}
+<div class="print-actions"><button class="primary-button" type="button" onclick="window.print()">In / lưu PDF</button></div>
+<main class="print-document">
+    <header class="print-institution"><strong>TRƯỜNG ĐẠI HỌC VINH</strong><span>NHẬT KÝ THỰC TẬP</span></header>
+    <h1>Kế hoạch và nhật ký thực tập</h1>
+    <dl class="print-fields"><div><dt>Sinh viên</dt><dd>@Model.Student.FullName — @Model.Student.StudentProfile?.StudentCode</dd></div><div><dt>Đơn vị</dt><dd>@Model.Company.Name</dd></div><div><dt>Đợt</dt><dd>@Model.Semester.Name — @Model.Semester.AcademicYear</dd></div><div><dt>Giảng viên phụ trách</dt><dd>@(Model.FacultyAdvisor?.FullName ??"Chưa phân công")</dd></div></dl>
+    <h2>Đề cương</h2><p>@Model.Plan</p>
+    <h2>Kế hoạch theo tuần</h2>
+    <table class="print-table"><thead><tr><th>Tuần / thời gian</th><th>Mục tiêu và công việc</th><th>Kết quả dự kiến</th></tr></thead><tbody>
+    @foreach (var plan in Model.WeeklyPlans.OrderBy(item => item.WeekNumber)){<tr><td>Tuần @plan.WeekNumber<br />@plan.StartsOn.ToString("dd/MM/yyyy")—@plan.EndsOn.ToString("dd/MM/yyyy")</td><td><strong>@plan.Goal</strong><br />@plan.Activities</td><td>@plan.ExpectedOutcome</td></tr>}
+    </tbody></table>
+    <h2>Nhật ký công việc · Tổng @logs.Sum(item => item.WorkHours).ToString("0.##") giờ</h2>
+    <table class="print-table"><thead><tr><th>Ngày</th><th>Thời lượng</th><th>Công việc</th><th>Kết quả / khó khăn</th><th>Xác nhận</th></tr></thead><tbody>
+    @foreach (var log in logs){<tr><td>@log.WorkDate.ToString("dd/MM/yyyy")</td><td>@log.WorkHours.ToString("0.##") giờ</td><td>@log.WorkDescription</td><td>@log.Outcome@if (!string.IsNullOrWhiteSpace(log.Difficulty)){<small>Khó khăn: @log.Difficulty</small>}</td><td>@(log.WasAbsent is true ?"Vắng mặt" : log.IsAttendanceConfirmed ?"Có mặt" :"Chờ xác nhận")<small>@log.Feedback</small></td></tr>}
+    </tbody></table>
+    <footer class="print-signatures"><span>Sinh viên</span><span>Người hướng dẫn tại đơn vị</span><span>Giảng viên phụ trách</span></footer>
+    <small class="print-note">Bản in từ ProjectHub — @DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm")</small>
+</main>
+<style>
+@@page{size:A4 landscape;margin:14mm}.print-document{color:#172b3a;font:13px/1.45 Arial,sans-serif}.print-institution{display:flex;justify-content:space-between;border-bottom:1px solid #536b7b;padding-bottom:10px}.print-document h1{text-align:center;font-size:21px;margin:20px 0}.print-document h2{font-size:15px;margin:18px 0 8px}.print-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.print-fields dt{font-size:11px;color:#536b7b}.print-fields dd{margin:2px 0 0;font-weight:600}.print-table{width:100%;border-collapse:collapse}.print-table th,.print-table td{border:1px solid #8a9aa5;padding:6px;text-align:left;vertical-align:top}.print-table small{display:block;color:#536b7b}.print-signatures{display:flex;justify-content:space-around;text-align:center;margin-top:60px}.print-note{display:block;margin-top:28px;color:#536b7b}.print-actions{text-align:center;margin:18px}@@media print{.print-actions{display:none}}
+</style>

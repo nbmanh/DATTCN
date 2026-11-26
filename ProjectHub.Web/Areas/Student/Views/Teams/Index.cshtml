@@ -1,0 +1,46 @@
+@model Team?
+@{
+    var selectedSemester = ViewBag.SelectedSemester as Semester;
+    var canManage = ViewBag.CanManage == true;
+}
+<div class="welcome-row">
+    <div><h1>Nhóm của tôi</h1><p>Nhóm được quản lý theo từng kỳ và môn đồ án.</p></div>
+    @if (Model is null && canManage)
+    {
+        <div class="form-actions" style="margin:0">
+            <a class="primary-button" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg>Tạo nhóm</a>
+            <a class="outline-button" asp-action="Join"><svg aria-hidden="true"><use href="#icon-users" /></svg>Nhập mã mời</a>
+        </div>
+    }
+</div>
+@if (ViewBag.Semesters is not null)
+{
+    <form method="get" class="toolbar team-semester-filter">
+        <label for="team-semester">Đợt đồ án</label>
+        <select id="team-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()"></select>
+    </form>
+}
+@if (Model is null)
+{
+    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-users" /></svg></span><strong>Bạn chưa có nhóm trong môn này</strong><small>@(canManage ? "Tạo nhóm mới hoặc nhập mã mời do nhóm trưởng gửi." : selectedSemester is null ? "Chọn một môn để xem nhóm." : selectedSemester.IsArchived || !selectedSemester.IsActive ? "Đợt này đã đóng. Bạn chỉ có thể xem nhóm đã lưu." : DateTimeOffset.UtcNow < selectedSemester.RegistrationOpensAt ? "Đợt đăng ký nhóm chưa mở." : "Đợt đăng ký nhóm đã kết thúc.")</small></div></div>
+}
+else
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <div><span class="eyebrow dark-eyebrow">@Model.Semester.CohortName · @Model.Semester.CourseName · @Model.Semester.Name</span><h2>@Model.Name</h2><p>Đề tài: @(Model.Topic?.Title ??"Chưa đăng ký đề tài")</p><span class="status-pill @(canManage ? "status-open" : "status-closed")">@(Model.FormationMode switch { TeamFormationMode.StudentSelected => "Nhóm tự chọn", TeamFormationMode.LecturerManual => "Giảng viên xếp nhóm", TeamFormationMode.LecturerRandom => "Giảng viên chia ngẫu nhiên", _ => "Nhóm đã lưu" })</span>@if (!canManage){<span class="muted"> · Chỉ xem</span>}</div>
+            @if (canManage && Model.FormationMode == TeamFormationMode.StudentSelected && Model.TopicId is null) { <span class="invite-box">Mã mời: @Model.InviteCode</span> }
+        </div>
+        <ul class="criteria-list">
+            @foreach (var member in Model.Members)
+            {
+                <li><span>@member.Student.FullName</span><strong>@(member.StudentId == Model.LeaderId ?"Nhóm trưởng" :"Thành viên")</strong></li>
+            }
+        </ul>
+        @if (Model.TopicId is null)
+        {
+            @if (canManage && Model.LeaderId == User.GetUserId()) { <p style="margin-top:16px"><a class="primary-button" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Chọn đề tài cho nhóm</a></p> }
+        }
+    </section>
+}
+
