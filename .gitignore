@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/build-check/
+**/build-check-*/
+.vs/
+*.user
+*.suo
+appsettings.*.local.json
+wwwroot/uploads/
+*.zip
+*.bak
