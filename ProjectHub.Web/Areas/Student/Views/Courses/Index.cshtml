@@ -1,8 +1,8 @@
 @model IReadOnlyList<StudentCourseWorkspaceItem>
-<div class="welcome-row"><div><h1>Môn của tôi</h1><p>Chọn môn để mở đề tài, nhóm, bài nộp và kết quả tương ứng.</p></div></div>
+<div class="welcome-row"><div><h1>Đợt tổ chức</h1></div></div>
 @if (Model.Count == 0)
 {
-    <section class="panel"><div class="empty-state spacious"><strong>Chưa có môn được phân công</strong><small>Khi phòng đào tạo thêm bạn vào danh sách môn, các chức năng sẽ hiện tại đây.</small></div></section>
+    <section class="panel"><div class="empty-state spacious"><strong>Chưa có đợt tổ chức được phân công</strong><small>Khi phòng đào tạo thêm bạn vào danh sách đợt, các chức năng sẽ hiện tại đây.</small></div></section>
 }
 else
 {
@@ -19,11 +19,9 @@ else
             {
                 <p>@(item.TeamName is null ? "Chưa có nhóm" : $"{item.TeamName} · {item.TeamMemberCount} thành viên")<br />Đề tài: @(item.TopicTitle ?? "Chưa chọn")</p>
                 <div class="course-offering-actions">
+                    <a class="outline-button" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@item.SemesterId">Lập nhóm</a>
                     <a class="outline-button" asp-controller="Topics" asp-action="Index" asp-route-periodId="@item.AcademicPeriodId" asp-route-semesterId="@item.SemesterId">Đề tài</a>
-                    <a class="outline-button" asp-controller="Preferences" asp-action="Index" asp-route-periodId="@item.AcademicPeriodId" asp-route-semesterId="@item.SemesterId">Nguyện vọng</a>
-                    <a class="outline-button" asp-controller="MatchingResults" asp-action="Index" asp-route-semesterId="@item.SemesterId">Kết quả ghép</a>
-                    <a class="outline-button" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@item.SemesterId">Nhóm</a>
-                    <a class="outline-button" asp-controller="Submissions" asp-action="Index" asp-route-semesterId="@item.SemesterId">Bài nộp</a>
+                    <a class="outline-button" asp-controller="Submissions" asp-action="Index" asp-route-semesterId="@item.SemesterId">Mốc nộp &amp; Bài nộp</a>
                     <a class="outline-button" asp-controller="GuidanceMeetings" asp-action="Index" asp-route-semesterId="@item.SemesterId">Lịch hướng dẫn</a>
                     <a class="outline-button" asp-controller="Grades" asp-action="Index" asp-route-semesterId="@item.SemesterId">Điểm</a>
                     <a class="outline-button" asp-controller="GradeAppeals" asp-action="Index" asp-route-semesterId="@item.SemesterId">Phúc khảo</a>

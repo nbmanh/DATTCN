@@ -1,5 +1,5 @@
 @model IReadOnlyList<GuidanceMeetingListItem>
-<div class="welcome-row"><div><h1>Lịch hướng dẫn đồ án</h1><p>Đặt lịch, ghi lại nội dung trao đổi và theo dõi xác nhận của giảng viên.</p></div>@if(ViewBag.CanCreate == true){<a class="primary-button" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg> Đặt lịch</a>}</div>
+<div class="welcome-row"><div><h1>Lịch hướng dẫn đồ án</h1></div>@if(ViewBag.CanCreate == true){<a class="primary-button" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg> Đặt lịch</a>}</div>
 
 @if (((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters).Any())
 {

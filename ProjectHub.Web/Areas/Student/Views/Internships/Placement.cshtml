@@ -6,6 +6,7 @@
     var logs = (IReadOnlyList<InternshipLog>)ViewBag.Logs;
     var reports = (IReadOnlyList<InternshipReport>)ViewBag.Reports;
     var evaluations = (IReadOnlyList<InternshipEvaluation>)ViewBag.Evaluations;
+    var logWeeks = ViewBag.LogWeeks as IReadOnlyList<InternshipLogWeekProgress> ?? Array.Empty<InternshipLogWeekProgress>();
     var finalScore = (decimal?)ViewBag.PublishedFinalScore;
     var weeklyPlans = Model.WeeklyPlans.OrderBy(item => item.WeekNumber).ToList();
     var nextWeek = weeklyPlans.Count == 0 ? 1 : Math.Min(52, weeklyPlans.Max(item => item.WeekNumber) + 1);
@@ -17,6 +18,7 @@
     var finalDueAt = Model.Semester.InternshipFinalReportDueAt;
     var hasPeriodicReport = reports.Any(item => item.Kind == InternshipReportKind.Periodic);
     var hasFinalReport = reports.Any(item => item.Kind == InternshipReportKind.Final);
+    var hasCompanyEvalReport = reports.Any(item => item.Kind == InternshipReportKind.CompanyEvaluation);
     var periodicStatus = hasPeriodicReport ?"Đã nộp" : !periodicDueAt.HasValue ?"Chưa đặt hạn" : periodicDueAt.Value < now ?"Quá hạn" : periodicDueAt.Value <= now.AddDays(7) ?"Sắp đến hạn" :"Còn thời gian";
     var finalStatus = hasFinalReport ?"Đã nộp" : !finalDueAt.HasValue ?"Chưa đặt hạn" : finalDueAt.Value < now ?"Quá hạn" : finalDueAt.Value <= now.AddDays(7) ?"Sắp đến hạn" :"Còn thời gian";
     var periodicStatusClass = hasPeriodicReport ?"status-approved" : !periodicDueAt.HasValue ?"status-closed" : periodicDueAt.Value < now ?"status-rejected" : periodicDueAt.Value <= now.AddDays(7) ?"status-pending" :"status-open";
@@ -65,9 +67,24 @@
                     <span>Đơn vị thực tập</span>
                     <strong>@Model.Company.Name @(Model.IsSelfArranged ?"(Tự liên hệ)" :"")</strong>
                 </li>
+                <li><span>Vị trí</span><strong>@(string.IsNullOrWhiteSpace(Model.PositionTitle) ? Model.Opportunity?.Title ?? "Chưa cập nhật" : Model.PositionTitle)</strong></li>
+                <li><span>Nội dung công việc</span><strong>@(string.IsNullOrWhiteSpace(Model.JobDescription) ? Model.Opportunity?.Description ?? "Chưa cập nhật" : Model.JobDescription)</strong></li>
                 <li>
                     <span>Địa chỉ đơn vị</span>
                     <strong>@(string.IsNullOrWhiteSpace(Model.Company.Address) ?"Chưa cập nhật" : Model.Company.Address)</strong>
+                </li>
+                <li>
+                    <span>Người hướng dẫn tại công ty</span>
+                    @{
+                        var mentorName = string.IsNullOrWhiteSpace(Model.CompanyMentorName) ? Model.Company.ContactName : Model.CompanyMentorName;
+                        var mentorEmail = string.IsNullOrWhiteSpace(Model.CompanyMentorEmail) ? Model.Company.ContactEmail : Model.CompanyMentorEmail;
+                        var mentorPhone = string.IsNullOrWhiteSpace(Model.CompanyMentorPhone) ? Model.Company.ContactPhone : Model.CompanyMentorPhone;
+                    }
+                    <strong>@(string.IsNullOrWhiteSpace(mentorName) ? "Chưa khai báo" : mentorName)</strong>
+                    @if (!string.IsNullOrWhiteSpace(mentorEmail) || !string.IsNullOrWhiteSpace(mentorPhone))
+                    {
+                        <small class="muted" style="display:block;">@mentorEmail @(string.IsNullOrWhiteSpace(mentorPhone) ? "" : $"· {mentorPhone}")</small>
+                    }
                 </li>
                 <li>
                     <span>Giảng viên theo dõi</span>
@@ -77,7 +94,32 @@
                     <span>Thời gian thực tập</span>
                     <strong>@(Model.StartsAt?.ToString("dd/MM/yyyy") ??"—") đến @(Model.EndsAt?.ToString("dd/MM/yyyy") ??"—")</strong>
                 </li>
+                <li><span>Giấy giới thiệu</span><strong>@(Model.IntroductionLetterIssuedAt.HasValue ? $"Đã cấp · {Model.IntroductionLetterIssuedAt.Value.ToLocalTime():dd/MM/yyyy}" : "Chưa cấp")</strong></li>
+                <li><span>Giấy tiếp nhận</span><strong>@(Model.AcceptanceConfirmedAt.HasValue ? $"Đã xác nhận bởi doanh nghiệp · {Model.AcceptanceConfirmedAt.Value.ToLocalTime():dd/MM/yyyy}" : !string.IsNullOrWhiteSpace(Model.AcceptanceLetterStoredFileName) ? "Đã nộp, chờ doanh nghiệp xác nhận" : "Chưa nộp")</strong></li>
             </ul>
+            @if (canEditPlacement)
+            {
+                <details style="margin-top:12px;">
+                    <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#2457b8;">Khai báo / Cập nhật thông tin người hướng dẫn tại công ty</summary>
+                    <form asp-action="UpdateCompanyMentor" method="post" class="hub-form" style="margin-top:10px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="placementId" value="@Model.Id" />
+                        <label>Họ tên người hướng dẫn tại công ty <span style="color:#dc2626;">*</span>
+                            <input class="hub-input" name="contactName" value="@(string.IsNullOrWhiteSpace(Model.CompanyMentorName) ? Model.Company.ContactName : Model.CompanyMentorName)" maxlength="150" required placeholder="VD: Nguyễn Văn A - Tech Lead" />
+                        </label>
+                        <label>Email người hướng dẫn
+                            <input class="hub-input" name="contactEmail" type="email" value="@(string.IsNullOrWhiteSpace(Model.CompanyMentorEmail) ? Model.Company.ContactEmail : Model.CompanyMentorEmail)" maxlength="256" placeholder="email@congty.com" />
+                        </label>
+                        <label>Số điện thoại người hướng dẫn
+                            <input class="hub-input" name="contactPhone" value="@(string.IsNullOrWhiteSpace(Model.CompanyMentorPhone) ? Model.Company.ContactPhone : Model.CompanyMentorPhone)" maxlength="20" placeholder="09xx..." />
+                        </label>
+                        <label>Vị trí thực tập
+                            <input class="hub-input" name="positionTitle" value="@Model.PositionTitle" maxlength="200" placeholder="VD: Thực tập sinh Backend" />
+                        </label>
+                        <button type="submit" class="outline-button">Lưu thông tin người hướng dẫn</button>
+                    </form>
+                </details>
+            }
         </section>
 
         <section class="panel" style="margin-bottom:18px;">
@@ -93,6 +135,10 @@
                     <div><strong>Báo cáo cuối kỳ</strong><small>Hạn: @(finalDueAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ??"Chưa đặt")</small></div>
                     <span class="status-pill @finalStatusClass">@finalStatus</span>
                 </article>
+                <article class="internship-deadline-item">
+                    <div><strong>Báo cáo đánh giá của công ty</strong><small>Phiếu nhận xét có xác nhận của đơn vị</small></div>
+                    <span class="status-pill @(hasCompanyEvalReport ? "status-approved" : "status-pending")">@(hasCompanyEvalReport ? "Đã nộp" : "Chưa nộp")</span>
+                </article>
             </div>
             @if (canEditPlacement)
             {
@@ -102,11 +148,14 @@
                 <select id="internship-report-kind" name="Kind" class="hub-input">
                     <option value="Periodic">Báo cáo định kỳ</option>
                     <option value="Final">Báo cáo cuối kỳ</option>
+                    <option value="CompanyEvaluation">Báo cáo / Phiếu đánh giá thực tập của công ty</option>
                 </select>
                 <label for="internship-report-period">Kỳ báo cáo</label>
                 <input id="internship-report-period" name="PeriodLabel" class="hub-input" maxlength="120" placeholder="Ví dụ: Tuần 1–4" />
                 <label for="internship-report-file">Tệp báo cáo (PDF, DOC, DOCX; tối đa 20 MB)</label>
                 <input id="internship-report-file" name="File" class="hub-input" type="file" accept=".pdf,.doc,.docx" required />
+                <label for="internship-report-slide">Slide bảo vệ (PDF/PPTX; không bắt buộc)</label>
+                <input id="internship-report-slide" name="SlideFile" class="hub-input" type="file" accept=".pdf,.pptx" />
                 <button class="primary-button" type="submit">Nộp báo cáo</button>
             </form>
             }
@@ -201,6 +250,10 @@
                             <div><strong>@(report.Kind == InternshipReportKind.Final ?"Báo cáo cuối kỳ" : $"Báo cáo định kỳ · {report.PeriodLabel}")</strong><small>Phiên bản @report.VersionNumber · @report.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div>
                             <span class="status-pill @(report.IsLate ?"status-rejected" :"status-approved")">@(report.IsLate ?"Nộp trễ" :"Đúng hạn")</span>
                             <a asp-area="" asp-controller="InternshipReports" asp-action="Download" asp-route-id="@report.Id" class="outline-button">Tải tệp</a>
+                            @if (!string.IsNullOrWhiteSpace(report.SlideStoredFileName))
+                            {
+                                <a asp-area="" asp-controller="InternshipReports" asp-action="DownloadSlide" asp-route-id="@report.Id" class="outline-button">Tải slide</a>
+                            }
                             @if (!string.IsNullOrWhiteSpace(report.Feedback))
                             {
                                 <p class="internship-report-feedback"><strong>Nhận xét:</strong> @report.Feedback</p>
@@ -212,8 +265,25 @@
             }
         </section>
 
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="panel-heading"><div><h2>Nhật ký theo tuần</h2></div><a href="#log-entry" class="outline-button">Ghi nhật ký</a></div>
+            @if (logWeeks.Count == 0)
+            {
+                <p class="muted">Chưa có thời gian thực tập để tạo tuần theo dõi.</p>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="hub-table"><thead><tr><th>Tuần</th><th>Thời gian</th><th>Số nhật ký</th><th>Trạng thái</th></tr></thead><tbody>
+                    @foreach (var week in logWeeks)
+                    {
+                        <tr><td><strong>Tuần @week.WeekNumber</strong></td><td>@week.StartsOn.ToString("dd/MM/yyyy") – @week.EndsOn.ToString("dd/MM/yyyy")</td><td>@week.EntryCount</td><td><span class="status-pill @(week.EntryCount > 0 ? "status-approved" : "status-open")">@(week.EntryCount > 0 ? "Đã ghi nhật ký" : "Chưa ghi")</span></td></tr>
+                    }
+                </tbody></table></div>
+            }
+        </section>
+
         <!-- Ghi nhật ký mới -->
-        <section class="panel">
+        <section class="panel" id="log-entry">
             <div class="panel-heading">
                 <div>
                     <h2>Ghi nhật ký công việc</h2>
@@ -244,6 +314,10 @@
                         <label for="internship-work-difficulty">Khó khăn (nếu có)</label>
                         <input id="internship-work-difficulty" name="Difficulty" class="hub-input" />
                     </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-field"><label for="internship-work-tech">Công nghệ / kỹ năng áp dụng</label><input id="internship-work-tech" name="TechnologiesUsed" class="hub-input" maxlength="1000" /></div>
+                    <div class="form-field"><label for="internship-work-evidence">Link minh chứng (Git, tài liệu, ảnh)</label><input id="internship-work-evidence" name="EvidenceUrl" type="url" class="hub-input" maxlength="1000" /></div>
                 </div>
                 <button class="primary-button" type="submit">Ghi nhật ký</button>
             </form>
@@ -339,7 +413,7 @@
                             </div>
                             <p style="margin:0 0 8px; color:#334155; font-size:13px; line-height:1.6;">@log.WorkDescription</p>
                             
-                            @if (!string.IsNullOrWhiteSpace(log.Outcome) || !string.IsNullOrWhiteSpace(log.Difficulty))
+                            @if (!string.IsNullOrWhiteSpace(log.Outcome) || !string.IsNullOrWhiteSpace(log.Difficulty) || !string.IsNullOrWhiteSpace(log.TechnologiesUsed) || !string.IsNullOrWhiteSpace(log.EvidenceUrl))
                             {
                                 <div style="font-size:12px; color:#64748b; background:#fff; padding:8px 10px; border-radius:6px; border:1px solid #f1f5f9; margin-bottom:6px;">
                                     @if (!string.IsNullOrWhiteSpace(log.Outcome))
@@ -350,6 +424,8 @@
                                     {
                                         <div style="margin-top:2px;"><strong style="color:#b45309;">Khó khăn:</strong> @log.Difficulty</div>
                                     }
+                                    @if (!string.IsNullOrWhiteSpace(log.TechnologiesUsed)){<div><strong>Công nghệ:</strong> @log.TechnologiesUsed</div>}
+                                    @if (!string.IsNullOrWhiteSpace(log.EvidenceUrl)){<div><strong>Minh chứng:</strong> <a href="@log.EvidenceUrl" target="_blank" rel="noopener">Mở liên kết</a></div>}
                                 </div>
                             }
 

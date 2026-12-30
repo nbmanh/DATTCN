@@ -1,18 +1,100 @@
 @model IReadOnlyList<EvaluationResultRow>
 @{
     var finalGrades = (IReadOnlyList<CapstoneFinalGradeRow>)ViewBag.FinalGrades;
+    var semesters = ViewBag.Semesters as IReadOnlyList<Semester> ?? Array.Empty<Semester>();
+    var selectedSemesterId = ViewBag.SelectedSemesterId as Guid?;
+    var courseClasses = ViewBag.CourseClasses as IReadOnlyList<CourseClass> ?? Array.Empty<CourseClass>();
+    var selectedCourseClassId = ViewBag.SelectedCourseClassId as Guid?;
+    var isPublishedFilter = ViewBag.IsPublishedFilter as bool?;
+    var unpublishedCount = Model.Count(m => !m.IsPublished);
 }
 <div class="welcome-row">
-    <div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Kết quả chấm</h1><p>Rà soát điểm hướng dẫn, phản biện và hội đồng.</p></div>
-    <a class="outline-button" asp-action="ExportFinal"><svg aria-hidden="true"><use href="#icon-download" /></svg> Tải bảng điểm</a>
+    <div>
+        <span class="eyebrow dark-eyebrow">ĐIỀU HÀNH ĐỒ ÁN</span>
+        <h1>Công bố điểm</h1>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <a class="outline-button" asp-action="ExportFinal" asp-route-semesterId="@selectedSemesterId"><svg aria-hidden="true"><use href="#icon-download" /></svg> Xuất bảng điểm trả CSV</a>
+        @if (selectedSemesterId.HasValue && unpublishedCount > 0)
+        {
+            <form asp-action="PublishAll" method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc muốn công bố tất cả @unpublishedCount phiếu chấm cho sinh viên xem không?');">
+                <input type="hidden" name="semesterId" value="@selectedSemesterId.Value" />
+                <button type="submit" class="primary-button">Công bố tất cả (@unpublishedCount)</button>
+            </form>
+        }
+    </div>
 </div>
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:#fff; padding:12px 16px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:20px;">
+    <div>
+        <label for="filter-semester" style="font-weight:600; font-size:0.9em; display:block; margin-bottom:4px;">Đợt đồ án:</label>
+        <select id="filter-semester" class="hub-input" name="semesterId" onchange="this.form.submit()">
+            <option value="">-- Tất cả các đợt --</option>
+            @foreach (var s in semesters)
+            {
+                <option value="@s.Id" selected="@(selectedSemesterId == s.Id)">@s.AcademicYear · @s.Name · @s.CourseName · Khóa @s.CohortName · @s.Major</option>
+            }
+        </select>
+    </div>
+
+    @if (courseClasses.Count > 0)
+    {
+        <div>
+            <label for="filter-class" style="font-weight:600; font-size:0.9em; display:block; margin-bottom:4px;">Lớp học phần:</label>
+            <select id="filter-class" class="hub-input" name="courseClassId" onchange="this.form.submit()">
+                <option value="">-- Tất cả lớp --</option>
+                @foreach (var c in courseClasses)
+                {
+                    <option value="@c.Id" selected="@(selectedCourseClassId == c.Id)">@c.Name (@c.Code)</option>
+                }
+            </select>
+        </div>
+    }
+
+    <div>
+        <label for="filter-published" style="font-weight:600; font-size:0.9em; display:block; margin-bottom:4px;">Tình trạng công bố:</label>
+        <select id="filter-published" class="hub-input" name="isPublished" onchange="this.form.submit()">
+            <option value="" selected="@(!isPublishedFilter.HasValue)">-- Tất cả --</option>
+            <option value="true" selected="@(isPublishedFilter == true)">Đã công bố</option>
+            <option value="false" selected="@(isPublishedFilter == false)">Chưa công bố</option>
+        </select>
+    </div>
+
+    <div style="align-self:flex-end;">
+        <button class="outline-button" type="submit">Lọc dữ liệu</button>
+        @if (selectedSemesterId.HasValue || selectedCourseClassId.HasValue || isPublishedFilter.HasValue)
+        {
+            <a asp-action="Index" class="text-button" style="margin-left:8px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
+@if (TempData["Status"] is string status)
+{
+    <div class="alert alert-success" style="margin-bottom:16px; padding:10px 16px; background:#def7ec; color:#03543f; border-radius:6px; border:1px solid #bcf0da;">
+        @status
+    </div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" style="margin-bottom:16px; padding:10px 16px; background:#fde8e8; color:#9b1c1c; border-radius:6px; border:1px solid #fbd5d5;">
+        @error
+    </div>
+}
+
 <div class="panel table-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Phiếu chấm theo vai trò</h2>
+            <p>Kiểm tra và công bố điểm cho sinh viên.</p>
+        </div>
+    </div>
     <table class="hub-table">
-        <thead><tr><th>Nhóm / Đề tài</th><th>Bản đã chấm</th><th>Người chấm</th><th>Vai trò</th><th>Rubric</th><th>Điểm</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>Nhóm / Đề tài</th><th>Bản đã chấm</th><th>Người chấm</th><th>Vai trò</th><th>Phiếu chấm</th><th>Điểm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
         <tbody>
         @if (Model.Count == 0)
         {
-            <tr><td colspan="8" class="empty-cell">Chưa có phiếu chấm nào.</td></tr>
+            <tr><td colspan="8" class="empty-cell">Chưa có phiếu chấm nào phù hợp.</td></tr>
         }
         else
         {
@@ -24,15 +106,26 @@
                     <td>@item.LecturerName</td>
                     <td>@(item.Kind switch { EvaluationKind.Advisor =>"Hướng dẫn", EvaluationKind.Reviewer =>"Phản biện", _ =>"Hội đồng" })</td>
                     <td>@item.RubricName · v@item.RubricVersion</td>
-                    <td>@item.TotalScore.ToString("0.00")</td>
-                    <td>@(item.IsPublished ?"Đã công bố" :"Chờ công bố")</td>
+                    <td><strong>@item.TotalScore.ToString("0.00")</strong></td>
+                    <td>
+                        <span class="status-pill @(item.IsPublished ? "status-approved" : "status-pending")">
+                            @(item.IsPublished ? "Đã công bố" : "Chờ công bố")
+                        </span>
+                    </td>
                     <td>
                         <a class="tiny-link" asp-action="PrintEvaluation" asp-route-id="@item.EvaluationId" target="_blank">In phiếu</a>
-                        @if(!item.IsReadOnly){<form asp-action="SetPublished" method="post" class="inline-form">
-                            <input type="hidden" name="id" value="@item.EvaluationId" />
-                            <input type="hidden" name="isPublished" value="@(!item.IsPublished)" />
-                            <button class="tiny-link" type="submit">@(item.IsPublished ?"Ẩn điểm" :"Công bố")</button>
-                        </form>}else{<span class="muted">Đợt đã đóng · chỉ xem</span>}
+                        @if(!item.IsReadOnly){
+                            <form asp-action="SetPublished" method="post" class="inline-form" style="display:inline; margin-left:6px;">
+                                <input type="hidden" name="id" value="@item.EvaluationId" />
+                                <input type="hidden" name="isPublished" value="@(!item.IsPublished)" />
+                                <input type="hidden" name="semesterId" value="@selectedSemesterId" />
+                                <button class="tiny-link" type="submit" style="background:none; border:none; cursor:pointer; text-decoration:underline;">
+                                    @(item.IsPublished ? "Ẩn điểm" : "Công bố")
+                                </button>
+                            </form>
+                        }else{
+                            <span class="muted" style="margin-left:6px;">Đợt đã đóng</span>
+                        }
                     </td>
                 </tr>
             }
@@ -40,15 +133,21 @@
         </tbody>
     </table>
 </div>
-<section class="panel table-panel">
-    <div class="panel-heading"><div><h2>Điểm cuối kỳ</h2></div></div>
+
+<section class="panel table-panel" style="margin-top:20px;">
+    <div class="panel-heading">
+        <div>
+            <h2>Điểm tổng kết cuối kỳ (@finalGrades.Count nhóm)</h2>
+            <p>Tổng hợp điểm Hướng dẫn, Phản biện và Hội đồng theo công thức chuẩn.</p>
+        </div>
+    </div>
     <div class="table-wrap">
         <table class="hub-table">
             <thead><tr><th>Nhóm / Đề tài</th><th>Đợt</th><th>Hướng dẫn</th><th>Phản biện</th><th>Hội đồng</th><th>Điểm cuối kỳ</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (finalGrades.Count == 0)
             {
-                <tr><td colspan="7" class="empty-cell">Chưa có nhóm đồ án.</td></tr>
+                <tr><td colspan="7" class="empty-cell">Chưa có dữ liệu điểm nhóm đồ án.</td></tr>
             }
             else
             {
@@ -60,8 +159,8 @@
                         <td>@(item.AdvisorScore?.ToString("0.00") ??"—")</td>
                         <td>@(item.ReviewerScore?.ToString("0.00") ??"—")</td>
                         <td>@(item.DefenseScore?.ToString("0.00") ??"—")</td>
-                        <td><strong>@(item.FinalScore?.ToString("0.00") ??"—")</strong></td>
-                        <td>@item.Status</td>
+                        <td><strong style="color:#2b6cb0; font-size:1.05em;">@(item.FinalScore?.ToString("0.00") ??"—")</strong></td>
+                        <td><span class="status-pill status-info">@item.Status</span></td>
                     </tr>
                 }
             }
@@ -69,4 +168,3 @@
         </table>
     </div>
 </section>
-

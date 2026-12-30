@@ -11,3 +11,5 @@ appsettings.*.local.json
 wwwroot/uploads/
 *.zip
 *.bak
+
+*.rar

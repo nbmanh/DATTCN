@@ -1,37 +1,287 @@
 @model IReadOnlyList<TopicListItem>
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedSource = ViewBag.SelectedSource as string;
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || ViewBag.SelectedPeriodId != null
+        || ViewBag.SelectedSemesterId != null
+        || ViewBag.SelectedCourseClassId != null
+        || !string.IsNullOrWhiteSpace(selectedSource);
+}
+
 <div class="welcome-row">
-    <div><h1>Đề tài theo môn</h1><p>Đề tài được duyệt trước khi sinh viên đăng ký.</p></div>
-    @if (ViewBag.CanCreate == true)
-    {
-        <a class="primary-button" asp-action="Create">+ Thêm đề tài</a>
-    }
+    <div>
+        <span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span>
+        <h1>Quản lý đề tài</h1>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <a class="outline-button" asp-area="Lecturer" asp-controller="Courses" asp-action="Index">← Đồ án học phần</a>
+        @if (ViewBag.CanCreate == true)
+        {
+            <a class="primary-button" asp-action="Create">+ Thêm đề tài</a>
+        }
+    </div>
 </div>
-<form asp-action="Index" method="get" class="toolbar course-filter-bar">
-    <label for="periodId">Kỳ học</label><select id="periodId" class="hub-input" name="periodId" asp-items="ViewBag.Periods" onchange="this.form.submit()"><option value="">Tất cả kỳ</option></select>
-    <label for="semesterId">Môn đồ án</label><select id="semesterId" class="hub-input" name="semesterId" asp-items="ViewBag.Courses"><option value="">Tất cả môn</option></select>
-    <button class="outline-button" type="submit">Tra cứu</button>
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="filter-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="filter-major" class="hub-input" name="major" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa sinh viên</label>
+        <select id="filter-cohort" class="hub-input" name="cohort" onchange="this.form.submit()" style="font-size:13px; min-width:120px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="periodId" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Năm học &amp; Kỳ</label>
+        <select id="periodId" class="hub-input" name="periodId" asp-items="ViewBag.Periods" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả kỳ</option>
+        </select>
+    </div>
+    <div>
+        <label for="semesterId" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Học phần đồ án</label>
+        <select id="semesterId" class="hub-input" name="semesterId" asp-items="ViewBag.Courses" onchange="this.form.submit()" style="font-size:13px; min-width:160px;">
+            <option value="">Tất cả học phần</option>
+        </select>
+    </div>
+    <div>
+        <label for="courseClassId" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Lớp học phần</label>
+        <select id="courseClassId" class="hub-input" name="courseClassId" asp-items="ViewBag.CourseClasses" onchange="this.form.submit()" style="font-size:13px; min-width:150px;">
+            <option value="">Tất cả lớp</option>
+        </select>
+    </div>
+    <div>
+        <label for="source" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Nguồn đề tài</label>
+        <select id="source" class="hub-input" name="source" onchange="this.form.submit()" style="font-size:13px; min-width:150px;">
+            <option value="">Tất cả nguồn</option>
+            <option value="lecturer" selected="@(selectedSource == "lecturer")">Đề tài Giảng viên</option>
+            <option value="student" selected="@(selectedSource == "student")">Sinh viên đề xuất</option>
+        </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button class="primary-button" type="submit" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
 </form>
+@if (ViewBag.CanImportExcel == true)
+{
+    <form asp-action="ImportExcel" method="post" enctype="multipart/form-data" class="toolbar panel" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:18px;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="semesterId" value="@ViewBag.SelectedSemesterId" />
+        <label for="topicsExcel">Nhập đề tài Excel</label>
+        <input id="topicsExcel" type="file" name="file" accept=".xlsx" class="hub-input" required />
+        <button class="primary-button" type="submit">Tải lên</button>
+        <a class="outline-button" asp-action="TopicExcelTemplate" asp-route-semesterId="@ViewBag.SelectedSemesterId">Tải mẫu</a>
+    </form>
+}
 <div class="panel table-panel">
     <table class="hub-table">
-        <thead><tr><th>Tên Đề tài</th><th>Học kỳ</th><th>Nhóm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <thead>
+            <tr>
+                <th>Tên đề tài &amp; Nguồn gốc</th>
+                <th class="text-nowrap">Học kỳ</th>
+                <th class="text-nowrap">Nhóm / Lớp đã nhận</th>
+                <th class="text-nowrap">Trạng thái</th>
+                <th class="text-nowrap">Thao tác</th>
+            </tr>
+        </thead>
         <tbody>
         @if (Model.Count == 0)
         {
-            <tr><td colspan="5" class="empty-cell">Bạn chưa đang Đề tài nào.</td></tr>
+            <tr><td colspan="5" class="empty-cell" style="text-align:center; padding:28px;">Không có đề tài nào phù hợp với bộ lọc.</td></tr>
         }
         else
         {
             foreach (var item in Model)
             {
                 <tr>
-                    <td><strong>@item.Title</strong>@if(item.HasReference){<div><a class="tiny-link" asp-action="DownloadReference" asp-route-id="@item.Id">Tải tài liệu đính kèm</a></div>}@if(item.HasProposalDocument){<div><a class="tiny-link" asp-action="DownloadProposal" asp-route-id="@item.Id">Tải file Word sinh viên gửi</a></div>}</td>
-                    <td>@item.SemesterName</td>
-                    <td>@item.CurrentTeams / @item.MaxTeams</td>
-                    <td><span class="status-pill status-@item.Status.ToString().ToLowerInvariant()">@(item.Status switch { TopicStatus.Draft =>"Chờ duyệt", TopicStatus.RevisionRequested =>"Yêu cầu chỉnh sửa", TopicStatus.Open =>"Đang mở", TopicStatus.Closed =>"Đã đóng", TopicStatus.Rejected =>"Từ chối", _ => item.Status.ToString() })</span>@if(!string.IsNullOrWhiteSpace(item.ReviewNote)){<div class="muted">@item.ReviewNote</div>}</td>
-                    <td><div class="row-actions">@if(item.IsSemesterWritable && item.Status is TopicStatus.Draft or TopicStatus.RevisionRequested){<a class="outline-button" asp-action="Edit" asp-route-id="@item.Id">Sửa</a>}@if(item.IsSemesterWritable && item.Status is TopicStatus.Draft or TopicStatus.RevisionRequested or TopicStatus.Rejected){<form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa Đề tài này?')"><button class="danger-button" type="submit">Xóa</button></form>}@if(!item.IsSemesterWritable){<span class="muted">Đợt đã đóng — chỉ xem</span>}</div></td>
+                    <td>
+                        <div style="margin-bottom:4px;">
+                            @if (item.IsStudentProposed)
+                            {
+                                <span class="tag-pill" style="background:#fef3c7; color:#b45309; font-size:11px; font-weight:700;">
+                                    🎓 Sinh viên đề xuất: @item.ProposedByStudentName (@item.ProposedByStudentCode)
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="tag-pill" style="background:#f1f5f9; color:#475569; font-size:11px; font-weight:600;">
+                                    👨‍🏫 Đề tài Giảng viên
+                                </span>
+                            }
+                        </div>
+                        <strong style="font-size:14px; color:#0f172a;">@item.Title</strong>
+                        <details style="margin-top:6px;">
+                            <summary style="cursor:pointer; color:#2457b8; font-size:12px; font-weight:600;">Chi tiết đề tài</summary>
+                            <div style="margin-top:8px; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:12px; line-height:1.55;">
+                                @if (!string.IsNullOrWhiteSpace(item.Description)) { <div><strong>Mô tả:</strong> @item.Description</div> }
+                                @if (!string.IsNullOrWhiteSpace(item.Objectives)) { <div><strong>Mục tiêu:</strong> @item.Objectives</div> }
+                                @if (!string.IsNullOrWhiteSpace(item.KnowledgeRequirements)) { <div><strong>Yêu cầu:</strong> @item.KnowledgeRequirements</div> }
+                                @if (!string.IsNullOrWhiteSpace(item.Technologies)) { <div><strong>Công nghệ:</strong> @item.Technologies</div> }
+                                @if (!string.IsNullOrWhiteSpace(item.Field)) { <div><strong>Lĩnh vực:</strong> @item.Field</div> }
+                                @if (string.IsNullOrWhiteSpace(item.Description) && string.IsNullOrWhiteSpace(item.Objectives) && string.IsNullOrWhiteSpace(item.KnowledgeRequirements) && string.IsNullOrWhiteSpace(item.Technologies) && string.IsNullOrWhiteSpace(item.Field))
+                                { <span class="muted">Chưa có thông tin mô tả bổ sung.</span> }
+                            </div>
+                        </details>
+                        @if (item.HasReference)
+                        {
+                            <div><a class="tiny-link" asp-action="DownloadReference" asp-route-id="@item.Id">📎 Tải tài liệu đính kèm</a></div>
+                        }
+                        @if (item.HasProposalDocument)
+                        {
+                            <div><a class="tiny-link" asp-action="DownloadProposal" asp-route-id="@item.Id" style="color:#0284c7; font-weight:600;">📄 Tải thuyết minh đề xuất Word sinh viên gửi</a></div>
+                        }
+                    </td>
+                    <td>@item.SemesterName<div style="font-size:12px; margin-top:4px;"><strong>Lớp nhận đề tài:</strong> @item.CourseClassName</div></td>
+                    <td>
+                        <strong>@(item.AssignedTeams?.Count ?? 0) / @item.MaxTeams nhóm</strong>
+                        @if (item.AssignedTeams is { Count: > 0 })
+                        {
+                            <div style="display:grid; gap:7px; margin-top:7px;">
+                                @foreach (var team in item.AssignedTeams)
+                                {
+                                    <div style="padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:12px; line-height:1.45;">
+                                        <div style="font-weight:700; color:#174ea6;">@team.Name <span style="font-weight:500; color:#64748b;">· Mã nhóm: @team.Code · @team.MemberCount SV</span></div>
+                                        <div><strong>Lớp:</strong> @team.Classes</div>
+                                        @if (team.Members.Count > 0) { <div><strong>Thành viên:</strong> @string.Join(", ", team.Members)</div> }
+                                    </div>
+                                }
+                            </div>
+                        }
+                        @if (item.AssignedTeams is not { Count: > 0 })
+                        {
+                            <div class="muted" style="font-size:11px; margin-top:5px;">Chưa có nhóm nhận đề tài.</div>
+                        }
+                        <div style="font-size:11px; margin-top:5px;">@(item.IsTeamSizeFixed ? $"Cố định {item.MaxMembersPerTeam} sinh viên/nhóm" : $"Tùy chọn, tối đa {item.MaxMembersPerTeam} sinh viên/nhóm")</div>
+                    </td>
+                    <td>
+                        <span class="status-pill status-@item.Status.ToString().ToLowerInvariant()">
+                            @(item.Status switch {
+                                TopicStatus.Draft => (item.IsStudentProposed ? "Chờ GV xem xét" : "Chờ duyệt"),
+                                TopicStatus.RevisionRequested => "Yêu cầu chỉnh sửa",
+                                TopicStatus.Open => "Đang mở",
+                                TopicStatus.Closed => item.IsStudentProposed ? "Đã duyệt, đã giao" : "Đã đóng",
+                                TopicStatus.Rejected => "Không chấp nhận",
+                                _ => item.Status.ToString()
+                            })
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(item.ReviewNote))
+                        {
+                            <div style="font-size:11px; color:#dc2626; margin-top:4px; max-width:260px; line-height:1.35;">
+                                <strong>Lý do/Ghi chú:</strong> @item.ReviewNote
+                            </div>
+                        }
+                    </td>
+                    <td>
+                        <div class="row-actions" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            @if (item.IsStudentProposed && item.Status == TopicStatus.Draft)
+                            {
+                                <!-- DUYỆT ĐỀ XUẤT CỦA SINH VIÊN -->
+                                <form asp-action="ApproveProposal" asp-route-id="@item.Id" method="post" style="display:inline;" onsubmit="return confirm('Duyệt đề tài và gán cho nhóm sinh viên đề xuất? Đề tài không được đưa vào kho đăng ký chung.');">
+                                    <button class="primary-button" type="submit" style="padding:4px 8px; font-size:12px; background:#059669; border-color:#059669;">✔ Chấp nhận</button>
+                                </form>
+                                <button class="outline-button js-topic-review" type="button" data-topic-id="@item.Id" data-mode="revision" data-topic-title="@item.Title" style="padding:4px 8px; font-size:12px;">Yêu cầu sửa</button>
+                                <button class="danger-button js-topic-review" type="button" data-topic-id="@item.Id" data-mode="reject" data-topic-title="@item.Title" style="padding:4px 8px; font-size:12px;">Từ chối</button>
+                            }
+                            else
+                            {
+                                @if (item.IsSemesterWritable && item.Status != TopicStatus.Rejected)
+                                {
+                                    <a class="outline-button" asp-action="Edit" asp-route-id="@item.Id" style="padding:4px 10px; font-size:12px;">Sửa</a>
+                                }
+                                @if (item.IsSemesterWritable && !item.IsStudentProposed && (item.Status == TopicStatus.Open || item.Status == TopicStatus.Closed))
+                                {
+                                    <form asp-action="ToggleStatus" asp-route-id="@item.Id" method="post" style="display:inline;">
+                                        @if (item.Status == TopicStatus.Open)
+                                        {
+                                            <button class="outline-button" type="submit" style="padding:4px 10px; font-size:12px; color:#d97706; border-color:#d97706;" title="Đóng nhận thêm nhóm">Đóng</button>
+                                        }
+                                        else
+                                        {
+                                            <button class="outline-button" type="submit" style="padding:4px 10px; font-size:12px; color:#059669; border-color:#059669;" title="Mở lại nhận nhóm">Mở lại</button>
+                                        }
+                                    </form>
+                                }
+                                @if (item.IsSemesterWritable && item.CurrentTeams == 0 && item.Status != TopicStatus.Closed)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn xóa đề tài này không?')" style="display:inline;">
+                                        <button class="danger-button" type="submit" style="padding:4px 10px; font-size:12px;">Xóa</button>
+                                    </form>
+                                }
+                                @if (!item.IsSemesterWritable)
+                                {
+                                    <span class="muted" style="font-size:12px;">Đợt đã đóng</span>
+                                }
+                            }
+                        </div>
+                    </td>
                 </tr>
             }
         }
         </tbody>
     </table>
 </div>
+
+<!-- MODAL TỪ CHỐI / KHÔNG CHẤP NHẬN ĐỀ TÀI -->
+<div id="rejectModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(15,23,42,0.6); align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:12px; width:90%; max-width:480px; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);">
+        <h3 id="reviewModalHeading" style="margin-top:0; color:#991b1b; font-size:17px; font-weight:700;">Xem xét đề tài sinh viên đề xuất</h3>
+        <p id="rejectModalTopicTitle" style="font-size:13px; color:#475569; margin-bottom:14px; font-weight:600;"></p>
+        <form id="reviewForm" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="rejectTopicId" name="id" />
+            <div style="margin-bottom:16px;">
+                <label id="reviewNoteLabel" for="reviewNote" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">Nội dung gửi sinh viên (bắt buộc):</label>
+                <textarea id="reviewNote" name="reviewNote" rows="3" class="hub-input" required placeholder="Nêu rõ nội dung cần chỉnh sửa hoặc lý do từ chối." style="width:100%; font-size:13px;"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="outline-button" onclick="closeRejectModal()">Hủy</button>
+                <button id="reviewSubmit" type="submit" class="danger-button" style="padding:8px 18px;">Gửi phản hồi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.js-topic-review').forEach(function (button) {
+        button.addEventListener('click', function () {
+        var topicId = this.dataset.topicId;
+        var mode = this.dataset.mode;
+        var topicTitle = this.dataset.topicTitle;
+        document.getElementById('rejectTopicId').value = topicId;
+        document.getElementById('rejectModalTopicTitle').innerText = 'Đề tài: ' + topicTitle;
+        document.getElementById('reviewNote').value = '';
+        var revision = mode === 'revision';
+        document.getElementById('reviewForm').action = revision ? '@Url.Action("RequestRevision")' : '@Url.Action("RejectProposal")';
+        document.getElementById('reviewModalHeading').innerText = revision ? 'Yêu cầu sinh viên chỉnh sửa đề tài' : 'Từ chối đề tài sinh viên đề xuất';
+        document.getElementById('reviewNoteLabel').innerText = revision ? 'Nội dung cần chỉnh sửa (bắt buộc):' : 'Lý do từ chối (bắt buộc):';
+        document.getElementById('reviewSubmit').innerText = revision ? 'Gửi yêu cầu sửa' : 'Xác nhận từ chối';
+        document.getElementById('reviewSubmit').className = revision ? 'primary-button' : 'danger-button';
+        var modal = document.getElementById('rejectModal');
+        modal.style.display = 'flex';
+        });
+    });
+    function closeRejectModal() {
+        var modal = document.getElementById('rejectModal');
+        modal.style.display = 'none';
+    }
+</script>

@@ -1,0 +1,186 @@
+@model IReadOnlyList<ProjectHub.Web.Areas.Lecturer.Controllers.SupervisedStudentsController.SupervisedStudentItem>
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var projectTypes = ViewBag.ProjectTypes as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedProjectType = ViewBag.SelectedProjectType as string;
+    var selectedSearch = ViewBag.SelectedSearch as string;
+
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedProjectType)
+        || !string.IsNullOrWhiteSpace(selectedSearch);
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span>
+        <h1>Sinh viên hướng dẫn</h1>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <a class="primary-button" asp-area="Lecturer" asp-controller="SupervisedStudents" asp-action="Topics" style="padding:7px 14px; font-size:13px;">Quản lý đề tài</a>
+        <a class="outline-button" asp-area="Lecturer" asp-controller="GuidanceMeetings" asp-action="Index" style="padding:7px 14px; font-size:13px;">Lịch hướng dẫn theo nhóm</a>
+    </div>
+</div>
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="filter-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="filter-major" class="hub-input" name="major" onchange="this.form.submit()" style="font-size:13px; min-width:150px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa sinh viên</label>
+        <select id="filter-cohort" class="hub-input" name="cohort" onchange="this.form.submit()" style="font-size:13px; min-width:130px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Năm học &amp; Kỳ</label>
+        <select id="filter-period" class="hub-input" name="period" onchange="this.form.submit()" style="font-size:13px; min-width:160px;">
+            <option value="">Tất cả kỳ học</option>
+            @foreach (var p in periods)
+            {
+                <option value="@p" selected="@(selectedPeriod == p)">@p</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-projectType" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Loại đồ án</label>
+        <select id="filter-projectType" class="hub-input" name="projectType" onchange="this.form.submit()" style="font-size:13px; min-width:170px;">
+            <option value="">Tất cả loại đồ án</option>
+            @foreach (var pt in projectTypes)
+            {
+                <option value="@pt" selected="@(selectedProjectType == pt)">@pt</option>
+            }
+        </select>
+    </div>
+    <div style="flex:1; min-width:180px;">
+        <label for="filter-search" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tìm sinh viên (Tên / MSSV)</label>
+        <input id="filter-search" type="text" class="hub-input" name="search" value="@selectedSearch" placeholder="Nhập tên hoặc MSSV..." style="font-size:13px; width:100%;" />
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button class="primary-button" type="submit" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead>
+            <tr>
+                <th style="width:45px;">STT</th>
+                <th class="text-nowrap">Mã sinh viên</th>
+                <th>Họ và tên</th>
+                <th class="text-nowrap">Khóa &amp; Ngành</th>
+                <th>Loại đồ án &amp; Học kỳ</th>
+                <th class="text-nowrap">Lớp học phần</th>
+                <th>Đề tài / Đơn vị thực tập</th>
+                <th class="text-nowrap">Nhóm</th>
+                <th class="text-nowrap">Trạng thái</th>
+                <th class="text-nowrap" style="text-align:right;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr>
+                <td colspan="10" class="empty-cell" style="text-align:center; padding:32px;">
+                    @if (hasFilter)
+                    {
+                        <div>Không có sinh viên nào phù hợp với bộ lọc hiện tại.</div>
+                        <a href="@Url.Action("Index")" class="outline-button" style="margin-top:10px; display:inline-block;">Đặt lại bộ lọc</a>
+                    }
+                    else
+                    {
+                        <div>Bạn chưa được phân công hướng dẫn sinh viên nào.</div>
+                    }
+                </td>
+            </tr>
+        }
+        else
+        {
+            var stt = 1;
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td style="color:#64748b; font-weight:600;">@(stt++)</td>
+                    <td><strong style="color:#0284c7;">@item.StudentCode</strong></td>
+                    <td>
+                        <strong>@item.FullName</strong>
+                        @if (!string.IsNullOrWhiteSpace(item.Email))
+                        {
+                            <div class="muted" style="font-size:11px;">@item.Email</div>
+                        }
+                    </td>
+                    <td>
+                        <span class="tag-pill cohort-pill" style="font-size:11px;">@item.Cohort</span>
+                        <div style="font-size:11px; color:#475569; margin-top:2px;">@item.Major</div>
+                    </td>
+                    <td>
+                        <strong style="color:#1e293b;">@item.ProjectType</strong>
+                        <div class="muted" style="font-size:11px;">@item.Period</div>
+                    </td>
+                    <td>
+                        <span style="font-weight:600; color:#334155;">@item.CourseClassName</span>
+                    </td>
+                    <td>
+                        @if (item.AssignedTopicOrCompany != "Chưa đăng ký đề tài")
+                        {
+                            <span style="font-weight:600; color:#0f172a;">@item.AssignedTopicOrCompany</span>
+                        }
+                        else
+                        {
+                            <span class="muted" style="font-style:italic;">Chưa đăng ký đề tài</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.TeamName != "Chưa ghép nhóm")
+                        {
+                            <span class="tag-pill" style="background:#f1f5f9; color:#334155; font-weight:600; font-size:11px;">@item.TeamName</span>
+                        }
+                        else
+                        {
+                            <span class="muted" style="font-size:11px;">Chưa có nhóm</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="status-pill status-open" style="font-size:11px;">@item.Status</span>
+                        @if (item.Score.HasValue)
+                        {
+                            <div style="font-size:12px; font-weight:700; color:#059669; margin-top:2px;">
+                                Điểm: @item.Score.Value.ToString("0.0")
+                            </div>
+                        }
+                    </td>
+                    <td style="text-align:right;">
+                        <a class="primary-button" asp-action="Details" asp-route-studentId="@item.StudentId" asp-route-semesterId="@item.SemesterId" asp-fragment="topic-management" style="padding:4px 10px; font-size:12px; white-space:nowrap;">
+                            Quản lý đề tài
+                        </a>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-top:1px solid #e2e8f0; font-size:13px; color:#64748b;">
+        <span>Tổng số: <strong>@Model.Count</strong> bản ghi</span>
+    </div>
+</div>

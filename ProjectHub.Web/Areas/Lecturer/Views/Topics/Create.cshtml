@@ -1,25 +1,275 @@
 @model TopicFormViewModel
-<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Đăng Đề tài</h1></div></div>
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var courseList = ViewBag.CourseListDetailed as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var topicClasses = ViewBag.TopicCourseClasses as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+}
+
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Đăng đề tài mới</h1></div></div>
+
 <form asp-action="Create" method="post" enctype="multipart/form-data" class="hub-form panel">
     <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-    <label asp-for="SemesterId"></label>
-    <select class="hub-input" asp-for="SemesterId" asp-items="ViewBag.Courses"><option value="">Chọn khóa / lớp môn</option></select>
-    <span asp-validation-for="SemesterId" class="field-error"></span>
+
+    <!-- Khối chọn phân cấp chuẩn: Ngành -> Khóa -> Kỳ học -> Học phần / Đợt đồ án -->
+    <div class="hierarchy-selection-box" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:18px; margin-bottom:24px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+            <span class="stat-icon blue" style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; background:#e0f2fe; color:#0284c7;">
+                <svg style="width:16px; height:16px;"><use href="#icon-book" /></svg>
+            </span>
+            <div>
+                <strong style="color:#0f172a; font-size:15px; display:block;">Bộ lọc phân cấp đợt đào tạo tiếp nhận đề tài</strong>
+                <span class="muted" style="font-size:12px;">Chọn theo thứ tự: Ngành → Khóa sinh viên → Kỳ học → Học phần đồ án</span>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:16px;">
+            <!-- Cấp 1: Ngành đào tạo -->
+            <div>
+                <label for="filterMajor" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">1. Ngành đào tạo</label>
+                <select id="filterMajor" class="hub-input" style="width:100%; font-size:13px;">
+                    <option value="">-- Tất cả ngành phụ trách --</option>
+                    @foreach (var m in majors)
+                    {
+                        <option value="@m">@m</option>
+                    }
+                </select>
+            </div>
+
+            <!-- Cấp 2: Khóa sinh viên -->
+            <div>
+                <label for="filterCohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">2. Khóa sinh viên</label>
+                <select id="filterCohort" class="hub-input" style="width:100%; font-size:13px;">
+                    <option value="">-- Tất cả các khóa --</option>
+                    @foreach (var c in cohorts)
+                    {
+                        <option value="@c">Khóa @c</option>
+                    }
+                </select>
+            </div>
+
+            <!-- Cấp 3: Năm học & Kỳ học -->
+            <div>
+                <label for="filterPeriod" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">3. Năm học &amp; Kỳ học</label>
+                <select id="filterPeriod" class="hub-input" style="width:100%; font-size:13px;">
+                    <option value="">-- Tất cả học kỳ --</option>
+                    @foreach (var p in periods)
+                    {
+                        <option value="@p">@p</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <!-- Cấp 4: Đợt đồ án & Môn học phần (Binding trường SemesterId) -->
+        <div style="border-top:1px dashed #cbd5e1; padding-top:14px;">
+            <label asp-for="SemesterId" style="font-size:13px; font-weight:700; color:#0f172a; display:block; margin-bottom:6px;">
+                4. Đợt đồ án &amp; Môn học phần tiếp nhận <span style="color:#ef4444;">*</span>
+            </label>
+            <select class="hub-input" asp-for="SemesterId" id="SemesterId" style="width:100%; font-weight:600; font-size:13px;">
+                <option value="">-- Chọn đợt đồ án / môn học phần --</option>
+                @foreach (var item in courseList)
+                {
+                    <option value="@item.Id"
+                            data-major="@item.Major"
+                            data-cohort="@item.CohortName"
+                            data-period="@item.AcademicYear · @item.Name"
+                            data-course="@item.CourseName"
+                            selected="@(Model.SemesterId == item.Id)">
+                        @item.Label
+                    </option>
+                }
+            </select>
+            <span asp-validation-for="SemesterId" class="field-error"></span>
+
+            <label asp-for="CourseClassId" style="font-size:13px; font-weight:700; color:#0f172a; display:block; margin:12px 0 6px;">Lớp học phần nhận đề tài <span style="color:#ef4444;">*</span></label>
+            <select class="hub-input" asp-for="CourseClassId" id="CourseClassId" style="width:100%;">
+                <option value="">-- Chọn lớp học phần --</option>
+                @foreach (var courseClass in topicClasses)
+                {
+                    <option value="@courseClass.Id" data-semester="@courseClass.SemesterId" selected="@(Model.CourseClassId == courseClass.Id)">@courseClass.Label</option>
+                }
+            </select>
+            <span asp-validation-for="CourseClassId" class="field-error"></span>
+
+            <!-- Khối xác nhận thông tin đợt đồ án đã chọn -->
+            <div id="selectedCoursePreview" style="display:none; margin-top:12px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:13px; color:#1e40af;">
+                <div style="font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                    <svg style="width:16px; height:16px; fill:currentColor;"><use href="#icon-check" /></svg>
+                    Đã xác định đợt tiếp nhận đề tài:
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:16px;">
+                    <span><strong>Ngành:</strong> <span id="pvMajor">—</span></span>
+                    <span><strong>Khóa:</strong> <span id="pvCohort">—</span></span>
+                    <span><strong>Học kỳ:</strong> <span id="pvPeriod">—</span></span>
+                    <span><strong>Môn học:</strong> <span id="pvCourse">—</span></span>
+                    <span><strong>Lớp:</strong> <span id="pvClass">—</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <label asp-for="Title"></label>
-    <input class="hub-input" asp-for="Title" />
+    <input class="hub-input" asp-for="Title" placeholder="Ví dụ: Xây dựng hệ thống quản lý học tập tích hợp AI" />
     <span asp-validation-for="Title" class="field-error"></span>
+
     <label asp-for="Description"></label>
-    <textarea class="hub-input hub-area" asp-for="Description"></textarea>
-    <label asp-for="Objectives">Mục tiêu</label><textarea class="hub-input hub-area" asp-for="Objectives"></textarea>
-    <label asp-for="KnowledgeRequirements">Kiến thức yêu cầu</label><textarea class="hub-input hub-area" asp-for="KnowledgeRequirements"></textarea>
-    <label asp-for="Technologies">Công nghệ</label><input class="hub-input" asp-for="Technologies" />
-    <label asp-for="Field">Lĩnh vực / hướng nghiên cứu</label><input class="hub-input" asp-for="Field" list="research-field-catalog" /><datalist id="research-field-catalog">@foreach (var entry in (IEnumerable<string>)ViewBag.ResearchFields) { <option value="@entry"></option> }</datalist>
-    <label for="referenceFile">Tài liệu đính kèm (PDF, Word hoặc ZIP; tối đa 10 MB)</label><input class="hub-input" type="file" name="referenceFile" accept=".pdf,.doc,.docx,.zip" />
-    <label asp-for="MaxTeams"></label>
-    <input class="hub-input" asp-for="MaxTeams" />
-    <span asp-validation-for="MaxTeams" class="field-error"></span>
-    <label asp-for="MaxMembersPerTeam"></label>
-    <input class="hub-input" asp-for="MaxMembersPerTeam" />
-    <span asp-validation-for="MaxMembersPerTeam" class="field-error"></span>
-    <div class="form-actions"><button class="primary-button" type="submit">Gửi Đề tài</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+    <textarea class="hub-input hub-area" asp-for="Description" placeholder="Mô tả tóm tắt nội dung đề tài..."></textarea>
+
+    <label asp-for="Objectives">Mục tiêu</label>
+    <textarea class="hub-input hub-area" asp-for="Objectives" placeholder="Mục tiêu cần đạt được sau khi hoàn thành..."></textarea>
+
+    <label asp-for="KnowledgeRequirements">Kiến thức yêu cầu</label>
+    <textarea class="hub-input hub-area" asp-for="KnowledgeRequirements" placeholder="Kiến thức nền tảng sinh viên cần nắm vững..."></textarea>
+
+    <label asp-for="Technologies">Công nghệ</label>
+    <input class="hub-input" asp-for="Technologies" placeholder="Ví dụ: ASP.NET Core, React, SQL Server, Docker..." />
+
+    <label asp-for="Field">Lĩnh vực / hướng nghiên cứu</label>
+    <input class="hub-input" asp-for="Field" list="research-field-catalog" placeholder="Chọn hoặc nhập lĩnh vực..." />
+    <datalist id="research-field-catalog">
+        @foreach (var entry in (IEnumerable<string>)ViewBag.ResearchFields)
+        {
+            <option value="@entry"></option>
+        }
+    </datalist>
+
+    <label for="referenceFile">Tài liệu đính kèm (PDF, Word hoặc ZIP; tối đa 10 MB)</label>
+    <input class="hub-input" type="file" name="referenceFile" accept=".pdf,.doc,.docx,.zip" />
+
+    <div class="team-size-setting-box" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin:20px 0;">
+        <div style="grid-column:1/-1; color:#475569; font-size:13px;">Mỗi đề tài nhận tối đa 2 nhóm trong lớp học phần đã chọn.</div>
+        <div>
+            <label for="IsTeamSizeFixed">Hình thức đăng ký nhóm</label>
+            <select class="hub-input" asp-for="IsTeamSizeFixed" id="IsTeamSizeFixed">
+                <option value="false">Tùy chọn</option>
+                <option value="true">Bắt buộc</option>
+            </select>
+        </div>
+        <div>
+            <label asp-for="MaxMembersPerTeam" id="lblTeamSize">Số thành viên tối đa</label>
+            <input class="hub-input" asp-for="MaxMembersPerTeam" id="MaxMembersPerTeam" type="number" min="1" max="15" />
+            <span asp-validation-for="MaxMembersPerTeam" class="field-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="primary-button" type="submit">Gửi Đề tài</button>
+        <a class="outline-button" asp-action="Index">Hủy</a>
+    </div>
 </form>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const selMajor = document.getElementById("filterMajor");
+        const selCohort = document.getElementById("filterCohort");
+        const selPeriod = document.getElementById("filterPeriod");
+        const selSemester = document.getElementById("SemesterId");
+        const selCourseClass = document.getElementById("CourseClassId");
+        const previewBox = document.getElementById("selectedCoursePreview");
+        const pvMajor = document.getElementById("pvMajor");
+        const pvCohort = document.getElementById("pvCohort");
+        const pvPeriod = document.getElementById("pvPeriod");
+        const pvCourse = document.getElementById("pvCourse");
+
+        const selIsFixed = document.getElementById("IsTeamSizeFixed");
+        const lblTeamSize = document.getElementById("lblTeamSize");
+        function updateTeamSizeLabel() {
+            lblTeamSize.textContent = selIsFixed.value === "true"
+                ? "Số thành viên bắt buộc"
+                : "Số thành viên tối đa";
+        }
+
+        selIsFixed.addEventListener("change", updateTeamSizeLabel);
+        updateTeamSizeLabel();
+
+        function updatePreview() {
+            const opt = selSemester.options[selSemester.selectedIndex];
+            const selectedSemesterId = selSemester.value;
+            let selectedClassIsVisible = false;
+            Array.from(selCourseClass.options).forEach(function (classOption) {
+                if (!classOption.value) return;
+                const visible = !selectedSemesterId || classOption.dataset.semester === selectedSemesterId;
+                classOption.hidden = !visible;
+                classOption.disabled = !visible;
+                if (visible && classOption.selected) selectedClassIsVisible = true;
+            });
+            if (!selectedClassIsVisible) selCourseClass.value = "";
+            const selectedClass = selCourseClass.options[selCourseClass.selectedIndex];
+            document.getElementById("pvClass").textContent = selectedClass && selectedClass.value ? selectedClass.textContent : "—";
+            if (opt && opt.value) {
+                pvMajor.textContent = opt.dataset.major || "Chung";
+                pvCohort.textContent = opt.dataset.cohort ? "Khóa " + opt.dataset.cohort : "Chung";
+                pvPeriod.textContent = opt.dataset.period || "";
+                pvCourse.textContent = opt.dataset.course || "";
+                previewBox.style.display = "block";
+            } else {
+                previewBox.style.display = "none";
+            }
+        }
+
+        function filterSemesters() {
+            const major = selMajor.value;
+            const cohort = selCohort.value;
+            const period = selPeriod.value;
+
+            let visibleCount = 0;
+            let lastVisibleOpt = null;
+
+            for (let i = 1; i < selSemester.options.length; i++) {
+                const opt = selSemester.options[i];
+                const matchMajor = !major || opt.dataset.major === major;
+                const matchCohort = !cohort || opt.dataset.cohort === cohort;
+                const matchPeriod = !period || opt.dataset.period === period;
+
+                if (matchMajor && matchCohort && matchPeriod) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    visibleCount++;
+                    lastVisibleOpt = opt;
+                } else {
+                    opt.hidden = true;
+                    opt.disabled = true;
+                    if (opt.selected) {
+                        selSemester.value = "";
+                    }
+                }
+            }
+
+            // Nếu sau khi lọc chỉ có 1 tùy chọn duy nhất thì tự động chọn
+            if (visibleCount === 1 && lastVisibleOpt && !selSemester.value) {
+                selSemester.value = lastVisibleOpt.value;
+            }
+
+            updatePreview();
+        }
+
+        function syncFiltersFromSelection() {
+            const opt = selSemester.options[selSemester.selectedIndex];
+            if (opt && opt.value) {
+                if (opt.dataset.major && selMajor.querySelector(`option[value="${CSS.escape(opt.dataset.major)}"]`)) {
+                    selMajor.value = opt.dataset.major;
+                }
+                if (opt.dataset.cohort && selCohort.querySelector(`option[value="${CSS.escape(opt.dataset.cohort)}"]`)) {
+                    selCohort.value = opt.dataset.cohort;
+                }
+                if (opt.dataset.period && selPeriod.querySelector(`option[value="${CSS.escape(opt.dataset.period)}"]`)) {
+                    selPeriod.value = opt.dataset.period;
+                }
+            }
+            updatePreview();
+        }
+
+        selMajor.addEventListener("change", filterSemesters);
+        selCohort.addEventListener("change", filterSemesters);
+        selPeriod.addEventListener("change", filterSemesters);
+        selSemester.addEventListener("change", syncFiltersFromSelection);
+        selCourseClass.addEventListener("change", updatePreview);
+
+        // Khởi tạo ban đầu
+        if (selSemester.value) {
+            syncFiltersFromSelection();
+        }
+    });
+</script>

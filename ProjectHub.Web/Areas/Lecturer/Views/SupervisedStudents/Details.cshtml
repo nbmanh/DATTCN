@@ -1,0 +1,390 @@
+@model ProjectHub.Web.Areas.Lecturer.Controllers.SupervisedStudentsController.SupervisedStudentDetailsViewModel
+@{
+    var studentCode = Model.Student.StudentProfile?.StudentCode ?? Model.Student.StudentCode ?? Model.Student.UserName ?? "—";
+    var major = string.IsNullOrWhiteSpace(Model.Semester.Major) ? "Chung" : Model.Semester.Major;
+    var cohort = string.IsNullOrWhiteSpace(Model.Semester.CohortName) ? "Chung" : Model.Semester.CohortName;
+    var courseClassName = Model.Record?.CourseClass?.Name ?? Model.Record?.CourseClass?.Code ?? "—";
+    var hasSharedTeam = Model.Team?.Members.Count > 1;
+}
+
+<div class="welcome-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+        <span class="eyebrow dark-eyebrow">HƯỚNG DẪN CÁ NHÂN</span>
+        <h1 style="margin:2px 0 4px 0;">@Model.Student.FullName (@studentCode)</h1>
+        <p style="margin:0; color:#475569;">
+            @cohort · @major · @Model.Semester.CourseName (@Model.Semester.AcademicYear · @Model.Semester.Name)
+        </p>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+        <a class="outline-button" asp-action="Index">← Danh sách sinh viên hướng dẫn</a>
+    </div>
+</div>
+
+@if (TempData["Status"] != null)
+{
+    <div class="alert alert-success" style="padding:12px 16px; background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; border-radius:8px; margin-bottom:18px; font-weight:600;">
+        ✓ @TempData["Status"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" style="padding:12px 16px; background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; border-radius:8px; margin-bottom:18px; font-weight:600;">
+        ⚠ @TempData["Error"]
+    </div>
+}
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:18px; margin-bottom:20px;">
+    <!-- THẺ SINH VIÊN -->
+    <div class="panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:18px; background:#fff;">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#0284c7; letter-spacing:0.5px; margin-bottom:10px;">
+            Thông tin sinh viên
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+                <span class="muted">Họ và tên:</span>
+                <strong>@Model.Student.FullName</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+                <span class="muted">Mã sinh viên:</span>
+                <strong style="color:#0284c7;">@studentCode</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+                <span class="muted">Email:</span>
+                <span>@Model.Student.Email</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+                <span class="muted">Lớp học phần:</span>
+                <strong>@courseClassName</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+                <span class="muted">Khóa &amp; Ngành:</span>
+                <span>Khóa @cohort · @major</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- THẺ ĐỀ TÀI / ĐƠN VỊ THỰC TẬP -->
+    <div id="topic-management" class="panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:18px; background:#fff;">
+        <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#0284c7; letter-spacing:0.5px; margin-bottom:10px;">
+            Đề tài đồ án / Thực tập
+        </div>
+        @if (Model.Topic != null)
+        {
+            <div style="margin-bottom:8px;">
+                <strong style="font-size:14px; color:#0f172a; line-height:1.4;">@Model.Topic.Title</strong>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Topic.Field) || !string.IsNullOrWhiteSpace(Model.Topic.Technologies))
+            {
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                    @if (!string.IsNullOrWhiteSpace(Model.Topic.Field))
+                    {
+                        <span class="tag-pill" style="background:#e0f2fe; color:#0369a1; font-size:11px;">Lĩnh vực: @Model.Topic.Field</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Topic.Technologies))
+                    {
+                        <span class="tag-pill" style="background:#f1f5f9; color:#334155; font-size:11px;">CN: @Model.Topic.Technologies</span>
+                    }
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Topic.Objectives))
+            {
+                <div style="font-size:12px; color:#64748b; line-height:1.4;">
+                    <strong>Mục tiêu:</strong> @Model.Topic.Objectives
+                </div>
+            }
+            @if (Model.CanEditAssignedTopic)
+            {
+                <details style="margin-top:10px;">
+                    <summary style="cursor:pointer; color:#2457b8; font-size:12px; font-weight:600;">Sửa đề tài</summary>
+                    <form asp-action="UpdateAssignedTopic" method="post" style="display:grid; gap:8px; margin-top:8px;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="studentId" value="@Model.StudentId" />
+                        <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                        <input type="hidden" name="topicId" value="@Model.Topic.Id" />
+                        <label for="assignedTopicTitle" style="font-size:12px; font-weight:700;">Tên đề tài</label>
+                        <input id="assignedTopicTitle" name="title" class="hub-input" value="@Model.Topic.Title" minlength="3" maxlength="250" required />
+                        <label for="assignedTopicDescription" style="font-size:12px; font-weight:700;">Mô tả</label>
+                        <textarea id="assignedTopicDescription" name="description" class="hub-input" rows="3" maxlength="5000">@Model.Topic.Description</textarea>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button class="outline-button" type="submit">Lưu thay đổi</button>
+                            <button class="danger-button" type="submit" formaction="@Url.Action("RemoveAssignedTopic")" onclick="return confirm('Gỡ đề tài khỏi sinh viên?')">Gỡ khỏi sinh viên</button>
+                        </div>
+                    </form>
+                </details>
+            }
+        }
+        else if (Model.Placement != null)
+        {
+            <div style="margin-bottom:8px;">
+                <strong style="font-size:14px; color:#0f172a;">Đơn vị: @Model.Placement.Company.Name</strong>
+                @if (Model.Placement.Opportunity != null)
+                {
+                    <div style="font-size:12px; color:#475569; margin-top:4px;">Vị trí: @Model.Placement.Opportunity.Title</div>
+                }
+            </div>
+            <div class="muted" style="font-size:12px;">Thực tập tốt nghiệp theo thỏa thuận doanh nghiệp.</div>
+        }
+        else
+        {
+            <div class="empty-state" style="position:static; padding:16px; text-align:center;">
+                <span class="muted" style="font-style:italic;">Sinh viên chưa đăng ký hoặc chưa được gán đề tài chính thức.</span>
+            </div>
+        }
+        @if (Model.CanManageTopic)
+        {
+            <hr style="border:0; border-top:1px solid #e2e8f0; margin:14px 0;" />
+            @if (hasSharedTeam)
+            {
+                <div class="muted" role="status">Sinh viên đang thuộc nhóm @Model.Team!.Members.Count người. Tách khỏi nhóm trước khi gán đề tài hướng dẫn cá nhân.</div>
+            }
+            else if (Model.AvailableTopics.Count > 0)
+            {
+                <form asp-action="AssignTopic" method="post" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="studentId" value="@Model.StudentId" />
+                    <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                    <div style="flex:1; min-width:220px;">
+                        <label for="topicId" style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">Giao đề tài</label>
+                        <select id="topicId" name="topicId" class="hub-input" required style="width:100%;">
+                            <option value="">Chọn đề tài còn chỗ</option>
+                            @foreach (var availableTopic in Model.AvailableTopics)
+                            {
+                                <option value="@availableTopic.Id" selected="@(Model.Topic?.Id == availableTopic.Id)">@availableTopic.Title (@availableTopic.Teams.Count/@availableTopic.MaxTeams nhóm)</option>
+                            }
+                        </select>
+                    </div>
+                    <button class="primary-button" type="submit">@(Model.Topic == null ? "Gán đề tài" : "Cập nhật đề tài")</button>
+                </form>
+                @if (Model.CanCreateIndividualTopic)
+                {
+                    <details style="margin-top:12px;">
+                        <summary style="cursor:pointer; color:#2457b8; font-size:13px; font-weight:600;">Hoặc tạo đề tài riêng cho sinh viên</summary>
+                        <form asp-action="CreateIndividualTopic" method="post" style="display:grid; gap:8px; margin-top:10px;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="studentId" value="@Model.StudentId" />
+                            <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                            <label for="individualTopicTitle" style="font-size:12px; font-weight:700;">Tên đề tài</label>
+                            <input id="individualTopicTitle" name="title" class="hub-input" minlength="3" maxlength="250" required />
+                            <label for="individualTopicDescription" style="font-size:12px; font-weight:700;">Mô tả</label>
+                            <textarea id="individualTopicDescription" name="description" class="hub-input" rows="3" maxlength="5000"></textarea>
+                            <div><button class="outline-button" type="submit">@(Model.Topic == null ? "Tạo và giao đề tài riêng" : "Tạo đề tài thay thế")</button></div>
+                        </form>
+                    </details>
+                }
+            }
+            else if (Model.CanCreateIndividualTopic && !hasSharedTeam)
+            {
+                <form asp-action="CreateIndividualTopic" method="post" style="display:grid; gap:10px; margin-top:12px;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="studentId" value="@Model.StudentId" />
+                    <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                    <div style="font-size:13px; color:#475569;">Tạo đề tài riêng cho sinh viên này trong lớp @courseClassName. Đề tài sẽ được giao ngay, không mở cho nhóm khác.</div>
+                    <label for="individualTopicTitle" style="font-size:12px; font-weight:700;">Tên đề tài</label>
+                    <input id="individualTopicTitle" name="title" class="hub-input" minlength="3" maxlength="250" required placeholder="Nhập tên đề tài" />
+                    <label for="individualTopicDescription" style="font-size:12px; font-weight:700;">Mô tả</label>
+                    <textarea id="individualTopicDescription" name="description" class="hub-input" rows="3" maxlength="5000" placeholder="Mô tả ngắn nội dung thực hiện"></textarea>
+                    <div><button class="primary-button" type="submit">@(Model.Topic == null ? "Tạo và giao đề tài" : "Tạo đề tài thay thế")</button></div>
+                </form>
+            }
+            else
+            {
+                <div class="muted">Chưa thể giao đề tài cá nhân. Kiểm tra lớp học phần, phân công giảng viên hoặc nhóm hiện tại của sinh viên.</div>
+            }
+        }
+    </div>
+</div>
+
+<!-- SECTION 3: CÁC MỐC TIẾN ĐỘ & BÀI NỘP BÁO CÁO -->
+<section class="panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:18px; background:#fff; margin-bottom:20px;">
+    <div style="margin-bottom:14px;">
+        <h2 style="font-size:1.1em; font-weight:700; color:#1e293b; margin:0 0 2px 0;">Các mốc tiến độ &amp; Báo cáo bài nộp</h2>
+    </div>
+
+    @if (Model.Milestones.Count == 0)
+    {
+        <div style="padding:16px; text-align:center; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; color:#64748b; font-size:13px;">
+            Học phần chưa thiết lập các mốc nộp bài (Milestones).
+        </div>
+    }
+    else
+    {
+        <div style="display:flex; flex-direction:column; gap:16px;">
+            @foreach (var milestone in Model.Milestones)
+            {
+                var milestoneSubmissions = Model.Submissions.Where(s => s.MilestoneId == milestone.Id).OrderByDescending(s => s.VersionNumber).ToList();
+                var latestSub = milestoneSubmissions.FirstOrDefault();
+
+                <div style="border:1px solid #e2e8f0; border-radius:8px; padding:14px; background:#f8fafc;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                        <div>
+                            <strong style="font-size:14px; color:#0f172a;">@milestone.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(milestone.Description))
+                            {
+                                <div style="font-size:12px; color:#64748b; margin-top:2px;">@milestone.Description</div>
+                            }
+                        </div>
+                        <div style="font-size:12px; color:#475569;">
+                            Hạn nộp: <strong style="color:#b91c1c;">@milestone.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong>
+                        </div>
+                    </div>
+
+                    @if (latestSub == null)
+                    {
+                        <div style="font-size:12px; color:#94a3b8; font-style:italic; padding:6px 0;">
+                            ⏳ Sinh viên chưa nộp bài cho mốc này.
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:12px; margin-top:8px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <div>
+                                    <div style="font-weight:700; color:#0f172a; font-size:13px;">
+                                        📄 File: <a href="@Url.Action("Download", "Submissions", new { id = latestSub.Id })" target="_blank" style="color:#0284c7; text-decoration:underline;">@latestSub.OriginalFileName</a>
+                                        <span class="muted" style="font-weight:normal; font-size:11px;">(Phiên bản @latestSub.VersionNumber)</span>
+                                    </div>
+                                    <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                                        Nộp lúc: @latestSub.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                        @if (latestSub.IsLate)
+                                        {
+                                            <span style="color:#dc2626; font-weight:700; margin-left:6px;">⚠️ Nộp muộn</span>
+                                        }
+                                        @if (latestSub.SimilarityPercent.HasValue)
+                                        {
+                                            <span style="margin-left:8px; font-weight:600; color:@(latestSub.SimilarityPercent.Value > 25 ? "#dc2626" : "#16a34a");">
+                                                Đạo văn: @latestSub.SimilarityPercent.Value%
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                                <div>
+                                    @if (!string.IsNullOrWhiteSpace(latestSub.Feedback))
+                                    {
+                                        <span class="status-pill status-open" style="font-size:11px;">Đã có nhận xét</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pill" style="font-size:11px; background:#fef3c7; color:#b45309;">Chờ nhận xét</span>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(latestSub.Feedback))
+                            {
+                                <div style="margin-top:10px; padding:10px; background:#f1f5f9; border-radius:6px; font-size:12px; color:#334155;">
+                                    <strong>Nhận xét hiện tại của GV:</strong> @latestSub.Feedback
+                                </div>
+                            }
+
+                            <!-- FORM NHẬN XÉT VÀ YÊU CẦU CHỈNH SỬA / XÁC NHẬN HOÀN THÀNH -->
+                            <form asp-action="ReviewMilestone" method="post" style="margin-top:12px; border-top:1px dashed #e2e8f0; padding-top:10px;">
+                                <input type="hidden" name="submissionId" value="@latestSub.Id" />
+                                <input type="hidden" name="studentId" value="@Model.StudentId" />
+                                <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                                
+                                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:4px;">
+                                    Nhận xét bài nộp mốc này:
+                                </label>
+                                <textarea name="feedback" rows="2" class="hub-input" style="width:100%; font-size:12px; margin-bottom:8px;" placeholder="Nhập nhận xét chi tiết, chỉ dẫn sửa đổi hoặc đánh giá bài nộp..." required>@latestSub.Feedback</textarea>
+                                
+                                <div style="display:flex; gap:10px;">
+                                    <button type="submit" name="actionType" value="complete" class="primary-button" style="padding:6px 14px; font-size:12px; background:#16a34a; border-color:#16a34a;">
+                                        ✓ Xác nhận hoàn thành
+                                    </button>
+                                    <button type="submit" name="actionType" value="revision" class="outline-button" style="padding:6px 14px; font-size:12px; color:#b45309; border-color:#f59e0b;">
+                                        ⚠️ Yêu cầu chỉnh sửa / nộp lại
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- SECTION 4: CHẤM ĐIỂM HƯỚNG DẪN THEO RUBRIC -->
+<section class="panel" style="border:1px solid #e2e8f0; border-radius:10px; padding:18px; background:#fff;">
+    <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <h2 style="font-size:1.1em; font-weight:700; color:#1e293b; margin:0 0 2px 0;">⭐ Chấm điểm hướng dẫn (Rubric)</h2>
+            <small style="color:#64748b;">Giảng viên nhập điểm hướng dẫn theo tiêu chí rubric đã công bố của học phần.</small>
+        </div>
+        @if (Model.CurrentScore.HasValue)
+        {
+            <div style="text-align:right;">
+                <span class="muted" style="font-size:11px;">Điểm hướng dẫn hiện tại:</span>
+                <div style="font-size:20px; font-weight:800; color:#059669;">
+                    @Model.CurrentScore.Value.ToString("0.0") / 10
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Rubric == null)
+    {
+        <div style="padding:16px; text-align:center; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1; color:#64748b; font-size:13px;">
+            Chưa có Rubric hướng dẫn nào được công bố cho học phần này.
+        </div>
+    }
+    else
+    {
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px; margin-bottom:16px;">
+            <div style="font-weight:700; color:#1e293b; margin-bottom:8px;">
+                Phiếu chấm áp dụng: @Model.Rubric.Name (Phiên bản @Model.Rubric.Version)
+            </div>
+            <table class="hub-table" style="font-size:12px; margin:0;">
+                <thead>
+                    <tr>
+                        <th>Tiêu chí đánh giá</th>
+                        <th style="width:100px; text-align:center;">Trọng số</th>
+                        <th style="width:120px; text-align:center;">Thang điểm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model.Rubric.Criteria)
+                {
+                    <tr>
+                        <td>
+                            <strong>@c.Name</strong>
+                            @if (!string.IsNullOrWhiteSpace(c.Description))
+                            {
+                                <div class="muted" style="font-size:11px;">@c.Description</div>
+                            }
+                        </td>
+                        <td style="text-align:center; font-weight:700; color:#0284c7;">@c.WeightPercentage%</td>
+                        <td style="text-align:center;">Tối đa @c.MaxScore đ</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <form asp-action="SaveAdvisorGrade" method="post" style="border-top:1px solid #e2e8f0; padding-top:16px;">
+            <input type="hidden" name="studentId" value="@Model.StudentId" />
+            <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+            <input type="hidden" name="rubricId" value="@Model.Rubric.Id" />
+
+            <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:14px;">
+                <div style="min-width:180px;">
+                    <label for="totalScore" style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:4px;">
+                        Điểm hướng dẫn tổng kết (thang 10):
+                    </label>
+                    <input id="totalScore" type="number" step="0.1" min="0" max="10" name="totalScore" value="@(Model.CurrentScore?.ToString("0.0") ?? "8.0")" class="hub-input" style="font-size:15px; font-weight:700; color:#0f172a; width:140px;" required />
+                </div>
+                <div style="flex:1; min-width:280px;">
+                    <label for="gradeComment" style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:4px;">
+                        Ghi chú nhận xét tổng kết:
+                    </label>
+                    <input id="gradeComment" type="text" name="comment" class="hub-input" style="font-size:13px; width:100%;" placeholder="Nhận xét tinh thần thái độ, tiến độ và chất lượng đồ án..." />
+                </div>
+                <div>
+                    <button type="submit" class="primary-button" style="padding:9px 20px; font-size:13px; font-weight:700;">
+                        💾 Lưu điểm hướng dẫn
+                    </button>
+                </div>
+            </div>
+        </form>
+    }
+</section>

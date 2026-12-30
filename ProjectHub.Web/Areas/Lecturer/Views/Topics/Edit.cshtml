@@ -1,10 +1,29 @@
 @model TopicFormViewModel
-<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Sửa Đề tài</h1><p>Cập nhật nội dung và giới hạn nhóm cho Đề tài.</p></div></div>
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Sửa đề tài</h1><p>Cập nhật nội dung và giới hạn nhóm cho đề tài.</p></div></div>
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="hub-form panel">
     <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
     @if(!string.IsNullOrWhiteSpace(Model.ReviewNote)){<div class="flash flash-err">Phản hồi của khoa: @Model.ReviewNote</div>}
     <input type="hidden" asp-for="SemesterId" />
     <div class="form-context"><small>Khóa / môn</small><strong>@ViewBag.CourseLabel</strong></div>
+    <p class="muted">Mỗi đề tài thuộc một lớp học phần và chỉ do 1 sinh viên hoặc 1 nhóm thực hiện.</p>
+    <label asp-for="CourseClassId">Lớp học phần nhận đề tài</label>
+    @if (ViewBag.TopicHasTeams == true)
+    {
+        <input type="hidden" asp-for="CourseClassId" />
+        <select class="hub-input" disabled><option selected>@((ViewBag.TopicCourseClasses as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>()).FirstOrDefault(item => item.Id == Model.CourseClassId)?.Label ?? "Lớp đã gán")</option></select>
+        <small class="muted">Đã có nhóm nhận đề tài nên không thể chuyển sang lớp khác.</small>
+    }
+    else
+    {
+        <select class="hub-input" asp-for="CourseClassId">
+            <option value="">Chọn lớp học phần</option>
+            @foreach (var courseClass in (ViewBag.TopicCourseClasses as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>()))
+            {
+                <option value="@courseClass.Id" selected="@(Model.CourseClassId == courseClass.Id)">@courseClass.Label</option>
+            }
+        </select>
+    }
+    <span asp-validation-for="CourseClassId" class="field-error"></span>
     <label asp-for="Title"></label><input class="hub-input" asp-for="Title" /><span asp-validation-for="Title" class="field-error"></span>
     <label asp-for="Description"></label><textarea class="hub-input hub-area" asp-for="Description"></textarea>
     <label asp-for="Objectives">Mục tiêu</label><textarea class="hub-input hub-area" asp-for="Objectives"></textarea>
@@ -13,7 +32,35 @@
     <label asp-for="Field">Lĩnh vực / hướng nghiên cứu</label><input class="hub-input" asp-for="Field" list="research-field-catalog" /><datalist id="research-field-catalog">@foreach (var entry in (IEnumerable<string>)ViewBag.ResearchFields) { <option value="@entry"></option> }</datalist>
     @if(Model.HasReference){<p><a asp-action="DownloadReference" asp-route-id="@Model.Id">Tải tài liệu hiện tại</a></p>}
     <label for="referenceFile">Thay tài liệu đính kèm (PDF, Word hoặc ZIP; tối đa 10 MB)</label><input class="hub-input" type="file" name="referenceFile" accept=".pdf,.doc,.docx,.zip" />
-    <label asp-for="MaxTeams"></label><input class="hub-input" asp-for="MaxTeams" /><span asp-validation-for="MaxTeams" class="field-error"></span>
-    <label asp-for="MaxMembersPerTeam"></label><input class="hub-input" asp-for="MaxMembersPerTeam" /><span asp-validation-for="MaxMembersPerTeam" class="field-error"></span>
+    <div class="team-size-setting-box" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin:20px 0;">
+        <div>
+            <label for="IsTeamSizeFixed">Hình thức đăng ký nhóm</label>
+            <select class="hub-input" asp-for="IsTeamSizeFixed" id="IsTeamSizeFixed">
+                <option value="false">Tùy chọn</option>
+                <option value="true">Bắt buộc</option>
+            </select>
+        </div>
+        <div>
+            <label asp-for="MaxMembersPerTeam" id="lblTeamSize">Số thành viên tối đa</label>
+            <input class="hub-input" asp-for="MaxMembersPerTeam" id="MaxMembersPerTeam" type="number" min="1" max="15" />
+            <span asp-validation-for="MaxMembersPerTeam" class="field-error"></span>
+        </div>
+    </div>
+
     <div class="form-actions"><button class="primary-button" type="submit">Lưu thay đổi</button><a class="outline-button" asp-action="Index">Hủy</a></div>
 </form>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const selIsFixed = document.getElementById("IsTeamSizeFixed");
+        const lblTeamSize = document.getElementById("lblTeamSize");
+        function updateTeamSizeLabel() {
+            lblTeamSize.textContent = selIsFixed.value === "true"
+                ? "Số thành viên bắt buộc"
+                : "Số thành viên tối đa";
+        }
+
+        selIsFixed.addEventListener("change", updateTeamSizeLabel);
+        updateTeamSizeLabel();
+    });
+</script>

@@ -121,7 +121,7 @@ public sealed class MatchingController : DepartmentScopedAdminController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Publish(Guid id, bool confirmed, CancellationToken ct)
+    public async Task<IActionResult> Publish(Guid id, bool confirmed, string? partialPublishReason, CancellationToken ct)
     {
         var run = await db.MatchingRuns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
         if (run is null) return NotFound();
@@ -142,10 +142,26 @@ public sealed class MatchingController : DepartmentScopedAdminController
             return RedirectToAction(nameof(Index), new { semesterId = run.SemesterId });
         }
 
+        var assignedStudentIds = await db.MatchingAssignments.AsNoTracking()
+            .Where(x => x.MatchingRunId == id)
+            .Select(x => x.StudentId)
+            .ToListAsync(ct);
+        var unassignedCount = await db.SemesterStudentRecords.AsNoTracking()
+            .CountAsync(r => r.SemesterId == run.SemesterId && !assignedStudentIds.Contains(r.StudentId), ct);
+
+        if (unassignedCount > 0 && string.IsNullOrWhiteSpace(partialPublishReason))
+        {
+            TempData["Error"] = $"Còn {unassignedCount} sinh viên chưa được ghép. Vui lòng nhập lý do ngoại lệ để công bố một phần.";
+            return RedirectToAction(nameof(ReviewPublication), new { id });
+        }
+
         try
         {
             await matcher.PublishAsync(id, ct);
-            db.AddAuditLog(this, "Công bố kết quả ghép đề tài", "MatchingRun", id.ToString(), $"Đợt={run.SemesterId}");
+            var auditDetail = unassignedCount > 0
+                ? $"Đợt={run.SemesterId}; Chưa ghép={unassignedCount}; Lý do ngoại lệ={partialPublishReason!.Trim()}"
+                : $"Đợt={run.SemesterId}";
+            db.AddAuditLog(this, "Công bố kết quả ghép đề tài", "MatchingRun", id.ToString(), auditDetail);
             await db.SaveChangesAsync(ct);
             TempData["Status"] = "Đã công bố kết quả ghép và tạo/cập nhật nhóm sinh viên.";
         }

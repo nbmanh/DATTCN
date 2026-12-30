@@ -22,7 +22,7 @@ public sealed class CompanyRegistrationController(UserManager<AppUser> users, Pr
         var result = await users.CreateAsync(user, input.Password);
         if (!result.Succeeded) { foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error.Description); return View(input); }
         await users.AddToRoleAsync(user, "EnterpriseMentor");
-        db.Companies.Add(new Company { Id = Guid.NewGuid(), Name = input.Name.Trim(), Industry = input.Industry, Address = input.Address, ContactName = input.ContactName, ContactEmail = input.Email, ContactPhone = input.Phone, AccountUserId = user.Id, CreatedAt = DateTimeOffset.UtcNow, IsApproved = false });
+        db.Companies.Add(new Company { Id = Guid.NewGuid(), Name = input.Name.Trim(), TaxCode = input.TaxCode.Trim(), Industry = input.Industry.Trim(), Address = input.Address.Trim(), ContactName = input.ContactName.Trim(), ContactEmail = input.Email.Trim(), ContactPhone = input.Phone.Trim(), AccountUserId = user.Id, CreatedAt = DateTimeOffset.UtcNow, IsApproved = false });
         await db.SaveChangesAsync(ct);
         return View("Pending");
     }

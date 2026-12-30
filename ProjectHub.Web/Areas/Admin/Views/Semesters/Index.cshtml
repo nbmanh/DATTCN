@@ -7,18 +7,39 @@
     var capstoneCount = Model.Count(x => x.Kind == SemesterKind.Capstone);
     var internshipCount = Model.Count(x => x.Kind == SemesterKind.Internship);
     var rosterCounts = (IReadOnlyDictionary<Guid, int>)ViewBag.RosterCounts;
+    var classCounts = (IReadOnlyDictionary<Guid, int>)(ViewBag.CourseClassCounts ?? new Dictionary<Guid, int>());
 }
 
 <div class="welcome-row">
     <div>
-        <h1>Đợt đồ án &amp; Thực tập</h1>
-        <p>Quản lý đợt đồ án và thực tập.</p>
+        <h1>Đợt tổ chức</h1>
     </div>
     <div class="role-hero-actions">
         <a class="outline-button" asp-controller="AcademicPeriods" asp-action="Index">Quản lý kỳ học</a>
         <a class="primary-button" asp-action="Create">+ Tạo đợt mới</a>
     </div>
 </div>
+
+<section class="panel" style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between;">
+    <form asp-action="ImportCsv" method="post" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+        @Html.AntiForgeryToken()
+        <div class="form-field">
+            <label for="csv-semester">Đợt nhận dữ liệu</label>
+            <select id="csv-semester" name="semesterId" class="hub-input" required>
+                @foreach (var s in Model.Where(x => !x.IsArchived))
+                {
+                    <option value="@s.Id">@s.CourseName · @s.Name (@s.AcademicYear)</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="csv-file">File CSV từ Cổng sinh viên</label>
+            <input id="csv-file" type="file" name="file" accept=".csv" class="hub-input" required />
+        </div>
+        <button type="submit" class="primary-button">Đồng bộ CSV</button>
+    </form>
+    <a asp-action="DownloadCsvTemplate" class="outline-button">Tải mẫu CSV</a>
+</section>
 
 <section class="panel" style="margin-bottom:16px;">
     <form method="get" class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); align-items:end;">
@@ -162,7 +183,7 @@
                     <td style="text-align:right;">
                         <div style="display:inline-flex; align-items:center; gap:6px; justify-content:flex-end;">
                             <a class="outline-button" asp-action="Edit" asp-route-id="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;">Sửa</a>
-                            <a class="outline-button" asp-controller="SemesterStudents" asp-action="Index" asp-route-semesterId="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;">Sinh viên (@rosterCounts.GetValueOrDefault(item.Id))</a>
+                            <a class="outline-button" asp-controller="SemesterStudents" asp-action="Index" asp-route-semesterId="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px; font-weight:600;" title="Quản lý Lớp học phần và Danh sách sinh viên"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-book" /></svg> Lớp học phần (@classCounts.GetValueOrDefault(item.Id) lớp · @rosterCounts.GetValueOrDefault(item.Id) SV)</a>
                             <a class="outline-button" asp-action="Capacities" asp-route-id="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;" title="Hạn mức giảng viên trong đợt này"><svg class="inline-status-icon" aria-hidden="true"><use href="#icon-users" /></svg> Hạn mức</a>
                             <a class="outline-button" asp-controller="Milestones" asp-action="Index" asp-route-semesterId="@item.Id" style="min-height:30px; padding:0 8px; font-size:11px;" title="Cấu hình các mốc nộp báo cáo">Mốc nộp</a>
                             <form asp-action="Archive" method="post" style="margin:0; display:inline;">

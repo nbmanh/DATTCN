@@ -1,41 +1,259 @@
 @model IReadOnlyList<ReviewerAssignmentRow>
-<div class="welcome-row">
-    <div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Phân công phản biện</h1><p>@(ViewBag.SemesterName ??"Chưa có đợt") — Khác giảng viên hướng dẫn.</p></div>
-    @if (Model.Count > 0) { <form asp-action="AutoAssign" method="post"><button class="primary-button">Tự phân công nhóm còn thiếu</button></form> }
+@using ProjectHub.Web.Models.Entities
+@{
+    var activeSemesters = (ViewBag.Semesters as List<Semester>) ?? new List<Semester>();
+    var selectedSemester = ViewBag.SelectedSemester as Semester;
+    var workloads = (ViewBag.Workloads as List<LecturerReviewerWorkloadItem>) ?? new List<LecturerReviewerWorkloadItem>();
+
+    var totalTeams = Model.Count;
+    var assignedCount = Model.Count(x => x.ReviewerId.HasValue);
+    var unassignedCount = totalTeams - assignedCount;
+    var overloadedCount = workloads.Count(w => w.IsOverloaded);
+}
+
+<div class="welcome-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+        <span class="eyebrow dark-eyebrow">QUẢN TRỊ ĐỒ ÁN</span>
+        <h1 style="margin:2px 0 4px 0;">Phân công Giảng viên phản biện</h1>
+        <p style="margin:0; color:#475569;">
+            Phân công Giảng viên phản biện độc lập với Giảng viên hướng dẫn (GVHD), cân bằng tải và phù hợp hướng nghiên cứu.
+        </p>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        @if (selectedSemester is not null && unassignedCount > 0)
+        {
+            <form asp-action="AutoAssign" method="post" style="margin:0;">
+                <input type="hidden" name="semesterId" value="@selectedSemester.Id" />
+                <button type="submit" class="primary-button" style="display:inline-flex; align-items:center; gap:6px; font-weight:600;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    Tự động phân công thông minh
+                </button>
+            </form>
+        }
+    </div>
 </div>
-<div class="panel table-panel">
-    <table class="hub-table">
-        <thead><tr><th>Nhóm</th><th>Đề tài</th><th>Giảng viên hướng dẫn</th><th>Phản biện hiện tại</th><th>Phân công</th></tr></thead>
-        <tbody>
-        @if (Model.Count == 0)
+
+@if (activeSemesters.Count > 1)
+{
+    <nav class="feature-tabs" aria-label="Đợt đồ án" style="margin-bottom:18px;">
+        @foreach (var sem in activeSemesters)
         {
-            <tr><td colspan="5" class="empty-cell">Chưa có nhóm đăng ký đề tài trong học kỳ hoạt động.</td></tr>
+            var isCur = sem.Id == selectedSemester?.Id;
+            <a class="@(isCur ? "active" : "")" asp-action="Index" asp-route-semesterId="@sem.Id">
+                <svg aria-hidden="true"><use href="#icon-book" /></svg>
+                <span>@sem.CourseName (@sem.Name · @sem.AcademicYear)</span>
+            </a>
         }
-        else
-        {
-            foreach (var item in Model)
+    </nav>
+}
+
+<!-- THỐNG KÊ NHANH -->
+<section class="student-stats" style="margin-bottom:20px;">
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Tổng nhóm có đề tài</span>
+            <span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-users" /></svg></span>
+        </div>
+        <div class="stat-value">@totalTeams</div>
+        <div class="stat-foot"><span class="muted">Nhóm sẵn sàng phản biện</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Đã phân công phản biện</span>
+            <span class="stat-icon green"><svg class="icon-animate"><use href="#icon-check" /></svg></span>
+        </div>
+        <div class="stat-value" style="color:#16a34a;">@assignedCount</div>
+        <div class="stat-foot"><span class="muted">Đã có GV phản biện</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Chưa phân công</span>
+            <span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-clock" /></svg></span>
+        </div>
+        <div class="stat-value" style="color:@(unassignedCount > 0 ? "#dc2626" : "#16a34a");">@unassignedCount</div>
+        <div class="stat-foot"><span class="muted">Cần gán GV phản biện</span></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top">
+            <span>Giảng viên tham gia</span>
+            <span class="stat-icon"><svg class="icon-animate"><use href="#icon-user-check" /></svg></span>
+        </div>
+        <div class="stat-value">@workloads.Count</div>
+        <div class="stat-foot">
+            @if (overloadedCount > 0)
             {
-                <tr>
-                    <td><strong>@item.TeamName</strong></td>
-                    <td>@item.TopicTitle</td>
-                    <td>@item.AdvisorName</td>
-                    <td>@(item.ReviewerName ??"Chưa phân công")</td>
-                    <td>
-                        <form asp-action="SetReviewer" method="post" class="inline-form">
-                            <input type="hidden" name="teamId" value="@item.TeamId" />
-                            <select class="hub-input" name="reviewerId">
-                                <option value="">Gỡ phân công</option>
-                                @foreach (var lecturer in item.Lecturers)
-                                {
-                                    <option value="@lecturer.Id" selected="@(item.ReviewerId == lecturer.Id)">@lecturer.FullName</option>
-                                }
-                            </select>
-                            <button class="tiny-link" type="submit">Lưu</button>
-                        </form>
-                    </td>
-                </tr>
+                <span style="color:#dc2626; font-weight:700;">⚠️ @overloadedCount GV quá tải (&gt;8 nhóm)</span>
             }
-        }
-        </tbody>
-    </table>
+            else
+            {
+                <span class="muted" style="color:#16a34a;">Tải chấm cân bằng</span>
+            }
+        </div>
+    </article>
+</section>
+
+<!-- BẢNG CÂN BẰNG TẢI GIẢNG VIÊN (COLLAPSIBLE) -->
+<details class="panel" style="margin-bottom:20px; border-radius:8px; border:1px solid #e2e8f0;">
+    <summary style="padding:14px 18px; font-weight:700; cursor:pointer; background:#f8fafc; display:flex; justify-content:space-between; align-items:center;">
+        <span>📊 Bảng cân bằng tải Phản biện &amp; Hướng dẫn của Giảng viên</span>
+        <span style="font-size:0.85em; font-weight:normal; color:#64748b;">(Nhấn để xem chi tiết số nhóm mỗi GV đang phụ trách)</span>
+    </summary>
+    <div class="table-wrap" style="padding:0;">
+        <table class="hub-table" style="margin:0;">
+            <thead>
+                <tr>
+                    <th>Giảng viên</th>
+                    <th>Hướng nghiên cứu</th>
+                    <th style="text-align:center;">Số nhóm Phản biện</th>
+                    <th style="text-align:center;">Số nhóm GVHD</th>
+                    <th style="text-align:center;">Hội đồng chấm</th>
+                    <th style="text-align:center;">Trạng thái tải</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var wl in workloads)
+                {
+                    <tr>
+                        <td><strong>@wl.FullName</strong></td>
+                        <td style="font-size:0.85em; color:#475569;">@(string.IsNullOrWhiteSpace(wl.ResearchAreas) ? "Chưa cập nhật" : wl.ResearchAreas)</td>
+                        <td style="text-align:center;">
+                            <strong style="color:#0284c7; font-size:1.05em;">@wl.ReviewerCount</strong>
+                        </td>
+                        <td style="text-align:center;">@wl.AdvisorCount</td>
+                        <td style="text-align:center;">@wl.CommitteeCount</td>
+                        <td style="text-align:center;">
+                            @if (wl.IsOverloaded)
+                            {
+                                <span class="status-pill" style="background:#fee2e2; color:#b91c1c; font-weight:700; font-size:0.78em;">
+                                    ⚠️ Quá tải (&gt;8 nhóm)
+                                </span>
+                            }
+                            else if (wl.ReviewerCount == 0)
+                            {
+                                <span class="status-pill" style="background:#f1f5f9; color:#64748b; font-size:0.78em;">Chưa có nhóm</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-open" style="font-size:0.78em;">Bình thường</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</details>
+
+<!-- DANH SÁCH NHÓM & PHÂN CÔNG PHẢN BIỆN -->
+<div class="panel table-panel" style="border-radius:10px; overflow:hidden; border:1px solid #cbd5e1;">
+    <div class="panel-heading" style="padding:14px 18px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+        <div>
+            <h2 style="font-size:1.15em; margin:0 0 2px 0;">Danh sách nhóm đồ án &amp; Giảng viên phản biện</h2>
+            <p style="margin:0; font-size:0.88em; color:#475569;">
+                Đợt: <strong>@(selectedSemester?.CourseName ?? "Chưa có đợt")</strong> (@(selectedSemester?.Name ?? ""))
+            </p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="hub-table" style="margin:0;">
+            <thead>
+                <tr>
+                    <th style="width:40px; text-align:center;">STT</th>
+                    <th>Nhóm &amp; Lớp học phần</th>
+                    <th>Đề tài</th>
+                    <th>Thành viên</th>
+                    <th>GVHD</th>
+                    <th>Phản biện hiện tại</th>
+                    <th style="width:240px; text-align:right;">Phân công phản biện</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="empty-cell" style="padding:32px; text-align:center; color:#64748b;">
+                            Chưa có nhóm đăng ký đề tài trong học kỳ hoạt động này.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    var idx = 1;
+                    foreach (var item in Model)
+                    {
+                        var hasReviewer = item.ReviewerId.HasValue;
+                        <tr>
+                            <td style="text-align:center; color:#64748b; font-weight:700;">@(idx++)</td>
+                            <td>
+                                <strong style="font-size:1.02em; color:#0f172a;">@item.TeamName</strong>
+                                <div>
+                                    <span class="status-pill" style="font-size:0.75em; margin-top:3px;">@item.CourseClassName</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="font-weight:600; color:#1e293b; max-width:300px; line-height:1.4;">
+                                    @item.TopicTitle
+                                </div>
+                            </td>
+                            <td>
+                                @if (item.Students != null && item.Students.Count > 0)
+                                {
+                                    <ul style="list-style:none; padding:0; margin:0; font-size:0.82em; color:#475569;">
+                                        @foreach (var s in item.Students)
+                                        {
+                                            <li>• @s</li>
+                                        }
+                                    </ul>
+                                }
+                                else
+                                {
+                                    <span class="muted" style="font-size:0.82em;">—</span>
+                                }
+                            </td>
+                            <td style="font-size:0.88em;">
+                                <strong>@item.AdvisorName</strong>
+                                <div style="font-size:0.75em; color:#64748b;">GV hướng dẫn</div>
+                            </td>
+                            <td>
+                                @if (hasReviewer)
+                                {
+                                    <span class="status-pill status-open" style="font-weight:600; font-size:0.85em;">
+                                        @item.ReviewerName
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill" style="background:#fee2e2; color:#b91c1c; font-weight:600; font-size:0.82em;">
+                                        Chưa phân công
+                                    </span>
+                                }
+                            </td>
+                            <td style="text-align:right;">
+                                <form asp-action="SetReviewer" method="post" style="display:inline-flex; gap:6px; align-items:center; justify-content:flex-end;">
+                                    <input type="hidden" name="teamId" value="@item.TeamId" />
+                                    <input type="hidden" name="semesterId" value="@selectedSemester?.Id" />
+                                    <select class="hub-input" name="reviewerId" style="max-width:180px; padding:4px 8px; font-size:0.85em;" onchange="this.form.submit()">
+                                        <option value="">-- Chọn GV phản biện --</option>
+                                        @foreach (var lecturer in item.Lecturers)
+                                        {
+                                            <option value="@lecturer.Id" selected="@(item.ReviewerId == lecturer.Id)">
+                                                @lecturer.FullName
+                                            </option>
+                                        }
+                                    </select>
+                                    @if (hasReviewer)
+                                    {
+                                        <button type="submit" name="reviewerId" value="" class="text-danger-button" style="font-size:0.8em; padding:4px 6px;" title="Gỡ phân công">
+                                            ✕
+                                        </button>
+                                    }
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

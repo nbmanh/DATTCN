@@ -1,46 +1,271 @@
-@model Team?
+@model StudentTeamsPageViewModel
 @{
-    var selectedSemester = ViewBag.SelectedSemester as Semester;
-    var canManage = ViewBag.CanManage == true;
+    var selected = Model.SelectedCourse;
+    var currentUserId = User.GetUserId();
 }
-<div class="welcome-row">
-    <div><h1>Nhóm của tôi</h1><p>Nhóm được quản lý theo từng kỳ và môn đồ án.</p></div>
-    @if (Model is null && canManage)
+<div class="welcome-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+        <h1 style="margin:0 0 6px 0;">Lập nhóm</h1>
+    </div>
+    @if (selected?.IsGroupManaged == true)
     {
-        <div class="form-actions" style="margin:0">
-            <a class="primary-button" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg>Tạo nhóm</a>
-            <a class="outline-button" asp-action="Join"><svg aria-hidden="true"><use href="#icon-users" /></svg>Nhập mã mời</a>
-        </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+        <button type="button" class="primary-button" onclick="document.getElementById('dialogJoinTeam').showModal();" style="display:inline-flex; align-items:center; gap:6px; font-weight:600; box-shadow: 0 2px 4px rgba(37,99,235,0.2);">
+            Gia nhập nhóm bằng mã mời
+        </button>
+    </div>
     }
 </div>
-@if (ViewBag.Semesters is not null)
+
+@if (Model.CourseTeams.Count > 1)
 {
-    <form method="get" class="toolbar team-semester-filter">
-        <label for="team-semester">Đợt đồ án</label>
-        <select id="team-semester" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()"></select>
-    </form>
+    <nav class="feature-tabs" aria-label="Danh sách học phần đồ án" style="margin-bottom:18px;">
+        @foreach (var item in Model.CourseTeams)
+        {
+            var isCur = item.Semester.Id == selected?.Semester.Id;
+            var tag = item.Team == null ? "Chưa đăng ký" : (item.Team.Members.Count == 1 ? "Cá nhân" : $"{item.Team.Members.Count} thành viên");
+            var classText = item.CourseClass != null ? $" - Lớp {item.CourseClass.Name}" : "";
+            <a class="@(isCur ? "active" : "")" asp-action="Index" asp-route-semesterId="@item.Semester.Id" title="@item.Semester.CourseName (@item.Semester.Name@classText)">
+                <svg aria-hidden="true"><use href="#icon-book" /></svg>
+                <span>@item.Semester.CourseName <small style="opacity:0.85; font-weight:normal;">(@item.Semester.Name@classText)</small></span>
+                <span class="status-pill @(item.Team != null ? "status-open" : "")" style="font-size:0.78em; padding:1px 7px; margin-left:6px;">@tag</span>
+            </a>
+        }
+    </nav>
 }
-@if (Model is null)
+
+@if (selected is null)
 {
-    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-users" /></svg></span><strong>Bạn chưa có nhóm trong môn này</strong><small>@(canManage ? "Tạo nhóm mới hoặc nhập mã mời do nhóm trưởng gửi." : selectedSemester is null ? "Chọn một môn để xem nhóm." : selectedSemester.IsArchived || !selectedSemester.IsActive ? "Đợt này đã đóng. Bạn chỉ có thể xem nhóm đã lưu." : DateTimeOffset.UtcNow < selectedSemester.RegistrationOpensAt ? "Đợt đăng ký nhóm chưa mở." : "Đợt đăng ký nhóm đã kết thúc.")</small></div></div>
+    <div class="panel">
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span>
+            <strong>Chưa có học phần đồ án đang mở</strong>
+        </div>
+    </div>
 }
 else
 {
+    var sem = selected.Semester;
+    var team = selected.Team;
+    var canManage = selected.CanManage;
+    var isLeader = team?.LeaderId == currentUserId;
+    var isSolo = team != null && team.Members.Count == 1;
+
     <section class="panel">
-        <div class="panel-heading">
-            <div><span class="eyebrow dark-eyebrow">@Model.Semester.CohortName · @Model.Semester.CourseName · @Model.Semester.Name</span><h2>@Model.Name</h2><p>Đề tài: @(Model.Topic?.Title ??"Chưa đăng ký đề tài")</p><span class="status-pill @(canManage ? "status-open" : "status-closed")">@(Model.FormationMode switch { TeamFormationMode.StudentSelected => "Nhóm tự chọn", TeamFormationMode.LecturerManual => "Giảng viên xếp nhóm", TeamFormationMode.LecturerRandom => "Giảng viên chia ngẫu nhiên", _ => "Nhóm đã lưu" })</span>@if (!canManage){<span class="muted"> · Chỉ xem</span>}</div>
-            @if (canManage && Model.FormationMode == TeamFormationMode.StudentSelected && Model.TopicId is null) { <span class="invite-box">Mã mời: @Model.InviteCode</span> }
+        <div class="panel-heading" style="padding-bottom:12px;">
+            <div>
+                <span class="eyebrow dark-eyebrow">@sem.Name · @sem.AcademicYear</span>
+                <h2 style="margin:4px 0;">@sem.CourseName</h2>
+                <p style="margin:2px 0; font-size:0.92em; color:#4a5568;">
+                    Lớp học phần: <strong>@(selected.CourseClass?.Name ?? "Chưa phân lớp")</strong>
+                    @if (selected.Lecturer is not null)
+                    {
+                        <text> · Giảng viên hướng dẫn: <strong>@selected.Lecturer.FullName</strong></text>
+                    }
+                    · Hình thức: <strong>@selected.ExecutionFormat</strong>
+                    @if (!string.IsNullOrEmpty(selected.TeamSizeSpecification))
+                    {
+                        <text> · Quy mô nhóm: <strong>@selected.TeamSizeSpecification</strong></text>
+                    }
+                </p>
+            </div>
         </div>
-        <ul class="criteria-list">
-            @foreach (var member in Model.Members)
-            {
-                <li><span>@member.Student.FullName</span><strong>@(member.StudentId == Model.LeaderId ?"Nhóm trưởng" :"Thành viên")</strong></li>
-            }
-        </ul>
-        @if (Model.TopicId is null)
+
+        @if (team is null)
         {
-            @if (canManage && Model.LeaderId == User.GetUserId()) { <p style="margin-top:16px"><a class="primary-button" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Chọn đề tài cho nhóm</a></p> }
+            <div style="padding: 28px 20px; text-align: center; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; margin-top: 12px;">
+                <p style="font-size: 1.05em; margin-bottom: 16px; color: #1e293b; font-weight:600;">
+                    Chưa đăng ký nhóm cho học phần <strong>@sem.CourseName</strong>.
+                </p>
+                @if (canManage)
+                {
+                    <div style="display: flex; gap: 12px; justify-content: center; align-items:center; flex-wrap: wrap; margin-bottom:20px;">
+                        @if (selected.AllowSolo)
+                        {
+                            <form asp-action="CreateSolo" method="post" style="display:inline;">
+                                <input type="hidden" name="semesterId" value="@sem.Id" />
+                                <button type="submit" class="outline-button" style="padding:8px 18px;">
+                                    Đăng ký đồ án cá nhân
+                                </button>
+                            </form>
+                        }
+                        @if (selected.IsGroupManaged)
+                        {
+                            <a class="primary-button" asp-action="Create" asp-route-semesterId="@sem.Id" style="padding:8px 18px;">Thành lập nhóm đồ án</a>
+                        }
+                    </div>
+                    @if (selected.IsGroupManaged)
+                    {
+                    <div style="margin-top:20px; padding-top:18px; border-top:1px dashed #cbd5e1; max-width:540px; margin-left:auto; margin-right:auto;">
+                        <form asp-action="Join" method="post" style="display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap;">
+                            <span style="font-weight:600; font-size:0.92em; color:#334155;">Gia nhập nhóm bằng mã mời:</span>
+                            <input name="InviteCode" placeholder="MÃ MỜI" class="hub-input" style="max-width:180px; text-transform:uppercase; font-weight:700; letter-spacing:1px; text-align:center; padding:7px 12px;" required />
+                            <button type="submit" class="outline-button" style="padding:7px 16px;">Gia nhập nhóm</button>
+                        </form>
+                    </div>
+                    }
+                }
+                else
+                {
+                    <p class="muted" style="font-size:0.9em; margin:0;">Đợt đăng ký nhóm của học phần hiện không mở.</p>
+                }
+            </div>
+        }
+        else
+        {
+            @if (canManage && team.TopicId is null)
+            {
+                <div style="background:#f0f9ff; border:1px solid #bae6fd; border-left:4px solid #0284c7; padding:12px 16px; border-radius:8px; margin: 12px 0 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    @if (selected.IsGroupManaged)
+                    {
+                    <div>
+                        <div style="font-size:0.82em; color:#0369a1; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">Mã mời gia nhập nhóm</div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+                            <span style="font-family:monospace; font-size:1.35em; font-weight:800; color:#0369a1; letter-spacing:2px; background:#fff; padding:2px 10px; border-radius:6px; border:1px dashed #7dd3fc;">@team.InviteCode</span>
+                            <button type="button" class="outline-button" onclick="(function(btn, code){ var done = function(){ var orig = btn.textContent; btn.textContent = 'Đã sao chép'; setTimeout(function(){ btn.textContent = orig; }, 1800); }; if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(done); } else { var ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); } })(this, '@team.InviteCode');" style="font-size:0.8em; padding:3px 10px; background:#fff;">
+                                Sao chép
+                            </button>
+                        </div>
+                    </div>
+                    }
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        @if (selected.IsGroupManaged)
+                        {
+                        <button type="button" class="outline-button" onclick="document.getElementById('dialogJoinTeam').showModal();" style="font-size:0.84em; padding:6px 12px; background:#fff; border-color:#93c5fd; color:#0284c7; font-weight:600;">
+                            Gia nhập nhóm khác
+                        </button>
+                        }
+                        @if (isSolo)
+                        {
+                            <form asp-action="Leave" method="post" onsubmit="return confirm('Xác nhận hủy đăng ký cá nhân để tham gia nhóm?');" style="display:inline;">
+                                <input type="hidden" name="teamId" value="@team.Id" />
+                                <button type="submit" class="outline-button" style="color:#dc2626; border-color:#fca5a5; padding:6px 12px; font-size:0.84em; background:#fff;">
+                                    Hủy đăng ký cá nhân
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin: 12px 0 16px; padding: 12px 16px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <div>
+                    <span style="font-size:0.85em; color:#64748b;">Tên nhóm:</span>
+                    <strong style="font-size:1.1em; color:#1e293b; margin-left:4px;">@team.Name</strong>
+                    <span class="status-pill status-open" style="margin-left:8px; font-size:0.82em;">
+                        @(isSolo ? "Đồ án cá nhân" : $"{team.Members.Count} thành viên")
+                    </span>
+                </div>
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <div>
+                        <span style="font-size:0.85em; color:#64748b;">Đề tài:</span>
+                        <strong style="font-size:0.95em; color:#1e293b; margin-left:4px;">@(team.Topic?.Title ?? "Chưa đăng ký đề tài")</strong>
+                    </div>
+                    @if (!isSolo && team.TopicId is null && canManage)
+                    {
+                        <form asp-action="Leave" method="post" onsubmit="return confirm('@(isLeader ? "Xác nhận giải tán nhóm đồ án?" : "Xác nhận rời khỏi nhóm đồ án?")');" style="display:inline;">
+                            <input type="hidden" name="teamId" value="@team.Id" />
+                            <button type="submit" class="outline-button" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.8em; background:#fff;">
+                                @(isLeader ? "Giải tán nhóm" : "Rời nhóm")
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="hub-table">
+                    <thead>
+                        <tr>
+                            <th>Họ và tên</th>
+                            <th>Mã sinh viên</th>
+                            <th>Vai trò</th>
+                            @if (isLeader && team.TopicId is null && canManage && !isSolo)
+                            {
+                                <th style="width:70px;"></th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in team.Members)
+                        {
+                            var isThisLeader = member.StudentId == team.LeaderId;
+                            var studentCode = member.Student.StudentProfile?.StudentCode ?? member.Student.UserName;
+                            <tr>
+                                <td><strong>@member.Student.FullName</strong></td>
+                                <td>@studentCode</td>
+                                <td>
+                                    @if (isSolo)
+                                    {
+                                        <span class="status-pill" style="font-size:0.82em;">Sinh viên thực hiện</span>
+                                    }
+                                    else if (isThisLeader)
+                                    {
+                                        <span class="status-pill status-open" style="font-size:0.82em;">Trưởng nhóm</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pill" style="font-size:0.82em; opacity:0.8;">Thành viên</span>
+                                    }
+                                </td>
+                                @if (isLeader && team.TopicId is null && canManage && !isSolo)
+                                {
+                                    <td style="text-align:right;">
+                                        @if (!isThisLeader)
+                                        {
+                                            <form asp-action="RemoveMember" method="post" onsubmit="return confirm('Xác nhận xóa thành viên @member.Student.FullName khỏi nhóm?')" style="display:inline;">
+                                                <input type="hidden" name="teamId" value="@team.Id" />
+                                                <input type="hidden" name="studentId" value="@member.StudentId" />
+                                                <button type="submit" class="text-danger-button" style="font-size:0.82em;">Xóa</button>
+                                            </form>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (isLeader && team.TopicId is null && canManage && team.Members.Count < selected.MaxTeamSize)
+            {
+                <div style="margin-top:14px; padding:12px 14px; background:#f8fafc; border-radius:6px; border:1px solid #e2e8f0;">
+                    <form asp-action="AddMemberByCode" method="post" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <input type="hidden" name="teamId" value="@team.Id" />
+                        <span style="font-size:0.88em; font-weight:600; color:#334155;">Thêm thành viên theo mã sinh viên:</span>
+                        <input type="text" name="studentCode" class="hub-input" placeholder="Mã sinh viên" required style="width:160px; padding:5px 10px; font-size:0.88em;" />
+                        <button type="submit" class="outline-button" style="padding:5px 14px; font-size:0.85em; font-weight:600;">Thêm thành viên</button>
+                    </form>
+                </div>
+            }
+
+            @if (team.TopicId is null && canManage && isLeader)
+            {
+                <div style="margin-top:18px;">
+                    <a class="primary-button" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@team.SemesterId" style="padding:9px 20px; font-weight:600;">
+                        Đăng ký đề tài
+                    </a>
+                </div>
+            }
         }
     </section>
 }
 
+<!-- DIALOG GIA NHẬP NHÓM BẰNG MÃ MỜI -->
+<dialog id="dialogJoinTeam" class="hub-dialog" style="border:none; border-radius:12px; padding:0; max-width:440px; width:92%; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2), 0 10px 10px -5px rgba(0,0,0,0.1);">
+    <div style="padding:18px 22px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-top-left-radius:12px; border-top-right-radius:12px;">
+        <h3 style="margin:0; font-size:1.1em; color:#0f172a;">Gia nhập nhóm bằng mã mời</h3>
+        <button type="button" onclick="document.getElementById('dialogJoinTeam').close();" style="border:none; background:transparent; cursor:pointer; font-size:1.3em; color:#64748b;">&times;</button>
+    </div>
+    <form asp-action="Join" method="post" style="padding:22px;">
+        <div style="margin-bottom:16px;">
+            <label style="display:block; font-size:0.85em; font-weight:700; color:#334155; margin-bottom:6px;">Mã mời nhóm:</label>
+            <input name="InviteCode" class="hub-input" placeholder="Nhập mã mời 8 ký tự" required autofocus
+                   style="width:100%; text-transform:uppercase; font-size:1.15em; font-family:monospace; font-weight:700; letter-spacing:2px; text-align:center; padding:9px;" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="outline-button" onclick="document.getElementById('dialogJoinTeam').close();">Hủy bỏ</button>
+            <button type="submit" class="primary-button" style="padding:8px 20px; font-weight:600;">Xác nhận gia nhập</button>
+        </div>
+    </form>
+</dialog>

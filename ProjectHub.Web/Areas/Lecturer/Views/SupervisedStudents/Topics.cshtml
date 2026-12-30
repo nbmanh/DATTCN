@@ -1,0 +1,270 @@
+@model ProjectHub.Web.Areas.Lecturer.Controllers.SupervisedStudentsController.SupervisedTopicsPageViewModel
+@using ProjectHub.Web.Models.Entities
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var projectTypes = ViewBag.ProjectTypes as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedProjectType = ViewBag.SelectedProjectType as string;
+    var selectedTopicStatus = ViewBag.SelectedTopicStatus as string;
+    var selectedSearch = ViewBag.SelectedSearch as string;
+
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedProjectType)
+        || !string.IsNullOrWhiteSpace(selectedTopicStatus)
+        || !string.IsNullOrWhiteSpace(selectedSearch);
+
+    var pendingProposals = Model.Proposals.Where(p => p.Status == TopicStatus.Draft || p.Status == TopicStatus.RevisionRequested).ToList();
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">HƯỚNG DẪN CÁ NHÂN</span>
+        <h1>Quản lý đề tài sinh viên được phân công</h1>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+        <a class="outline-button" asp-action="Index">← Danh sách sinh viên</a>
+    </div>
+</div>
+
+<form asp-action="Topics" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="f-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="f-major" class="hub-input" name="major" onchange="this.form.submit()" style="font-size:13px; min-width:145px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="f-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa</label>
+        <select id="f-cohort" class="hub-input" name="cohort" onchange="this.form.submit()" style="font-size:13px; min-width:120px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="f-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Đợt tổ chức</label>
+        <select id="f-period" class="hub-input" name="period" onchange="this.form.submit()" style="font-size:13px; min-width:155px;">
+            <option value="">Tất cả đợt</option>
+            @foreach (var p in periods)
+            {
+                <option value="@p" selected="@(selectedPeriod == p)">@p</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="f-type" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Loại đồ án</label>
+        <select id="f-type" class="hub-input" name="projectType" onchange="this.form.submit()" style="font-size:13px; min-width:165px;">
+            <option value="">Tất cả loại đồ án</option>
+            @foreach (var pt in projectTypes)
+            {
+                <option value="@pt" selected="@(selectedProjectType == pt)">@pt</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="f-status" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Trạng thái đề tài</label>
+        <select id="f-status" class="hub-input" name="topicStatus" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả</option>
+            <option value="unassigned" selected="@(selectedTopicStatus == "unassigned")">Chưa có đề tài</option>
+            <option value="assigned" selected="@(selectedTopicStatus == "assigned")">Đã có đề tài</option>
+        </select>
+    </div>
+    <div style="flex:1; min-width:170px;">
+        <label for="f-search" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tìm kiếm</label>
+        <input id="f-search" type="text" class="hub-input" name="search" value="@selectedSearch" placeholder="Tên SV, MSSV hoặc tên đề tài..." style="font-size:13px; width:100%;" />
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button class="primary-button" type="submit" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Topics")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
+<!-- KHỐI 1: ĐỀ TÀI SINH VIÊN ĐỀ XUẤT CẦN XEM XÉT -->
+<section class="panel" style="margin-bottom:20px; border-left:4px solid @(pendingProposals.Count > 0 ? "#f59e0b" : "#cbd5e1");">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow" style="color:#b45309;">ĐỀ XUẤT TỪ SINH VIÊN</span>
+            <h2 style="margin:2px 0;">Đề tài sinh viên được phân công đề xuất</h2>
+        </div>
+    </div>
+
+    @if (Model.Proposals.Count == 0)
+    {
+        <div class="empty-state compact" style="position:static; padding:20px; text-align:center;">
+            <strong>Chưa có đề tài nào do sinh viên được phân công đề xuất</strong>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>Sinh viên đề xuất</th>
+                        <th>Loại đồ án &amp; Đợt</th>
+                        <th>Tên đề tài &amp; Mô tả</th>
+                        <th>Trạng thái</th>
+                        <th style="min-width:260px;">Xem xét</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var prop in Model.Proposals)
+                {
+                    var (sClass, sText) = prop.Status switch
+                    {
+                        TopicStatus.Closed or TopicStatus.Open => ("status-approved", "Đã chấp nhận"),
+                        TopicStatus.RevisionRequested => ("status-pending", "Yêu cầu chỉnh sửa"),
+                        TopicStatus.Rejected => ("status-rejected", "Từ chối"),
+                        _ => ("status-pending", "Chờ xem xét")
+                    };
+                    <tr>
+                        <td>
+                            <strong>@prop.StudentName</strong>
+                            <div class="muted" style="font-size:12px;">@prop.StudentCode · Khóa @prop.Cohort</div>
+                        </td>
+                        <td>
+                            <strong>@prop.ProjectType</strong>
+                            <div class="muted" style="font-size:12px;">@prop.Period</div>
+                        </td>
+                        <td>
+                            <strong>@prop.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(prop.Description))
+                            {
+                                <div class="muted" style="font-size:12px; margin-top:2px;">@prop.Description</div>
+                            }
+                            @if (prop.HasDocument)
+                            {
+                                <div><a class="tiny-link" asp-controller="Topics" asp-action="DownloadProposal" asp-route-id="@prop.TopicId">Tải file đính kèm</a></div>
+                            }
+                        </td>
+                        <td><span class="status-pill @sClass">@sText</span></td>
+                        <td>
+                            @if (prop.Status == TopicStatus.Draft || prop.Status == TopicStatus.RevisionRequested)
+                            {
+                                <div style="display:flex; flex-direction:column; gap:6px;">
+                                    <form asp-action="ApproveProposal" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@prop.TopicId" />
+                                        <button type="submit" class="primary-button" style="padding:5px 12px; font-size:12px;">Chấp nhận &amp; Giao đề tài</button>
+                                    </form>
+                                    <details>
+                                        <summary style="cursor:pointer; font-size:12px; color:#b91c1c; font-weight:600;">Yêu cầu sửa / Từ chối</summary>
+                                        <form asp-action="RejectProposal" method="post" style="display:grid; gap:6px; margin-top:6px;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@prop.TopicId" />
+                                            <textarea name="reviewNote" class="hub-input" rows="2" required placeholder="Nhập lý do hoặc góp ý..."></textarea>
+                                            <div style="display:flex; gap:6px;">
+                                                <button type="submit" name="actionType" value="revision" class="outline-button" style="padding:4px 10px; font-size:12px;">Yêu cầu sửa</button>
+                                                <button type="submit" name="actionType" value="reject" class="danger-button" style="padding:4px 10px; font-size:12px;">Từ chối</button>
+                                            </div>
+                                        </form>
+                                    </details>
+                                </div>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(prop.ReviewNote))
+                            {
+                                <small class="muted">Ghi chú: @prop.ReviewNote</small>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-top:1px solid #e2e8f0; font-size:13px; color:#64748b;">
+                <span>Tổng số: <strong>@Model.Proposals.Count</strong> bản ghi</span>
+            </div>
+        </div>
+    }
+</section>
+
+<!-- KHỐI 2: TÌNH HÌNH ĐỀ TÀI CỦA TỪNG SINH VIÊN ĐƯỢC PHÂN CÔNG -->
+<section class="panel table-panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">THEO DÕI TỪNG SINH VIÊN</span>
+            <h2 style="margin:2px 0;">Đề tài của sinh viên được phân công</h2>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead>
+                <tr>
+                    <th>Mã sinh viên</th>
+                    <th>Họ và tên</th>
+                    <th>Khóa &amp; Ngành</th>
+                    <th>Loại đồ án &amp; Đợt</th>
+                    <th>Hình thức / Nhóm</th>
+                    <th>Đề tài thực hiện</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.StudentTopics.Count == 0)
+            {
+                <tr><td colspan="7" class="empty-cell" style="text-align:center; padding:28px;">Không có sinh viên phù hợp với bộ lọc hiện tại.</td></tr>
+            }
+            else
+            {
+                foreach (var row in Model.StudentTopics)
+                {
+                    <tr>
+                        <td><strong style="color:#0284c7;">@row.StudentCode</strong></td>
+                        <td><strong>@row.FullName</strong></td>
+                        <td>
+                            <span class="tag-pill cohort-pill" style="font-size:11px;">Khóa @row.Cohort</span>
+                            <div class="muted" style="font-size:11px;">@row.Major</div>
+                        </td>
+                        <td>
+                            <strong>@row.ProjectType</strong>
+                            <div class="muted" style="font-size:11px;">@row.Period</div>
+                        </td>
+                        <td>
+                            @if (row.TeamMemberCount > 1)
+                            {
+                                <span class="tag-pill" style="background:#e0f2fe; color:#0369a1; font-size:11px;">@row.TeamName (@row.TeamMemberCount SV)</span>
+                            }
+                            else
+                            {
+                                <span class="muted" style="font-size:12px;">Cá nhân</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(row.TopicTitle))
+                            {
+                                <strong>@row.TopicTitle</strong>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-pending" style="font-size:11px;">Chưa có đề tài</span>
+                            }
+                        </td>
+                        <td style="text-align:right;">
+                            <a class="primary-button" asp-action="Details" asp-route-studentId="@row.StudentId" asp-route-semesterId="@row.SemesterId" asp-fragment="topic-management" style="padding:5px 12px; font-size:12px; white-space:nowrap;">
+                                @(row.TopicId == null ? "Giao đề tài" : "Xem / Sửa đề tài")
+                            </a>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-top:1px solid #e2e8f0; font-size:13px; color:#64748b;">
+            <span>Tổng số: <strong>@Model.StudentTopics.Count</strong> bản ghi</span>
+        </div>
+    </div>
+</section>

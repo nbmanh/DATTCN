@@ -1,0 +1,77 @@
+@model IReadOnlyList<ProjectHub.Web.Areas.Student.Controllers.DefensesController.StudentDefenseItem>
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">SINH VIÊN</span>
+        <h1>Lịch bảo vệ</h1>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <section class="panel">
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-presentation" /></svg></span>
+            <strong>Chưa có lịch bảo vệ được xếp</strong>
+            <small>Khi phòng đào tạo công bố hội đồng và lịch bảo vệ cho nhóm/đề tài của bạn, thông tin sẽ hiển thị tại đây.</small>
+        </div>
+    </section>
+}
+else
+{
+    <section class="panel table-panel">
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>Học phần &amp; Đợt</th>
+                        <th>Nhóm &amp; Đề tài</th>
+                        <th>Hội đồng &amp; Phòng</th>
+                        <th>Thời gian</th>
+                        <th>Thành viên hội đồng</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@item.CourseName</strong>
+                            <div class="muted" style="font-size:12px;">@item.PeriodName</div>
+                        </td>
+                        <td>
+                            <strong>@item.TopicTitle</strong>
+                            <div class="muted" style="font-size:12px;">Nhóm: @item.TeamName</div>
+                        </td>
+                        <td>
+                            <span class="status-pill status-open">@item.CouncilCode</span>
+                            <div style="margin-top:4px; font-weight:600;">Phòng: @item.Room</div>
+                        </td>
+                        <td>
+                            <strong>@item.StartsAt.ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                            <div class="muted" style="font-size:12px;">@item.StartsAt.ToLocalTime().ToString("HH:mm") – @item.EndsAt.ToLocalTime().ToString("HH:mm")</div>
+                        </td>
+                        <td style="font-size:12px;">
+                            <div><strong>Chủ tịch:</strong> @item.ChairName</div>
+                            <div><strong>Thư ký:</strong> @item.SecretaryName</div>
+                            @if (item.MemberNames.Count > 0)
+                            {
+                                <div><strong>Ủy viên:</strong> @string.Join(", ", item.MemberNames)</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="status-pill @(item.IsUpcoming ? "status-pending" : "status-approved")">
+                                @(item.IsUpcoming ? "Sắp diễn ra" : "Đã bảo vệ")
+                            </span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-top:1px solid #e2e8f0; font-size:13px; color:#64748b;">
+            <span>Tổng số: <strong>@Model.Count</strong> bản ghi</span>
+        </div>
+    </section>
+}

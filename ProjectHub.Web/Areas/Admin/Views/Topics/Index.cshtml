@@ -1,15 +1,15 @@
 @model IReadOnlyList<TopicListItem>
 @{
     ViewData["Nav"] ="topics";
-    ViewData["Title"] ="Duyệt Đề tài";
-    ViewData["Section"] ="Duyệt Đề tài";
-    var pendingCount = Model.Count(x => x.Status == TopicStatus.Draft || x.Status == TopicStatus.RevisionRequested);
-    var openCount = Model.Count(x => x.Status == TopicStatus.Open);
+    ViewData["Title"] ="Duyệt đề tài";
+    ViewData["Section"] ="Duyệt đề tài";
+    var pendingCount = Model.Count(item => item.Status == TopicStatus.Draft || item.Status == TopicStatus.RevisionRequested);
+    var openCount = Model.Count(item => item.Status == TopicStatus.Open);
 }
 
 <div class="welcome-row">
     <div>
-        <h1>Duyệt Đề tài đồ án</h1>
+        <h1>Duyệt đề tài đồ án</h1>
     </div>
 </div>
 
@@ -41,15 +41,23 @@
 </div>
 
 <!-- Bộ lọc tìm kiếm kho Đề tài -->
+@{
+    var statusFilter = ViewBag.Status as TopicStatus?;
+    var lecturerIdFilter = ViewBag.LecturerId as Guid?;
+    var hasFilter = !string.IsNullOrWhiteSpace(ViewBag.Search as string)
+        || ViewBag.SemesterId != null
+        || statusFilter.HasValue
+        || lecturerIdFilter.HasValue;
+}
 <section class="panel" style="margin-bottom:20px;">
     <form method="get" class="filter-form">
         <div class="form-field">
             <label for="topic-search">Tìm kiếm</label>
-            <input id="topic-search" class="hub-input" name="search" value="@ViewBag.Search" />
+            <input id="topic-search" class="hub-input" name="search" value="@ViewBag.Search" placeholder="Tên đề tài, giảng viên…" />
         </div>
         <div class="form-field">
             <label for="topic-semester">Đợt đồ án</label>
-            <select id="topic-semester" class="hub-input" name="semesterId">
+            <select id="topic-semester" class="hub-input" name="semesterId" onchange="this.form.submit()">
                 <option value="">Tất cả các đợt</option>
                 @foreach (var s in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Semesters)
                 {
@@ -58,11 +66,33 @@
             </select>
         </div>
         <div class="form-field">
-            <label for="topic-year">Năm học</label>
-            <input id="topic-year" class="hub-input" name="academicYear" value="@ViewBag.AcademicYear" placeholder="2026–2027" />
+            <label for="topic-status">Trạng thái đề tài</label>
+            <select id="topic-status" class="hub-input" name="status" onchange="this.form.submit()">
+                <option value="">Tất cả trạng thái</option>
+                @{ var sv = statusFilter.HasValue ? (int)statusFilter.Value : (int?)null; }
+                <option value="0" selected="@(sv == 0)">Chờ duyệt</option>
+                <option value="1" selected="@(sv == 1)">Đang mở</option>
+                <option value="2" selected="@(sv == 2)">Yêu cầu sửa</option>
+                <option value="3" selected="@(sv == 3)">Từ chối</option>
+                <option value="4" selected="@(sv == 4)">Đã đóng</option>
+            </select>
         </div>
-        <div>
-            <button class="primary-button" type="submit">Lọc Đề tài</button>
+        <div class="form-field">
+            <label for="topic-lecturer">Giảng viên</label>
+            <select id="topic-lecturer" class="hub-input" name="lecturerId" onchange="this.form.submit()">
+                <option value="">Tất cả giảng viên</option>
+                @foreach (var item in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Lecturers)
+                {
+                    <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                }
+            </select>
+        </div>
+        <div style="display:flex; gap:8px; align-items:flex-end;">
+            <button class="primary-button" type="submit">Lọc</button>
+            @if (hasFilter)
+            {
+                <a href="@Url.Action("Index")" class="outline-button" style="line-height:1; padding:8px 12px;">Đặt lại</a>
+            }
         </div>
     </form>
 </section>
@@ -87,13 +117,13 @@
         <table class="hub-table" style="margin-top:14px;">
             <thead>
                 <tr>
-                    <th style="min-width:240px;">Tên Đề tài &amp; Tài liệu</th>
+                    <th style="min-width:240px;">Tên đề tài &amp; tài liệu</th>
                     <th>Giảng viên</th>
-                    <th>Học kỳ</th>
-                    <th>Nhóm đăng ký</th>
-                    <th>Trạng thái</th>
+                    <th class="text-nowrap">Học kỳ</th>
+                    <th class="text-nowrap">Nhóm đăng ký</th>
+                    <th class="text-nowrap">Trạng thái</th>
                     <th>Ghi chú / Nhận xét</th>
-                    <th style="text-align:right; min-width:180px;">Thao tác duyệt</th>
+                    <th class="text-nowrap" style="text-align:right; min-width:180px;">Thao tác duyệt</th>
                 </tr>
             </thead>
             <tbody>
@@ -151,7 +181,7 @@
                                 }
                             }
                         </td>
-                        <td><span style="font-size:12px;">@item.SemesterName</span></td>
+                        <td><span style="font-size:12px;">@item.SemesterName</span><div style="font-size:12px; margin-top:4px;"><strong>Lớp:</strong> @item.CourseClassName</div></td>
                         <td>
                             <strong style="color:#0f766e;">@item.CurrentTeams</strong> / @item.MaxTeams nhóm
                         </td>

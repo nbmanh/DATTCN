@@ -17,7 +17,7 @@
 <section class="panel" style="max-width:800px;">
     <form asp-action="Create" method="post" class="form-stack company-form">
         <div class="form-field">
-            <label asp-for="Name">Tên công ty / Doanh nghiệp</label>
+            <label asp-for="Name">Tên doanh nghiệp</label>
             <input asp-for="Name" class="hub-input" required />
             <span asp-validation-for="Name" class="field-error"></span>
         </div>
@@ -28,19 +28,24 @@
                 <input asp-for="Industry" class="hub-input" />
             </div>
             <div class="form-field">
-                <label asp-for="AgreementReference">Mã thỏa thuận hợp tác (MOU)</label>
+                <label asp-for="AgreementReference">Mã MOU</label>
                 <input asp-for="AgreementReference" class="hub-input" />
             </div>
         </div>
 
         <div class="form-field">
-            <label asp-for="Address">Địa chỉ trụ sở / Nơi thực tập</label>
+            <label asp-for="TaxCode">Mã số thuế</label>
+            <input asp-for="TaxCode" class="hub-input" />
+        </div>
+
+        <div class="form-field">
+            <label asp-for="Address">Địa chỉ</label>
             <input asp-for="Address" class="hub-input" />
         </div>
 
         <div class="form-row form-row-three">
             <div class="form-field">
-                <label asp-for="ContactName">Người liên hệ / Đại diện</label>
+                <label asp-for="ContactName">Người liên hệ</label>
                 <input asp-for="ContactName" class="hub-input" />
             </div>
             <div class="form-field">

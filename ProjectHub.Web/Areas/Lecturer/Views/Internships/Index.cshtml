@@ -8,14 +8,81 @@
     var reports = (IReadOnlyList<InternshipReport>)ViewBag.Reports;
     var logs = (IReadOnlyList<InternshipLog>)ViewBag.Logs;
     var facultyRubric = (Rubric?)ViewBag.FacultyRubric;
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var internshipTypes = ViewBag.InternshipTypes as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedType = ViewBag.SelectedInternshipType as string;
+    var selectedSearch = ViewBag.SelectedSearch as string;
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedType)
+        || !string.IsNullOrWhiteSpace(selectedSearch);
 }
 
 <div class="welcome-row">
     <div>
         <h1>Sinh viên thực tập phụ trách</h1>
-        <p>Theo dõi nhật ký và đánh giá thực tập.</p>
     </div>
 </div>
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="int-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="int-major" name="major" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="int-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa</label>
+        <select id="int-cohort" name="cohort" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:115px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="int-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Đợt tổ chức</label>
+        <select id="int-period" name="period" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:155px;">
+            <option value="">Tất cả đợt</option>
+            @foreach (var pd in periods)
+            {
+                <option value="@pd" selected="@(selectedPeriod == pd)">@pd</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="int-type" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Loại thực tập</label>
+        <select id="int-type" name="internshipType" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:170px;">
+            <option value="">Tất cả loại thực tập</option>
+            @foreach (var it in internshipTypes)
+            {
+                <option value="@it" selected="@(selectedType == it)">@it</option>
+            }
+        </select>
+    </div>
+    <div style="flex:1; min-width:170px;">
+        <label for="int-search" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tìm kiếm</label>
+        <input id="int-search" type="text" name="search" value="@selectedSearch" class="hub-input" placeholder="Tên SV, MSSV hoặc tên công ty..." style="font-size:13px; width:100%;" />
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="primary-button" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
 
 <div class="stat-grid internship-stat-grid" style="margin-bottom:20px;">
     <article class="stat-card">
@@ -47,8 +114,7 @@
 <section class="panel">
     <div class="panel-heading">
         <div>
-            <h2>Danh sách sinh viên thực tập (@Model.Count)</h2>
-            <p>Điểm tổng hợp theo tỷ trọng của từng đợt thực tập.</p>
+            <h2>Danh sách sinh viên thực tập</h2>
         </div>
     </div>
 
@@ -67,10 +133,12 @@
                 <thead>
                     <tr>
                         <th>Sinh viên</th>
-                        <th>Đơn vị thực tập</th>
+                        <th>Loại thực tập &amp; Đợt</th>
+                        <th>Công ty &amp; Người hướng dẫn</th>
+                        <th>Đánh giá của công ty</th>
                         <th>Nhật ký gần nhất</th>
                         <th>Trạng thái</th>
-                        <th style="min-width:320px; text-align:right;">Nhập điểm theo rubric của đợt</th>
+                        <th style="min-width:280px; text-align:right;">Nhập điểm theo phiếu chấm</th>
                         <th style="text-align:right;">Điểm tổng</th>
                     </tr>
                 </thead>
@@ -80,20 +148,37 @@
                         <tr>
                             <td>
                                 <strong>@p.Student</strong>
+                                <div class="muted" style="font-size:11px;">@p.StudentCode · Khóa @p.Cohort · @p.Major</div>
+                            </td>
+                            <td>
+                                <strong>@p.InternshipType</strong>
+                                <div class="muted" style="font-size:11px;">@p.Period</div>
                             </td>
                             <td>
                                 <strong>@p.Company</strong>
+                                <div style="font-size:11px; color:#334155; margin-top:2px;">
+                                    GV/HD công ty: <strong>@(string.IsNullOrWhiteSpace(p.CompanyMentorName) ? "Chưa khai báo" : p.CompanyMentorName)</strong>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(p.CompanyMentorEmail) || !string.IsNullOrWhiteSpace(p.CompanyMentorPhone))
+                                {
+                                    <div class="muted" style="font-size:11px;">@p.CompanyMentorEmail @(string.IsNullOrWhiteSpace(p.CompanyMentorPhone) ? "" : $"· {p.CompanyMentorPhone}")</div>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(p.Plan))
                                 {
                                     <small style="display:block; color:#64748b; font-size:11px; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="@p.Plan">
                                         Đề cương: @p.Plan
                                     </small>
                                 }
-                                @if (!string.IsNullOrWhiteSpace(p.WeeklyPlanSummary))
+                            </td>
+                            <td>
+                                @if (p.CompanyEvaluationReportId.HasValue)
                                 {
-                                    <small style="display:block; color:#475569; font-size:11px; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="@p.WeeklyPlanSummary">
-                                        Kế hoạch tuần: @p.WeeklyPlanSummary
-                                    </small>
+                                    <a asp-area="" asp-controller="InternshipReports" asp-action="Download" asp-route-id="@p.CompanyEvaluationReportId.Value" class="outline-button" style="padding:4px 10px; font-size:11px;">Tải phiếu đánh giá</a>
+                                    <div class="muted" style="font-size:11px; margin-top:2px;">@p.CompanyEvaluationFileName</div>
+                                }
+                                else
+                                {
+                                    <span class="status-pill status-pending" style="font-size:11px;">Chưa nộp</span>
                                 }
                             </td>
                             <td>
@@ -128,12 +213,12 @@
                             <td style="text-align:right;">
                                 @if (facultyRubric is null)
                                 {
-                                    <span class="muted">Chưa có rubric giảng viên</span>
+                                    <span class="muted">Chưa có phiếu chấm giảng viên</span>
                                 }
                                 else
                                 {
                                     <details class="internship-grade-details">
-                                        <summary>@(p.FacultyScore.HasValue ?"Sửa đánh giá" :"Đánh giá theo rubric")</summary>
+                                        <summary>@(p.FacultyScore.HasValue ?"Sửa đánh giá" :"Chấm theo phiếu chấm")</summary>
                                         <form asp-action="Evaluate" method="post" class="internship-rubric-form">
                                             <input type="hidden" name="placementId" value="@p.Id" />
                                             <input type="hidden" name="rubricId" value="@facultyRubric.Id" />
@@ -163,12 +248,15 @@
                     }
                 </tbody>
             </table>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-top:1px solid #e2e8f0; font-size:13px; color:#64748b;">
+                <span>Tổng số: <strong>@Model.Count</strong> bản ghi</span>
+            </div>
         </div>
     }
 </section>
 
 <section class="panel" style="margin-top:18px;">
-    <div class="panel-heading"><div><h2>Báo cáo cần theo dõi (@reports.Count)</h2><p>Tệp và nhận xét được lưu theo từng phiên bản nộp.</p></div></div>
+    <div class="panel-heading"><div><h2>Báo cáo cần theo dõi</h2></div></div>
     @if (reports.Count == 0)
     {
         <p class="muted">Chưa có báo cáo thực tập được nộp.</p>
@@ -179,7 +267,7 @@
             @foreach (var report in reports)
             {
                 <article class="internship-report-row">
-                    <div><strong>@report.Placement.Student.FullName · @(report.Kind == InternshipReportKind.Final ?"Báo cáo cuối kỳ" : report.PeriodLabel)</strong><small>Phiên bản @report.VersionNumber · @report.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(report.IsLate ?"Nộp trễ" :"Đúng hạn")</small></div>
+                    <div><strong>@report.Placement.Student.FullName · @(report.Kind == InternshipReportKind.Final ? "Báo cáo cuối kỳ" : report.Kind == InternshipReportKind.CompanyEvaluation ? "Báo cáo đánh giá của công ty" : report.PeriodLabel)</strong><small>Phiên bản @report.VersionNumber · @report.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @(report.IsLate ?"Nộp trễ" :"Đúng hạn")</small></div>
                     <a asp-area="" asp-controller="InternshipReports" asp-action="Download" asp-route-id="@report.Id" class="outline-button">Tải tệp</a>
                     <form asp-area="" asp-controller="InternshipReports" asp-action="Review" method="post" class="internship-report-feedback-form">
                         <input type="hidden" name="id" value="@report.Id" />
@@ -194,7 +282,7 @@
 </section>
 
 <section class="panel" style="margin-top:18px;">
-    <div class="panel-heading"><div><h2>Nhật ký thực tập (@logs.Count)</h2></div></div>
+    <div class="panel-heading"><div><h2>Nhật ký thực tập</h2></div></div>
     @if (logs.Count == 0)
     {
         <p class="muted">Chưa có nhật ký thực tập được ghi.</p>

@@ -54,9 +54,10 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
             var canSubmit = team.TopicId is not null && (milestone.DueAt >= now || makeupMilestoneIds.Contains(milestone.Id));
             var status = latest is null
                 ? milestone.DueAt < now ? "Quá hạn" : "Chưa nộp"
-                : latest.IsLate ? "Đã nộp muộn"
-                : latest.FeedbackAt.HasValue ? "Đã nhận xét" : "Chờ nhận xét";
-            return new StudentMilestoneStatus(milestone.Id, milestone.Title, milestone.DueAt,
+                : latest.ReviewStatus == SubmissionReviewStatus.Accepted ? "Đã đạt"
+                : latest.ReviewStatus == SubmissionReviewStatus.RevisionRequested ? "Yêu cầu nộp lại"
+                : latest.IsLate ? "Nộp muộn · chờ duyệt" : "Đã nộp · chờ duyệt";
+            return new StudentMilestoneStatus(milestone.Id, milestone.Title, latest?.EffectiveDeadlineAt ?? milestone.DueAt,
                 latest?.VersionNumber, latest?.IsLate ?? false, latest?.FeedbackAt.HasValue ?? false, canSubmit, status);
         }).ToList();
         return View(items);
@@ -85,7 +86,7 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
         return View(new SubmissionCreateViewModel());
     }
 
-    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(11 * 1024 * 1024)]
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(51 * 1024 * 1024)]
     public async Task<IActionResult> Create(SubmissionCreateViewModel model, IFormFile? file, Guid? semesterId, CancellationToken cancellationToken)
     {
         ViewData["Nav"] = "submissions";
@@ -111,13 +112,19 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
             ModelState.AddModelError(string.Empty, "Nhóm cần đăng ký đề tài trước khi nộp báo cáo.");
             return View(model);
         }
-        if (file is null || file.Length == 0)
-            ModelState.AddModelError(string.Empty, "Vui lòng chọn tệp để nộp.");
-        else if (file.Length > 10 * 1024 * 1024)
-            ModelState.AddModelError(string.Empty, "Tệp tối đa 10 MB.");
-        else if (!IsAllowed(file.FileName)
-            || !await UploadedFileValidator.HasExpectedContentAsync(file, cancellationToken))
-            ModelState.AddModelError(string.Empty, "Tệp phải đúng định dạng PDF, Word hoặc ZIP.");
+        var hasFile = file is { Length: > 0 };
+        var hasLink = !string.IsNullOrWhiteSpace(model.RepositoryUrl)
+            || !string.IsNullOrWhiteSpace(model.DriveUrl) || !string.IsNullOrWhiteSpace(model.DemoUrl);
+        if (!hasFile && !hasLink)
+            ModelState.AddModelError(string.Empty, "Đính kèm tệp hoặc nhập ít nhất một liên kết.");
+        if (hasFile && file!.Length > 50 * 1024 * 1024)
+            ModelState.AddModelError(string.Empty, "Tệp tối đa 50 MB.");
+        else if (hasFile && (!IsAllowed(file!.FileName)
+            || !await UploadedFileValidator.HasExpectedContentAsync(file, cancellationToken)))
+            ModelState.AddModelError(string.Empty, "Tệp phải đúng định dạng PDF, DOCX, ZIP hoặc RAR.");
+        ValidateWebLink(nameof(model.RepositoryUrl), model.RepositoryUrl);
+        ValidateWebLink(nameof(model.DriveUrl), model.DriveUrl);
+        ValidateWebLink(nameof(model.DemoUrl), model.DemoUrl);
         if (model.MilestoneId == Guid.Empty)
             ModelState.AddModelError(nameof(model.MilestoneId), "Vui lòng chọn mốc nộp bài.");
         if (!ModelState.IsValid)
@@ -142,10 +149,10 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
             return View(model);
         }
 
-        var stored = $"{Guid.NewGuid():N}{Path.GetExtension(file!.FileName)}";
+        var stored = hasFile ? $"{Guid.NewGuid():N}{Path.GetExtension(file!.FileName)}" : "";
         var folder = Path.Combine(environment.ContentRootPath, "App_Data", "submissions");
-        Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, stored);
+        if (hasFile) Directory.CreateDirectory(folder);
+        var path = hasFile ? Path.Combine(folder, stored) : "";
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
@@ -159,8 +166,9 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
                 .Where(item => item.TeamId == team.Id && item.MilestoneId == model.MilestoneId)
                 .Select(item => (int?)item.VersionNumber)
                 .MaxAsync() ?? 0;
-            await using (var stream = System.IO.File.Create(path))
-                await file.CopyToAsync(stream);
+            if (hasFile)
+                await using (var stream = System.IO.File.Create(path))
+                    await file!.CopyToAsync(stream, cancellationToken);
 
             var submission = new Submission
             {
@@ -168,10 +176,15 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
                 TeamId = team.Id,
                 MilestoneId = model.MilestoneId,
                 SubmittedById = User.GetUserId(),
-                OriginalFileName = Path.GetFileName(file.FileName),
+                OriginalFileName = hasFile ? Path.GetFileName(file!.FileName) : "Nộp qua liên kết",
                 StoredFileName = stored,
+                RepositoryUrl = (model.RepositoryUrl ?? "").Trim(),
+                DriveUrl = (model.DriveUrl ?? "").Trim(),
+                DemoUrl = (model.DemoUrl ?? "").Trim(),
                 VersionNumber = latestVersion + 1,
-                IsLate = submittedAt > milestone.DueAt,
+                ReviewStatus = SubmissionReviewStatus.PendingReview,
+                EffectiveDeadlineAt = makeupPermission?.ClosesAt ?? milestone.DueAt,
+                IsLate = submittedAt > (makeupPermission?.ClosesAt ?? milestone.DueAt),
                 LateSubmissionAuthorized = makeupPermission is not null,
                 Note = model.Note.Trim(),
                 SubmittedAt = submittedAt
@@ -185,14 +198,14 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
         }
         catch (DbUpdateException)
         {
-            if (System.IO.File.Exists(path))
+            if (path.Length > 0 && System.IO.File.Exists(path))
                 System.IO.File.Delete(path);
             ModelState.AddModelError(string.Empty, "Không lưu được bài nộp. Hãy tải lại trang và thử lại.");
             return View(model);
         }
         catch
         {
-            if (System.IO.File.Exists(path))
+            if (path.Length > 0 && System.IO.File.Exists(path))
                 System.IO.File.Delete(path);
             throw;
         }
@@ -208,7 +221,8 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
                 && row.Team.Members.Any(member => member.StudentId == studentId));
         if (item is null)
             return NotFound();
-        var path = Path.Combine(environment.ContentRootPath, "App_Data", "submissions", item.StoredFileName);
+        if (string.IsNullOrWhiteSpace(item.StoredFileName)) return NotFound();
+        var path = Path.Combine(environment.ContentRootPath, "App_Data", "submissions", Path.GetFileName(item.StoredFileName));
         if (!System.IO.File.Exists(path))
             return NotFound();
         return PhysicalFile(path, "application/octet-stream", item.OriginalFileName);
@@ -241,6 +255,14 @@ public sealed class SubmissionsController(AppDbContext db, IWebHostEnvironment e
     private static bool IsAllowed(string fileName)
     {
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        return ext is ".pdf" or ".doc" or ".docx" or ".zip";
+        return ext is ".pdf" or ".docx" or ".zip" or ".rar";
+    }
+
+    private void ValidateWebLink(string key, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("http" or "https"))
+            ModelState.AddModelError(key, "Liên kết phải bắt đầu bằng https:// hoặc http://.");
     }
 }

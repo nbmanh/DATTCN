@@ -14,6 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<SemesterStudentRecord> SemesterStudentRecords => Set<SemesterStudentRecord>();
+    public DbSet<CourseClass> CourseClasses => Set<CourseClass>();
     public DbSet<SemesterLecturerCapacity> SemesterLecturerCapacities => Set<SemesterLecturerCapacity>();
     public DbSet<Milestone> Milestones => Set<Milestone>();
     public DbSet<Submission> Submissions => Set<Submission>();
@@ -35,11 +36,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<InternshipPlacement> InternshipPlacements => Set<InternshipPlacement>();
     public DbSet<InternshipPlacementEvent> InternshipPlacementEvents => Set<InternshipPlacementEvent>();
     public DbSet<InternshipWeeklyPlan> InternshipWeeklyPlans => Set<InternshipWeeklyPlan>();
+    public DbSet<InternshipLogWeek> InternshipLogWeeks => Set<InternshipLogWeek>();
     public DbSet<InternshipLog> InternshipLogs => Set<InternshipLog>();
     public DbSet<InternshipReport> InternshipReports => Set<InternshipReport>();
     public DbSet<InternshipRecordComment> InternshipRecordComments => Set<InternshipRecordComment>();
     public DbSet<InternshipEvaluation> InternshipEvaluations => Set<InternshipEvaluation>();
     public DbSet<InternshipEvaluationGrade> InternshipEvaluationGrades => Set<InternshipEvaluationGrade>();
+    public DbSet<StudentCompanyFeedback> StudentCompanyFeedbacks => Set<StudentCompanyFeedback>();
+    public DbSet<SelfFoundInternshipRequest> SelfFoundInternshipRequests => Set<SelfFoundInternshipRequest>();
+    public DbSet<RubricCriterionLevel> RubricCriterionLevels => Set<RubricCriterionLevel>();
     public DbSet<InternshipMatchingRun> InternshipMatchingRuns => Set<InternshipMatchingRun>();
     public DbSet<InternshipMatchingAssignment> InternshipMatchingAssignments => Set<InternshipMatchingAssignment>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
@@ -59,6 +64,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<GuidanceMeetingEvent> GuidanceMeetingEvents => Set<GuidanceMeetingEvent>();
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
     public DbSet<LecturerProfile> LecturerProfiles => Set<LecturerProfile>();
+    public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+    public DbSet<BannerAd> BannerAds => Set<BannerAd>();
+    public DbSet<DepartmentContactSetting> ContactSettings => Set<DepartmentContactSetting>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -146,7 +154,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         model.Entity<Topic>().HasOne(x => x.Lecturer).WithMany().HasForeignKey(x => x.LecturerId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Topic>().HasOne(x => x.Semester).WithMany(x => x.Topics).HasForeignKey(x => x.SemesterId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Topic>().HasOne(x => x.CourseClass).WithMany(x => x.Topics).HasForeignKey(x => x.CourseClassId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Topic>().HasIndex(x => new { x.SemesterId, x.Status });
+        model.Entity<Topic>().HasIndex(x => new { x.CourseClassId, x.Status });
         model.Entity<Topic>().Property(x => x.Title).HasMaxLength(250);
         model.Entity<Topic>().Property(x => x.Field).HasMaxLength(150);
         model.Entity<Topic>().Property(x => x.ReferenceStoredFileName).HasMaxLength(260);
@@ -172,14 +182,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         model.Entity<SemesterStudentRecord>().HasOne(x => x.Semester).WithMany().HasForeignKey(x => x.SemesterId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<SemesterStudentRecord>().HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<SemesterStudentRecord>().HasOne(x => x.CourseClass).WithMany(x => x.StudentRecords).HasForeignKey(x => x.CourseClassId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<SemesterStudentRecord>().HasOne(x => x.Lecturer).WithMany().HasForeignKey(x => x.LecturerId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<SemesterStudentRecord>().HasIndex(x => new { x.SemesterId, x.StudentId }).IsUnique();
         model.Entity<SemesterStudentRecord>().Property(x => x.Score).HasPrecision(5, 2);
         model.Entity<SemesterStudentRecord>().Property(x => x.Note).HasMaxLength(1000);
         model.Entity<SemesterStudentRecord>().ToTable(t => t.HasCheckConstraint("CK_SemesterStudentRecords_Score", "[Score] IS NULL OR ([Score] >= 0 AND [Score] <= 10)"));
 
+        model.Entity<CourseClass>().HasOne(x => x.Semester).WithMany(x => x.CourseClasses).HasForeignKey(x => x.SemesterId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<CourseClass>().HasOne(x => x.Lecturer).WithMany().HasForeignKey(x => x.LecturerId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<CourseClass>().Property(x => x.Name).HasMaxLength(120);
+        model.Entity<CourseClass>().Property(x => x.Code).HasMaxLength(50);
+        model.Entity<CourseClass>().Property(x => x.MaxTeamSize).HasDefaultValue(3);
+        model.Entity<CourseClass>().HasIndex(x => new { x.SemesterId, x.Name }).IsUnique();
+
         model.Entity<Milestone>().HasOne(x => x.Semester).WithMany(x => x.Milestones).HasForeignKey(x => x.SemesterId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<Milestone>().Property(x => x.Title).HasMaxLength(180);
+        model.Entity<Milestone>().Property(x => x.ProgressWeight).HasPrecision(5, 2);
         model.Entity<Milestone>().HasIndex(x => new { x.SemesterId, x.SortOrder });
 
         model.Entity<Submission>().HasOne(x => x.Team).WithMany(x => x.Submissions).HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
@@ -190,6 +209,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<Submission>().Property(x => x.OriginalFileName).HasMaxLength(260);
         model.Entity<Submission>().Property(x => x.StoredFileName).HasMaxLength(260);
         model.Entity<Submission>().Property(x => x.Feedback).HasMaxLength(2000);
+        model.Entity<Submission>().Property(x => x.RepositoryUrl).HasMaxLength(1000);
+        model.Entity<Submission>().Property(x => x.DriveUrl).HasMaxLength(1000);
+        model.Entity<Submission>().Property(x => x.DemoUrl).HasMaxLength(1000);
+        model.Entity<Submission>().Property(x => x.ReviewStatus).HasDefaultValue(SubmissionReviewStatus.PendingReview);
         model.Entity<Submission>().Property(x => x.VersionNumber).HasDefaultValue(1);
         model.Entity<Submission>().Property(x => x.SimilarityPercent).HasPrecision(5, 2);
         model.Entity<Submission>().Property(x => x.PlagiarismProvider).HasMaxLength(80);
@@ -212,6 +235,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<RubricCriterion>().Property(x => x.WeightPercentage).HasPrecision(5, 2);
         model.Entity<RubricCriterion>().Property(x => x.MaxScore).HasPrecision(5, 2);
         model.Entity<RubricCriterion>().ToTable(t => t.HasCheckConstraint("CK_RubricCriteria_Weight", "[WeightPercentage] > 0 AND [WeightPercentage] <= 100"));
+        model.Entity<RubricCriterionLevel>().HasOne(x => x.Criterion).WithMany(x => x.Levels).HasForeignKey(x => x.CriterionId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<RubricCriterionLevel>().Property(x => x.LevelName).HasMaxLength(50);
+        model.Entity<RubricCriterionLevel>().Property(x => x.MinScore).HasPrecision(4, 2);
+        model.Entity<RubricCriterionLevel>().Property(x => x.MaxScore).HasPrecision(4, 2);
+        model.Entity<RubricCriterionLevel>().Property(x => x.Description).HasMaxLength(1000);
 
         model.Entity<Evaluation>().HasOne(x => x.Team).WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Evaluation>().HasOne(x => x.Lecturer).WithMany().HasForeignKey(x => x.LecturerId).OnDelete(DeleteBehavior.Restrict);
@@ -255,6 +283,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<MatchingAssignment>().HasIndex(x => new { x.MatchingRunId, x.StudentId }).IsUnique();
 
         model.Entity<Company>().Property(x => x.Name).HasMaxLength(200);
+        model.Entity<Company>().Property(x => x.TaxCode).HasMaxLength(30);
+        model.Entity<Semester>().Property(x => x.RequiredInternshipWeeks).HasDefaultValue(12);
         model.Entity<Company>().Property(x => x.Industry).HasMaxLength(150);
         model.Entity<Company>().Property(x => x.ContactEmail).HasMaxLength(256);
         model.Entity<InternshipOpportunity>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -283,6 +313,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<InternshipPlacement>().HasOne(x => x.Opportunity).WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.SetNull);
         model.Entity<InternshipPlacement>().HasOne(x => x.FacultyAdvisor).WithMany().HasForeignKey(x => x.FacultyAdvisorId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<InternshipPlacement>().HasOne(x => x.CompanyMentor).WithMany().HasForeignKey(x => x.CompanyMentorId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<InternshipPlacement>().Property(x => x.PositionTitle).HasMaxLength(200);
+        model.Entity<InternshipPlacement>().Property(x => x.JobDescription).HasMaxLength(3000);
+        model.Entity<InternshipPlacement>().Property(x => x.AcceptanceLetterStoredFileName).HasMaxLength(260);
+        model.Entity<InternshipPlacement>().Property(x => x.AcceptanceLetterOriginalFileName).HasMaxLength(260);
+        model.Entity<InternshipPlacement>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.AcceptanceConfirmedByCompanyId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<InternshipPlacementEvent>().Property(x => x.Action).HasMaxLength(120);
         model.Entity<InternshipPlacementEvent>().Property(x => x.Note).HasMaxLength(2000);
         model.Entity<InternshipPlacementEvent>().HasIndex(x => new { x.PlacementId, x.CreatedAt });
@@ -298,9 +333,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             "CK_InternshipWeeklyPlans_WeekNumber", "[WeekNumber] >= 1 AND [WeekNumber] <= 52"));
         model.Entity<InternshipWeeklyPlan>().HasOne(x => x.Placement).WithMany(x => x.WeeklyPlans)
             .HasForeignKey(x => x.PlacementId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<InternshipLogWeek>().HasIndex(x => new { x.PlacementId, x.WeekNumber }).IsUnique();
+        model.Entity<InternshipLogWeek>().ToTable(table => table.HasCheckConstraint(
+            "CK_InternshipLogWeeks_WeekNumber", "[WeekNumber] >= 1 AND [WeekNumber] <= 52"));
+        model.Entity<InternshipLogWeek>().HasOne(x => x.Placement).WithMany(x => x.LogWeeks)
+            .HasForeignKey(x => x.PlacementId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<InternshipPlacement>().HasIndex(x => new { x.SemesterId, x.StudentId }).IsUnique();
         model.Entity<InternshipLog>().HasOne(x => x.Placement).WithMany().HasForeignKey(x => x.PlacementId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<InternshipLog>().Property(x => x.WorkDescription).HasMaxLength(3000);
+        model.Entity<InternshipLog>().Property(x => x.TechnologiesUsed).HasMaxLength(1000);
+        model.Entity<InternshipLog>().Property(x => x.EvidenceUrl).HasMaxLength(1000);
         model.Entity<InternshipLog>().Property(x => x.WorkHours).HasPrecision(4, 2);
         model.Entity<InternshipLog>().ToTable(table => table.HasCheckConstraint(
             "CK_InternshipLogs_WorkHours", "[WorkHours] >= 0 AND [WorkHours] <= 24"));
@@ -309,6 +351,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<InternshipReport>().Property(x => x.PeriodLabel).HasMaxLength(120);
         model.Entity<InternshipReport>().Property(x => x.OriginalFileName).HasMaxLength(260);
         model.Entity<InternshipReport>().Property(x => x.StoredFileName).HasMaxLength(260);
+        model.Entity<InternshipReport>().Property(x => x.SlideOriginalFileName).HasMaxLength(260);
+        model.Entity<InternshipReport>().Property(x => x.SlideStoredFileName).HasMaxLength(260);
         model.Entity<InternshipReport>().Property(x => x.Feedback).HasMaxLength(2000);
         model.Entity<InternshipReport>().ToTable(t => t.HasCheckConstraint("CK_InternshipReports_VersionNumber", "[VersionNumber] > 0"));
         model.Entity<InternshipRecordComment>().Property(x => x.Body).HasMaxLength(3000);
@@ -328,6 +372,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<InternshipEvaluationGrade>().HasIndex(x => new { x.EvaluationId, x.CriterionId }).IsUnique();
         model.Entity<InternshipEvaluationGrade>().Property(x => x.Score).HasPrecision(5, 2);
         model.Entity<InternshipEvaluationGrade>().Property(x => x.Comment).HasMaxLength(1000);
+
+        model.Entity<StudentCompanyFeedback>().HasOne(x => x.Placement).WithMany().HasForeignKey(x => x.PlacementId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<StudentCompanyFeedback>().HasIndex(x => x.PlacementId).IsUnique();
+        model.Entity<StudentCompanyFeedback>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_StudentCompanyFeedback_Quality", "[RatingTrainingQuality] >= 1 AND [RatingTrainingQuality] <= 5");
+            t.HasCheckConstraint("CK_StudentCompanyFeedback_Env", "[RatingWorkingEnvironment] >= 1 AND [RatingWorkingEnvironment] <= 5");
+        });
+
+        model.Entity<SelfFoundInternshipRequest>().HasOne(x => x.Semester).WithMany().HasForeignKey(x => x.SemesterId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<SelfFoundInternshipRequest>().HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<SelfFoundInternshipRequest>().Property(x => x.CompanyName).HasMaxLength(250);
+        model.Entity<SelfFoundInternshipRequest>().Property(x => x.MentorContactName).HasMaxLength(150);
+        model.Entity<SelfFoundInternshipRequest>().Property(x => x.MentorContactPhone).HasMaxLength(20);
+        model.Entity<SelfFoundInternshipRequest>().Property(x => x.AcceptanceLetterUrl).HasMaxLength(500);
 
         model.Entity<Announcement>().Property(x => x.Title).HasMaxLength(220);
         model.Entity<Announcement>().HasIndex(x => x.CreatedAt);

@@ -5,17 +5,26 @@
     <label asp-for="MilestoneId"></label>
     <select class="hub-input" asp-for="MilestoneId" asp-items="ViewBag.Milestones"></select>
     <span asp-validation-for="MilestoneId" class="field-error"></span>
-    <label>Tệp nộp</label>
+    <label>Tệp nộp (không bắt buộc nếu có liên kết)</label>
     <label class="upload-dropzone" data-upload-zone>
-        <input type="file" name="file" accept=".pdf,.doc,.docx,.zip" aria-label="Chọn tệp nộp" aria-describedby="upload-guidance" data-upload-input />
+        <input type="file" name="file" accept=".pdf,.docx,.zip,.rar" aria-label="Chọn tệp nộp" aria-describedby="upload-guidance" data-upload-input />
         <span class="upload-icon" aria-hidden="true"><svg><use href="#icon-upload" /></svg></span>
         <span class="upload-copy">
             <strong>Kéo tệp vào đây hoặc <em>chọn từ thiết bị</em></strong>
-            <small id="upload-guidance">PDF, Word hoặc ZIP · tối đa 10 MB</small>
+            <small id="upload-guidance">PDF, DOCX, ZIP hoặc RAR · tối đa 50 MB</small>
             <small class="upload-file-name" data-file-name role="status" aria-live="polite">Chưa chọn tệp</small>
         </span>
         <span class="upload-check" aria-hidden="true"><svg><use href="#icon-check" /></svg></span>
     </label>
+    <label asp-for="RepositoryUrl"></label>
+    <input class="hub-input" asp-for="RepositoryUrl" type="url" placeholder="https://github.com/..." />
+    <span asp-validation-for="RepositoryUrl" class="field-error"></span>
+    <label asp-for="DriveUrl"></label>
+    <input class="hub-input" asp-for="DriveUrl" type="url" placeholder="https://drive.google.com/..." />
+    <span asp-validation-for="DriveUrl" class="field-error"></span>
+    <label asp-for="DemoUrl"></label>
+    <input class="hub-input" asp-for="DemoUrl" type="url" placeholder="https://..." />
+    <span asp-validation-for="DemoUrl" class="field-error"></span>
     <label asp-for="Note"></label>
     <textarea class="hub-input hub-area" asp-for="Note"></textarea>
     <div class="form-actions"><button class="primary-button" type="submit">Gửi bài</button><a class="outline-button" asp-action="Index" asp-route-semesterId="@ViewBag.SemesterId">Hủy</a></div>

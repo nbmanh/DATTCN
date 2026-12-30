@@ -12,6 +12,18 @@ namespace ProjectHub.Web.Controllers;
 public sealed class InternshipReportsController(AppDbContext db, UserManager<AppUser> users, IWebHostEnvironment environment) : Controller
 {
     [HttpGet]
+    public async Task<IActionResult> DownloadAcceptanceLetter(Guid placementId, CancellationToken ct)
+    {
+        var placement = await db.InternshipPlacements.Include(item => item.Semester)
+            .FirstOrDefaultAsync(item => item.Id == placementId, ct);
+        if (placement is null || string.IsNullOrWhiteSpace(placement.AcceptanceLetterStoredFileName)
+            || !await CanViewPlacementAsync(placement, ct)) return NotFound();
+        var path = Path.Combine(environment.ContentRootPath, "App_Data", "internship-acceptance", Path.GetFileName(placement.AcceptanceLetterStoredFileName));
+        if (!System.IO.File.Exists(path)) return NotFound();
+        return PhysicalFile(path, "application/octet-stream", placement.AcceptanceLetterOriginalFileName);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Download(Guid id, CancellationToken ct)
     {
         var report = await db.InternshipReports.Include(x => x.Placement).ThenInclude(x => x.Company)
@@ -21,6 +33,17 @@ public sealed class InternshipReportsController(AppDbContext db, UserManager<App
         var path = Path.Combine(environment.ContentRootPath, "App_Data", "internship-reports", Path.GetFileName(report.StoredFileName));
         if (!System.IO.File.Exists(path)) return NotFound();
         return PhysicalFile(path, "application/octet-stream", report.OriginalFileName);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadSlide(Guid id, CancellationToken ct)
+    {
+        var report = await db.InternshipReports.Include(x => x.Placement).ThenInclude(x => x.Semester)
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (report is null || string.IsNullOrWhiteSpace(report.SlideStoredFileName) || !await CanViewAsync(report, ct)) return NotFound();
+        var path = Path.Combine(environment.ContentRootPath, "App_Data", "internship-reports", Path.GetFileName(report.SlideStoredFileName));
+        if (!System.IO.File.Exists(path)) return NotFound();
+        return PhysicalFile(path, "application/octet-stream", report.SlideOriginalFileName);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -61,6 +84,17 @@ public sealed class InternshipReportsController(AppDbContext db, UserManager<App
         var user = await users.GetUserAsync(User);
         return !string.IsNullOrWhiteSpace(user?.Department)
             && string.Equals(user.Department.Trim(), report.Placement.Semester.Department, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<bool> CanViewPlacementAsync(InternshipPlacement placement, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (User.IsInRole("Admin") || User.IsInRole("TrainingManager") || placement.StudentId == userId
+            || placement.FacultyAdvisorId == userId || placement.CompanyMentorId == userId) return true;
+        if (!User.IsInRole("DepartmentHead")) return false;
+        var user = await users.GetUserAsync(User);
+        return !string.IsNullOrWhiteSpace(user?.Department)
+            && string.Equals(user.Department.Trim(), placement.Semester.Department, StringComparison.OrdinalIgnoreCase);
     }
 
     private IActionResult RedirectToRoleHome() => User.IsInRole("EnterpriseMentor")

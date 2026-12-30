@@ -11,3 +11,10 @@ public sealed class MockPlagiarismService : IPlagiarismService
         return new PlagiarismCheckResult(value / 100m, "Mô phỏng", DateTimeOffset.UtcNow);
     }
 }
+
+
+public sealed class UnconfiguredPlagiarismService : IPlagiarismService
+{
+    public Task<PlagiarismCheckResult> CheckAsync(Stream document, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("Dịch vụ kiểm tra đạo văn chính thức chưa được cấu hình cho môi trường Production.");
+}

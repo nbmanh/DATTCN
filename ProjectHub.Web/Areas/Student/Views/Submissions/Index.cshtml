@@ -1,6 +1,6 @@
 ﻿@model IReadOnlyList<Submission>
 <div class="welcome-row">
-    <div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Bài nộp</h1><p>Lưu phiên bản mới mỗi lần nộp. PDF, Word hoặc ZIP, tối đa 10 MB.</p></div>
+    <div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Bài nộp</h1><p>Nộp tệp hoặc liên kết; mỗi lần gửi được lưu thành một phiên bản.</p></div>
     @if (ViewBag.CanSubmit as bool? == true)
     {
         <a class="primary-button" asp-action="Create" asp-route-semesterId="@ViewBag.SemesterId">+ Nộp bài</a>
@@ -24,9 +24,9 @@
         <div class="table-wrap"><table class="hub-table"><thead><tr><th>Mốc</th><th>Hạn nộp</th><th>Phiên bản mới nhất</th><th>Trạng thái</th></tr></thead><tbody>
         @foreach (var milestone in milestoneStatuses)
         {
-            var statusClass = milestone.Status is "Quá hạn" or "Đã nộp muộn" ? "status-rejected"
-                : milestone.Status == "Đã nhận xét" ? "status-approved"
-                : milestone.Status == "Chờ nhận xét" ? "status-pending" : "status-open";
+            var statusClass = milestone.Status is "Quá hạn" or "Nộp muộn · chờ duyệt" or "Yêu cầu nộp lại" ? "status-rejected"
+                : milestone.Status == "Đã đạt" ? "status-approved"
+                : milestone.Status == "Đã nộp · chờ duyệt" ? "status-pending" : "status-open";
             <tr><td><strong>@milestone.Title</strong></td><td>@milestone.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@(milestone.LatestVersion.HasValue ? $"v{milestone.LatestVersion}" : "—")</td><td><span class="status-pill @statusClass">@milestone.Status</span></td></tr>
         }
         </tbody></table></div>
@@ -47,8 +47,11 @@
                 <tr>
                     <td><strong>@item.Milestone.Title</strong></td>
                     <td>v@item.VersionNumber</td>
-                    <td><a asp-action="Download" asp-route-id="@item.Id">@item.OriginalFileName</a><br /><small>@(string.IsNullOrWhiteSpace(item.Note) ?"" : item.Note)</small></td>
-                    <td>@(item.IsLate ?"Nộp muộn" :"Đúng hạn")</td>
+                    <td>@if (!string.IsNullOrWhiteSpace(item.StoredFileName)){<a asp-action="Download" asp-route-id="@item.Id">@item.OriginalFileName</a>}else{@item.OriginalFileName}<br />
+                        @if (!string.IsNullOrWhiteSpace(item.RepositoryUrl)){<a href="@item.RepositoryUrl" target="_blank" rel="noopener">Mã nguồn</a>} 
+                        @if (!string.IsNullOrWhiteSpace(item.DriveUrl)){<a href="@item.DriveUrl" target="_blank" rel="noopener">Drive</a>} 
+                        @if (!string.IsNullOrWhiteSpace(item.DemoUrl)){<a href="@item.DemoUrl" target="_blank" rel="noopener">Demo</a>}<br /><small>@(string.IsNullOrWhiteSpace(item.Note) ?"" : item.Note)</small></td>
+                    <td>@(item.ReviewStatus switch { SubmissionReviewStatus.Accepted => "Đã đạt", SubmissionReviewStatus.RevisionRequested => "Yêu cầu nộp lại", _ => item.IsLate ? "Nộp muộn · chờ duyệt" : "Đã nộp · chờ duyệt" })</td>
                     <td>@(string.IsNullOrWhiteSpace(item.Feedback) ?"Chưa có nhận xét" : item.Feedback)<br />
                         @if (item.FeedbackAt.HasValue)
                         {

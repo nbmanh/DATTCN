@@ -22,6 +22,18 @@ public sealed class RubricCriterion
     public string LevelDescriptions { get; set; } = "";
     public decimal WeightPercentage { get; set; }
     public decimal MaxScore { get; set; } = 10;
+    public ICollection<RubricCriterionLevel> Levels { get; set; } = new List<RubricCriterionLevel>();
+}
+
+public sealed class RubricCriterionLevel
+{
+    public Guid Id { get; set; }
+    public Guid CriterionId { get; set; }
+    public RubricCriterion Criterion { get; set; } = null!;
+    public required string LevelName { get; set; }
+    public decimal MinScore { get; set; }
+    public decimal MaxScore { get; set; }
+    public string Description { get; set; } = "";
 }
 
 public sealed class Evaluation

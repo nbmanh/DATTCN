@@ -1,108 +1,414 @@
-@model IReadOnlyList<Team>
+@using ProjectHub.Web.ViewModels
+@using ProjectHub.Web.Models.Entities
 @{
-    var lecturers = (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Lecturers;
+    var councils = ViewBag.Councils as IReadOnlyList<DefenseCouncilGroupItem> ?? new List<DefenseCouncilGroupItem>();
+    var unassigned = ViewBag.UnassignedTeams as IReadOnlyList<UnassignedTeamItem> ?? new List<UnassignedTeamItem>();
+    var workloads = ViewBag.LecturerWorkloads as IReadOnlyList<LecturerWorkloadItem> ?? new List<LecturerWorkloadItem>();
+    var lecturers = ViewBag.Lecturers as IEnumerable<SelectListItem> ?? new List<SelectListItem>();
+    var selectedSemId = ViewBag.SelectedSemesterId as Guid?;
+    var totalAssignedTeams = councils.Sum(c => c.Teams.Count);
+    var totalTeams = totalAssignedTeams + unassigned.Count;
 }
 
-<section class="page-heading">
-    <div>
-        <span class="eyebrow">ĐỒ ÁN</span>
-        <h1>Lịch bảo vệ và hội đồng</h1>
+<div class="welcome-row role-hero admin-hero" style="margin-bottom:20px;">
+    <div class="role-hero-copy">
+        <span class="eyebrow">QUẢN LÝ BẢO VỆ ĐỒ ÁN TỐT NGHIỆP</span>
+        <h1>Hội đồng chấm đồ án &amp; Lịch báo cáo</h1>
+        <p>Phân công giảng viên chấm và xếp ca bảo vệ cho các nhóm đủ điều kiện.</p>
     </div>
-</section>
+    @if (selectedSemId.HasValue)
+    {
+        <div class="role-hero-actions">
+            <a class="outline-button" asp-action="ExportCommittee" asp-route-semesterId="@selectedSemId.Value">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                Xuất lịch bảo vệ (.xlsx)
+            </a>
+        </div>
+    }
+</div>
 
 @if ((bool)ViewBag.HasActiveSemesters)
 {
-<form method="get" class="panel form-grid" aria-label="Chọn đợt đồ án">
-    <label>Đợt đồ án
-        <select name="semesterId" asp-items="ViewBag.Semesters" required>
-            <option value="">Chọn đợt</option>
-        </select>
-    </label>
-    <button class="button-secondary" type="submit">Xem lịch</button>
-</form>
-@if (ViewBag.SelectedSemesterId is Guid selectedSemesterId)
-{
-    <div class="toolbar" style="margin-top:12px;">
-        <a class="button-secondary" asp-action="ExportCommittee" asp-route-semesterId="@selectedSemesterId">Tải danh sách hội đồng (.xlsx)</a>
-    </div>
-}
-}
-
-@if (Model.Count == 0)
-{
-    <section class="panel">
-        <div class="empty-state spacious">
-            <strong>@((bool)ViewBag.HasActiveSemesters ?"Chưa có nhóm đăng ký đề tài trong đợt này" :"Chưa có đợt đồ án đang mở")</strong>
-        </div>
+    <section class="panel" style="margin-bottom:20px; padding:14px 20px;">
+        <form method="get" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <label style="font-weight:600; font-size:0.92em; margin:0;">Đợt đồ án:</label>
+            <select name="semesterId" asp-items="ViewBag.Semesters" class="hub-input" style="min-width:320px;" onchange="this.form.submit()">
+                <option value="">-- Chọn đợt đồ án --</option>
+            </select>
+            <button class="outline-button" type="submit">Chọn đợt</button>
+        </form>
     </section>
 }
-else
+
+@if (selectedSemId.HasValue)
 {
-    @foreach (var team in Model)
-    {
-        var session = team.DefenseSession;
-        var selectedMembers = session?.Committee.Select(member => member.LecturerId).ToHashSet() ?? [];
-        <section class="panel" aria-labelledby="defense-team-@team.Id">
-            <h2 id="defense-team-@team.Id">@team.Topic?.Title — @team.Name</h2>
-            <p>@team.Leader.FullName — @(session is null ?"Chưa xếp lịch" : $"{session.StartsAt.ToLocalTime():dd/MM/yyyy HH:mm}—{session.EndsAt.ToLocalTime():HH:mm} — {session.Room}")</p>
+    <!-- THỐNG KÊ NHANH -->
+    <section class="stat-grid" style="grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:20px;">
+        <article class="stat-card">
+            <div class="stat-top"><span>Tổng nhóm đồ án</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div>
+            <div class="stat-value">@totalTeams</div>
+            <div class="stat-foot"><span class="muted">Nhóm đủ điều kiện báo cáo</span></div>
+        </article>
+        <article class="stat-card">
+            <div class="stat-top"><span>Số Hội đồng đã lập</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-presentation" /></svg></span></div>
+            <div class="stat-value" style="color:#10b981;">@councils.Count</div>
+            <div class="stat-foot"><span class="muted">@totalAssignedTeams nhóm đã có lịch</span></div>
+        </article>
+        <article class="stat-card">
+            <div class="stat-top"><span>Chưa có Hội đồng</span><span class="stat-icon @(unassigned.Count > 0 ? "orange" : "green")"><svg class="icon-animate"><use href="#icon-clock" /></svg></span></div>
+            <div class="stat-value" style="color:@(unassigned.Count > 0 ? "#f59e0b" : "#10b981");">@unassigned.Count</div>
+            <div class="stat-foot"><span class="muted">Cần xếp vào ca báo cáo</span></div>
+        </article>
+        <article class="stat-card">
+            <div class="stat-top"><span>Giảng viên chấm</span><span class="stat-icon violet"><svg class="icon-animate"><use href="#icon-user-check" /></svg></span></div>
+            <div class="stat-value">@workloads.Count</div>
+            <div class="stat-foot"><span class="muted">Giảng viên trong khoa</span></div>
+        </article>
+    </section>
 
-            <form asp-action="Schedule" method="post" class="form-grid">
-                <input type="hidden" name="teamId" value="@team.Id" />
-                <label>Bắt đầu<input name="startsAt" type="datetime-local" value="@(session?.StartsAt.ToLocalTime().ToString("yyyy-MM-ddTHH:mm"))" required /></label>
-                <label>Kết thúc<input name="endsAt" type="datetime-local" value="@(session?.EndsAt.ToLocalTime().ToString("yyyy-MM-ddTHH:mm"))" required /></label>
-                <label>Phòng<input name="room" value="@session?.Room" maxlength="100" required /></label>
-                <label>Chủ tọa
-                    <select name="chairId" required>
-                        <option value="">Chọn giảng viên</option>
-                        @foreach (var lecturer in lecturers)
-                        {
-                            var isAdvisor = Guid.TryParse(lecturer.Value, out var lecturerId) && lecturerId == team.Topic!.LecturerId;
-                            <option value="@lecturer.Value" disabled="@isAdvisor" selected="@(session?.ChairId?.ToString() == lecturer.Value)">@lecturer.Text</option>
-                        }
-                    </select>
-                </label>
-                <label>Thư ký
-                    <select name="secretaryId" required>
-                        <option value="">Chọn giảng viên</option>
-                        @foreach (var lecturer in lecturers)
-                        {
-                            var isAdvisor = Guid.TryParse(lecturer.Value, out var lecturerId) && lecturerId == team.Topic!.LecturerId;
-                            <option value="@lecturer.Value" disabled="@isAdvisor" selected="@(session?.SecretaryId?.ToString() == lecturer.Value)">@lecturer.Text</option>
-                        }
-                    </select>
-                </label>
-                <label>Thành viên khác
-                    <select name="memberIds" multiple size="4" aria-label="Thành viên khác của hội đồng">
-                        @foreach (var lecturer in lecturers)
-                        {
-                            var isSelected = Guid.TryParse(lecturer.Value, out var lecturerId) && selectedMembers.Contains(lecturerId)
-                                && lecturerId != session?.ChairId && lecturerId != session?.SecretaryId;
-                            var isAdvisor = Guid.TryParse(lecturer.Value, out var memberId) && memberId == team.Topic!.LecturerId;
-                            <option value="@lecturer.Value" disabled="@isAdvisor" selected="@isSelected">@lecturer.Text</option>
-                        }
-                    </select>
-                </label>
-                <button class="button-primary" type="submit">Lưu lịch và hội đồng</button>
-            </form>
-
-            @if (session is not null && session.EndsAt > session.StartsAt)
+    <!-- THANH CÔNG CỤ TỰ ĐỘNG & BẢNG TẢI GIẢNG VIÊN -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            @if (unassigned.Count > 0)
             {
-                <form asp-action="AutoAssignCommittee" method="post" class="mt-3">
-                    <input type="hidden" name="teamId" value="@team.Id" />
-                    <button class="button-secondary" type="submit">Tự phân công hội đồng</button>
-                    <span class="muted">Ưu tiên đúng chuyên môn, tránh trùng lịch và cân bằng số hội đồng.</span>
-                </form>
-                @if (session.Committee.Count > 0)
-                {
-                    <p>Hội đồng: @string.Join(",", session.Committee.Select(member => $"{member.Lecturer.FullName} ({member.Role})"))</p>
-                }
-                <a class="button-secondary defense-minutes-link" asp-action="PrintMinutes" asp-route-teamId="@team.Id" target="_blank">Xem / in biên bản</a>
-                <form asp-action="SaveMinutes" method="post" class="form-grid">
-                    <input type="hidden" name="teamId" value="@team.Id" />
-                    <label class="wide">Biên bản<textarea name="minutes" rows="3" maxlength="10000">@session.Minutes</textarea></label>
-                    <button class="button-secondary" type="submit">Lưu biên bản</button>
+                <form asp-action="AutoAssignCouncils" method="post" style="display:inline;" onsubmit="return confirm('Hệ thống sẽ tự động lập các Hội đồng (mỗi HĐ 3-4 nhóm), xếp phòng, khung giờ và phân công 2-3 giảng viên phù hợp chuyên môn, tránh xung đột lợi ích. Bạn có muốn tiếp tục?');">
+                    <input type="hidden" name="semesterId" value="@selectedSemId.Value" />
+                    <input type="hidden" name="teamsPerCouncil" value="4" />
+                    <input type="hidden" name="avoidAdvisorConflict" value="true" />
+                    <button class="primary-button" type="submit" style="background:#0284c7;">
+                        ⚡ Tự động lập Hội đồng &amp; Phân công (@unassigned.Count nhóm chưa xếp)
+                    </button>
                 </form>
             }
+            <button type="button" class="outline-button" onclick="document.getElementById('manualCouncilModal').style.display='flex'">
+                + Lập Hội đồng thủ công
+            </button>
+        </div>
+
+        <button type="button" class="outline-button" onclick="const p = document.getElementById('workloadPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none';">
+            📊 Xem bảng cân bằng tải Giảng viên
+        </button>
+    </div>
+
+    <!-- BẢNG CÂN BẰNG TẢI CHẤM ĐỒ ÁN (ẨN/HIỆN) -->
+    <section class="panel" id="workloadPanel" style="display:none; margin-bottom:24px; padding:16px 20px;">
+        <div class="panel-heading" style="margin-bottom:12px;">
+            <div>
+                <h3 style="margin:0; font-size:1.05em;">Cân bằng tải chấm đồ án của Giảng viên</h3>
+                <small style="color:#64748b;">Theo dõi số lượng nhóm và số hội đồng mỗi giảng viên tham gia để tránh quá tải hoặc phân công lệch.</small>
+            </div>
+            <button type="button" class="tiny-link" onclick="document.getElementById('workloadPanel').style.display='none'">Đóng lại ✕</button>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="hub-table" style="font-size:0.88em;">
+                <thead>
+                    <tr>
+                        <th>Giảng viên</th>
+                        <th>Chuyên môn / Hướng nghiên cứu</th>
+                        <th style="text-align:center;">Số HĐ tham gia</th>
+                        <th style="text-align:center;">Số nhóm chấm</th>
+                        <th style="text-align:center;">Số nhóm HD</th>
+                        <th>Tình trạng phân công</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var w in workloads)
+                    {
+                        var isOverload = w.TotalTeamsToGrade > 10;
+                        <tr>
+                            <td><strong>@w.FullName</strong></td>
+                            <td><small class="muted">@(string.IsNullOrWhiteSpace(w.ResearchAreas) ? "Chung" : w.ResearchAreas)</small></td>
+                            <td style="text-align:center;"><span class="status-pill" style="font-size:0.85em;">@w.CommitteeCount</span></td>
+                            <td style="text-align:center;">
+                                <strong style="color:@(isOverload ? "#ef4444" : w.TotalTeamsToGrade > 0 ? "#0284c7" : "#64748b"); font-size:1.05em;">
+                                    @w.TotalTeamsToGrade
+                                </strong>
+                            </td>
+                            <td style="text-align:center;"><small class="muted">@w.AdvisorCount</small></td>
+                            <td>
+                                @if (isOverload)
+                                {
+                                    <span class="status-pill" style="background:#fee2e2; color:#b91c1c; font-size:0.8em; font-weight:700;">⚠️ Vượt hạn mức (>10 nhóm)</span>
+                                }
+                                else if (w.TotalTeamsToGrade >= 4)
+                                {
+                                    <span class="status-pill" style="background:#e0f2fe; color:#0369a1; font-size:0.8em;">Cân bằng hợp lý</span>
+                                }
+                                else if (w.TotalTeamsToGrade > 0)
+                                {
+                                    <span class="status-pill" style="background:#f0fdf4; color:#166534; font-size:0.8em;">Đã phân công (@w.TotalTeamsToGrade nhóm)</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill" style="background:#f1f5f9; color:#64748b; font-size:0.8em;">Chưa có hội đồng</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- KHỐI 1: DANH SÁCH CÁC HỘI ĐỒNG CHẤM ĐÃ LẬP -->
+    <h2 style="font-size:1.2em; margin:24px 0 12px 0; color:#0f172a; display:flex; align-items:center; gap:8px;">
+        <span>🏛️ Các Hội đồng chấm đồ án (@councils.Count hội đồng)</span>
+    </h2>
+
+    @if (councils.Count == 0)
+    {
+        <div class="panel" style="padding:28px; text-align:center;">
+            <p style="color:#64748b; margin:0 0 10px 0;">Chưa có Hội đồng chấm nào được tạo. Hãy bấm <strong>Tự động lập Hội đồng</strong> hoặc <strong>Lập Hội đồng thủ công</strong> để bắt đầu xếp lịch.</p>
+        </div>
+    }
+    else
+    {
+        <div style="display:flex; flex-direction:column; gap:20px;">
+            @foreach (var c in councils)
+            {
+                <section class="panel" style="border-left:5px solid @(c.HasConflict ? "#f59e0b" : "#10b981");">
+                    <!-- HEADER HỘI ĐỒNG -->
+                    <div class="panel-heading" style="flex-wrap:wrap; gap:12px; align-items:flex-start;">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                                <strong style="font-size:1.15em; color:#0f172a;">@c.CouncilCode</strong>
+                                <span class="status-pill status-open" style="font-size:0.8em;">@c.Teams.Count nhóm báo cáo</span>
+                                @if (c.HasConflict)
+                                {
+                                    <span class="status-pill" style="background:#fef3c7; color:#b45309; font-size:0.8em; font-weight:700;">
+                                        ⚠️ Xung đột lợi ích
+                                    </span>
+                                }
+                            </div>
+                            <div style="font-size:0.9em; color:#475569; display:flex; gap:16px; flex-wrap:wrap;">
+                                <span>🕒 <strong>Thời gian:</strong> @c.StartsAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") – @c.EndsAt.ToLocalTime().ToString("HH:mm")</span>
+                                <span>📍 <strong>Phòng báo cáo:</strong> <strong style="color:#0284c7;">@c.Room</strong></span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <form asp-action="RemoveCouncil" method="post" onsubmit="return confirm('Giải tán @c.CouncilCode? Toàn bộ các nhóm trong hội đồng này sẽ được trả về danh sách chưa xếp lịch.');">
+                                <input type="hidden" name="semesterId" value="@selectedSemId.Value" />
+                                <input type="hidden" name="councilCode" value="@c.CouncilCode" />
+                                <button type="submit" class="outline-button" style="color:#ef4444; border-color:#fca5a5; font-size:0.82em; padding:4px 10px;">
+                                    Giải tán HĐ ✕
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- THÀNH VIÊN HỘI ĐỒNG (2-3 GIẢNG VIÊN) -->
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin:12px 0;">
+                        <span style="font-size:0.82em; font-weight:700; color:#64748b; text-transform:uppercase; display:block; margin-bottom:6px;">
+                            Thành viên Hội đồng chấm đồ án:
+                        </span>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            @foreach (var m in c.Committee.OrderBy(x => x.Role))
+                            {
+                                <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 12px; font-size:0.88em; display:flex; align-items:center; gap:6px;">
+                                    <span class="status-pill" style="font-size:0.75em; padding:2px 6px; background:@(m.Role == CommitteeRole.Chair ? "#dbeafe" : m.Role == CommitteeRole.Secretary ? "#ede9fe" : "#f1f5f9"); color:#1e293b;">
+                                        @(m.Role == CommitteeRole.Chair ? "Chủ tịch" : m.Role == CommitteeRole.Secretary ? "Thư ký" : "Ủy viên")
+                                    </span>
+                                    <strong>@m.FullName</strong>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (c.HasConflict && !string.IsNullOrWhiteSpace(c.ConflictSummary))
+                    {
+                        <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:8px 12px; margin-bottom:12px; font-size:0.84em; color:#92400e;">
+                            <strong>⚠️ Cảnh báo xung đột lợi ích:</strong> @c.ConflictSummary. (Quy định: GVHD có thể tham gia nhận xét quá trình, nhưng không chấm chéo hoặc cần đổi nhóm nếu khoa yêu cầu hội đồng hoàn toàn độc lập).
+                        </div>
+                    }
+
+                    <!-- DANH SÁCH CÁC NHÓM BÁO CÁO TRONG HỘI ĐỒNG NÀY -->
+                    <div style="overflow-x:auto;">
+                        <table class="hub-table" style="font-size:0.88em;">
+                            <thead>
+                                <tr>
+                                    <th style="width:40px;">STT</th>
+                                    <th>Lớp học phần</th>
+                                    <th>Tên nhóm &amp; Sinh viên</th>
+                                    <th>Tên đề tài</th>
+                                    <th>GV Hướng dẫn</th>
+                                    <th style="width:160px; text-align:center;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int groupIdx = 1; }
+                                @foreach (var team in c.Teams)
+                                {
+                                    <tr style="@(team.HasConflictOfInterest ? "background:#fffdf5;" : "")">
+                                        <td style="text-align:center; font-weight:700;">@(groupIdx++)</td>
+                                        <td><span class="status-pill" style="font-size:0.82em; background:#eef2ff; color:#4338ca;">@team.CourseClassName</span></td>
+                                        <td>
+                                            <strong>@team.TeamName</strong>
+                                            <div style="font-size:0.8em; color:#64748b; margin-top:2px;">
+                                                @string.Join(", ", team.Students)
+                                            </div>
+                                        </td>
+                                        <td><strong>@team.TopicTitle</strong></td>
+                                        <td>
+                                            @team.AdvisorName
+                                            @if (team.HasConflictOfInterest)
+                                            {
+                                                <div style="font-size:0.78em; color:#b45309; font-weight:700; margin-top:2px;">⚠️ Có mặt trong HĐ</div>
+                                            }
+                                        </td>
+                                        <td style="text-align:center;">
+                                            <div style="display:flex; gap:6px; justify-content:center;">
+                                                <a class="outline-button" asp-action="PrintMinutes" asp-route-teamId="@team.TeamId" target="_blank" style="padding:2px 8px; font-size:0.8em;" title="Xem và in biên bản chấm điểm">
+                                                    In biên bản
+                                                </a>
+                                                <form asp-action="RemoveTeamFromCouncil" method="post" style="display:inline;" onsubmit="return confirm('Chuyển nhóm @team.TeamName ra khỏi hội đồng?');">
+                                                    <input type="hidden" name="semesterId" value="@selectedSemId.Value" />
+                                                    <input type="hidden" name="teamId" value="@team.TeamId" />
+                                                    <button type="submit" class="outline-button" style="padding:2px 8px; font-size:0.8em; color:#ef4444;" title="Đưa nhóm về danh sách chưa xếp">✕</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        </div>
+    }
+
+    <!-- KHỐI 2: CÁC NHÓM ĐỒ ÁN CHƯA CÓ HỘI ĐỒNG BÁO CÁO -->
+    @if (unassigned.Count > 0)
+    {
+        <section class="panel" style="margin-top:28px; border-left:4px solid #f59e0b;">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow" style="color:#b45309;">CHƯA CÓ LỊCH BÁO CÁO</span>
+                    <h2 style="margin:2px 0; font-size:1.15em;">Danh sách các nhóm chưa xếp Hội đồng (@unassigned.Count nhóm)</h2>
+                    <p style="margin:0; font-size:0.88em; color:#64748b;">Các nhóm sinh viên đã có đề tài nhưng chưa được gán vào ca báo cáo nào.</p>
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="hub-table" style="font-size:0.88em;">
+                    <thead>
+                        <tr>
+                            <th>Lớp học phần</th>
+                            <th>Tên nhóm &amp; Thành viên</th>
+                            <th>Đề tài đồ án</th>
+                            <th>Lĩnh vực</th>
+                            <th>GV Hướng dẫn</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ut in unassigned)
+                        {
+                            <tr>
+                                <td><span class="status-pill" style="font-size:0.82em;">@ut.CourseClassName</span></td>
+                                <td>
+                                    <strong>@ut.TeamName</strong>
+                                    <div style="font-size:0.8em; color:#64748b;">@string.Join(", ", ut.Students)</div>
+                                </td>
+                                <td><strong>@ut.TopicTitle</strong></td>
+                                <td><small class="muted">@(string.IsNullOrWhiteSpace(ut.TopicField) ? "Chung" : ut.TopicField)</small></td>
+                                <td>@ut.AdvisorName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </section>
     }
+
+    <!-- MODAL LẬP HỘI ĐỒNG THỦ CÔNG -->
+    <div id="manualCouncilModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.6); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#fff; border-radius:10px; max-width:750px; width:100%; max-height:90vh; overflow-y:auto; padding:24px 28px; position:relative; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+            <button type="button" onclick="document.getElementById('manualCouncilModal').style.display='none'" style="position:absolute; top:14px; right:18px; border:none; background:none; font-size:1.6em; cursor:pointer; color:#94a3b8;">✕</button>
+            <h2 style="margin:0 0 4px 0; font-size:1.2em;">Lập Hội đồng chấm đồ án mới</h2>
+            <p style="font-size:0.88em; color:#64748b; margin-bottom:18px;">Chọn giảng viên chấm và gán các nhóm vào ca báo cáo.</p>
+
+            <form asp-action="SaveCouncil" method="post">
+                <input type="hidden" name="semesterId" value="@selectedSemId.Value" />
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div>
+                        <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Tên Hội đồng / Ca báo cáo <span style="color:#ef4444;">*</span></label>
+                        <input name="councilCode" class="hub-input" style="width:100%;" placeholder="VD: Hội đồng 01" value="Hội đồng @((councils.Count + 1).ToString("D2"))" required />
+                    </div>
+                    <div>
+                        <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Phòng báo cáo <span style="color:#ef4444;">*</span></label>
+                        <input name="room" class="hub-input" style="width:100%;" placeholder="VD: P.302-A1" required />
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div>
+                        <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Thời gian bắt đầu <span style="color:#ef4444;">*</span></label>
+                        <input name="startsAt" type="datetime-local" class="hub-input" style="width:100%;" required />
+                    </div>
+                    <div>
+                        <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Thời gian kết thúc <span style="color:#ef4444;">*</span></label>
+                        <input name="endsAt" type="datetime-local" class="hub-input" style="width:100%;" required />
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px; margin-top:12px;">
+                    <strong style="font-size:0.9em; display:block; margin-bottom:8px; color:#0f172a;">Thành viên Hội đồng chấm (2–3 Giảng viên):</strong>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                        <div>
+                            <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Chủ tịch hội đồng <span style="color:#ef4444;">*</span></label>
+                            <select name="chairId" class="hub-input" style="width:100%;" required>
+                                <option value="">-- Chọn Chủ tịch --</option>
+                                @foreach (var l in workloads)
+                                {
+                                    <option value="@l.Id">@l.FullName (@l.TotalTeamsToGrade nhóm chấm)</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Thư ký hội đồng <span style="color:#ef4444;">*</span></label>
+                            <select name="secretaryId" class="hub-input" style="width:100%;" required>
+                                <option value="">-- Chọn Thư ký --</option>
+                                @foreach (var l in workloads)
+                                {
+                                    <option value="@l.Id">@l.FullName (@l.TotalTeamsToGrade nhóm chấm)</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">Ủy viên hội đồng (Tùy chọn cho HĐ 3 người)</label>
+                        <select name="memberId" class="hub-input" style="width:100%;">
+                            <option value="">-- Không có Ủy viên thứ 3 (Hội đồng 2 người) --</option>
+                            @foreach (var l in workloads)
+                            {
+                                <option value="@l.Id">@l.FullName (@l.TotalTeamsToGrade nhóm chấm)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid #f1f5f9; padding-top:12px;">
+                    <label style="font-size:0.84em; font-weight:600; display:block; margin-bottom:4px;">
+                        Chọn các nhóm đồ án báo cáo tại Hội đồng này <span style="color:#ef4444;">*</span>
+                    </label>
+                    <small style="color:#64748b; display:block; margin-bottom:8px;">Có thể chọn nhiều nhóm từ các lớp học phần khác nhau (Giữ Ctrl hoặc Cmd để chọn):</small>
+                    <select name="teamIds" multiple size="6" class="hub-input" style="width:100%; height:auto;" required>
+                        @foreach (var ut in unassigned)
+                        {
+                            <option value="@ut.TeamId">
+                                [@ut.CourseClassName] @ut.TeamName - Đề tài: @ut.TopicTitle (GVHD: @ut.AdvisorName)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="outline-button" onclick="document.getElementById('manualCouncilModal').style.display='none'">Hủy bỏ</button>
+                    <button type="submit" class="primary-button">Tạo Hội đồng &amp; Phân công</button>
+                </div>
+            </form>
+        </div>
+    </div>
 }

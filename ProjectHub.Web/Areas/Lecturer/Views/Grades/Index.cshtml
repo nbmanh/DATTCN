@@ -1,8 +1,107 @@
 @model IReadOnlyList<GradeTaskItem>
-<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Chấm điểm</h1><p>Phiếu chấm: @(ViewBag.RubricName ??"chưa được công bố").</p></div></div>
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var courseNames = ViewBag.CourseNames as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedCourseName = ViewBag.SelectedCourseName as string;
+    var selectedSearch = ViewBag.SelectedSearch as string;
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedCourseName)
+        || !string.IsNullOrWhiteSpace(selectedSearch);
+}
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Điểm</h1></div><span class="tag-pill">Quá trình 50% + Cuối kỳ 50% · Đạt &ge; 4,0</span></div>
+@if (ViewBag.RubricName is null)
+{
+    <div class="flash flash-err" style="margin-bottom:16px;">Chưa có phiếu chấm được công bố cho đồ án. Liên hệ quản trị viên để công bố phiếu chấm trước khi nhập điểm.</div>
+}
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="gr-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="gr-major" name="major" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="gr-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa</label>
+        <select id="gr-cohort" name="cohort" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:115px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="gr-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Đợt tổ chức</label>
+        <select id="gr-period" name="period" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:155px;">
+            <option value="">Tất cả đợt</option>
+            @foreach (var p in periods)
+            {
+                <option value="@p" selected="@(selectedPeriod == p)">@p</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="gr-course" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Học phần</label>
+        <select id="gr-course" name="courseName" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:160px;">
+            <option value="">Tất cả học phần</option>
+            @foreach (var cn in courseNames)
+            {
+                <option value="@cn" selected="@(selectedCourseName == cn)">@cn</option>
+            }
+        </select>
+    </div>
+    <div style="flex:1; min-width:170px;">
+        <label for="gr-search" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tìm kiếm</label>
+        <input id="gr-search" type="text" name="search" value="@selectedSearch" class="hub-input" placeholder="Tìm kiếm" style="font-size:13px; width:100%;" />
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="primary-button" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+<div class="panel" style="padding:14px 18px; margin-bottom:20px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between;">
+    <form asp-action="ImportScores" method="post" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+        @Html.AntiForgeryToken()
+        <div>
+            <label for="imp-kind" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Vai trò chấm</label>
+            <select id="imp-kind" name="kind" class="hub-input" style="font-size:13px;">
+                <option value="Reviewer">Giảng viên phản biện</option>
+                <option value="Advisor">Giảng viên hướng dẫn</option>
+                <option value="DefenseCommittee">Hội đồng bảo vệ</option>
+            </select>
+        </div>
+        <div>
+            <label for="imp-file" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Nhập CSV</label>
+            <input id="imp-file" type="file" name="file" accept=".csv" class="hub-input" style="font-size:13px;" required />
+        </div>
+        <button type="submit" class="primary-button" style="padding:8px 16px; font-size:13px;">Gửi</button>
+    </form>
+    <a asp-action="DownloadTemplate" class="outline-button" style="padding:8px 16px; font-size:13px;">Tải mẫu</a>
+</div>
+
 <div class="panel table-panel">
+    @{
+        var teamMembers = ViewBag.TeamMembers as Dictionary<Guid, string> ?? new();
+        var teamScores = ViewBag.TeamScores as Dictionary<(Guid TeamId, EvaluationKind Kind), (decimal Score, bool IsPublished)> ?? new();
+        var teamProgressScores = ViewBag.TeamProgressScores as Dictionary<Guid, decimal> ?? new();
+    }
     <table class="hub-table">
-        <thead><tr><th>Nhóm</th><th>Đề tài</th><th>Mốc nộp</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>Nhóm &amp; Sinh viên</th><th>Đề tài</th><th>Vai trò</th><th>Tổng kết</th><th>Nhập điểm (QT 50% · CK 50%)</th><th></th></tr></thead>
         <tbody>
         @if (Model.Count == 0)
         {
@@ -12,20 +111,57 @@
         {
             foreach (var item in Model)
             {
+                teamMembers.TryGetValue(item.TeamId, out var membersText);
+                var hasQuickScore = teamScores.TryGetValue((item.TeamId, item.Kind), out var scoreInfo);
+                var hasProg = teamProgressScores.TryGetValue(item.TeamId, out var progScore);
                 <tr>
-                    <td><strong>@item.TeamName</strong></td>
+                    <td>
+                        <strong>@item.TeamName</strong>
+                        @if (!string.IsNullOrWhiteSpace(membersText))
+                        {
+                            <div class="muted" style="font-size:12px;">@membersText</div>
+                        }
+                    </td>
                     <td>@item.TopicTitle</td>
-                    <td>@(item.HasSubmission ? $"{item.MilestoneTitle} · v{item.SubmissionVersion}" :"—")</td>
-                    <td>@(item.Kind switch { EvaluationKind.Advisor =>"Giảng viên hướng dẫn", EvaluationKind.Reviewer =>"Giảng viên phản biện", _ =>"Hội đồng bảo vệ" })</td>
-                    <td>@(item.IsGraded ?"Đã chấm" : item.HasSubmission ?"Chờ chấm" :"Chưa nhận báo cáo")</td>
+                    <td>@(item.Kind switch { EvaluationKind.Advisor => "Giảng viên hướng dẫn", EvaluationKind.Reviewer => "Giảng viên phản biện", _ => "Hội đồng bảo vệ" })</td>
+                    <td>
+                        @if (hasQuickScore)
+                        {
+                            var passText = scoreInfo.Score >= 4.0m ? "Đạt" : "Không đạt";
+                            var passClass = scoreInfo.Score >= 4.0m ? "status-approved" : "status-rejected";
+                            <span class="status-pill @passClass">@scoreInfo.Score.ToString("0.##") · @passText</span>
+                            <div class="muted" style="font-size:11px; margin-top:2px;">@(scoreInfo.IsPublished ? "Đã công bố" : "Chờ Admin")</div>
+                        }
+                        else if (item.IsGraded)
+                        {
+                            <span class="status-pill status-approved">Đã chấm</span>
+                        }
+                        else
+                        {
+                            <span class="muted">Chưa chấm</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.IsSemesterWritable && ViewBag.RubricName is string)
+                        {
+                            <form asp-action="SaveQuickScore" method="post" style="display:flex; gap:6px; align-items:center;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="teamId" value="@item.TeamId" />
+                                <input type="hidden" name="kind" value="@item.Kind" />
+                                <input type="number" step="0.1" min="0" max="10" name="processScore" value="@(hasProg ? progScore.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="hub-input" placeholder="QT" title="Điểm quá trình (50%)" style="width:65px; font-size:13px;" required />
+                                <input type="number" step="0.1" min="0" max="10" name="finalScore" class="hub-input" placeholder="CK" title="Điểm cuối kỳ (50%)" style="width:65px; font-size:13px;" required />
+                                <button type="submit" class="primary-button" style="padding:5px 10px; font-size:12px;">Lưu</button>
+                            </form>
+                        }
+                    </td>
                     <td>
                         @if (item.HasSubmission && !item.IsGraded && item.IsSemesterWritable && ViewBag.RubricName is string)
                         {
-                            <a class="tiny-link" asp-action="Create" asp-route-teamId="@item.TeamId" asp-route-submissionId="@item.SubmissionId" asp-route-kind="@item.Kind">Chấm điểm <b><svg aria-hidden="true"><use href="#icon-arrow" /></svg></b></a>
+                            <a class="tiny-link" asp-action="Create" asp-route-teamId="@item.TeamId" asp-route-submissionId="@item.SubmissionId" asp-route-kind="@item.Kind">Chấm Rubric</a>
                         }
                         else if (!item.IsSemesterWritable)
                         {
-                            <span class="muted">Đợt đã đóng · chỉ xem</span>
+                            <span class="muted">Đợt đã đóng</span>
                         }
                     </td>
                 </tr>

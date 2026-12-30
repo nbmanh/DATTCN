@@ -14,8 +14,8 @@ namespace ProjectHub.Web.Areas.Student.Controllers;
 [Authorize(Roles = "Student")]
 public sealed class PreferencesController(AppDbContext db, SemesterEligibilityService eligibilityService) : Controller
 {
-    public async Task<IActionResult> Index(Guid? periodId, Guid? semesterId, CancellationToken ct)
-        => View(await LoadPageAsync(periodId, semesterId, ct));
+    public IActionResult Index(Guid? periodId, Guid? semesterId)
+        => RedirectToAction("Index", "Topics", new { periodId, semesterId });
 
     private async Task<TopicPreferencePageViewModel> LoadPageAsync(Guid? periodId, Guid? semesterId, CancellationToken ct)
     {
@@ -38,8 +38,22 @@ public sealed class PreferencesController(AppDbContext db, SemesterEligibilitySe
         var studentId = User.GetUserId();
         var eligible = await eligibilityService.IsEligibleAsync(studentId, semester, ct);
         var current = await db.TopicPreferences.Where(x => x.SemesterId == semester.Id && x.StudentId == studentId).ToDictionaryAsync(x => x.TopicId, x => x.Rank, ct);
-        var topicRecords = await db.Topics.AsNoTracking().Include(x => x.Lecturer)
-            .Where(x => x.SemesterId == semester.Id && x.Status == TopicStatus.Open).OrderBy(x => x.Title).ToListAsync(ct);
+
+        // Kiểm tra xem sinh viên có giảng viên hướng dẫn được phân công trong đợt này không
+        var assignedAdvisor = await db.SemesterStudentRecords.AsNoTracking()
+            .Include(x => x.Lecturer)
+            .FirstOrDefaultAsync(x => x.SemesterId == semester.Id && x.StudentId == studentId && x.LecturerId != null, ct);
+
+        var topicQuery = db.Topics.AsNoTracking().Include(x => x.Lecturer)
+            .Where(x => x.SemesterId == semester.Id && x.Status == TopicStatus.Open);
+
+        if (assignedAdvisor?.LecturerId is not null)
+        {
+            ViewBag.AssignedAdvisorName = assignedAdvisor.Lecturer?.FullName;
+            topicQuery = topicQuery.Where(x => x.LecturerId == assignedAdvisor.LecturerId.Value);
+        }
+
+        var topicRecords = await topicQuery.OrderBy(x => x.Title).ToListAsync(ct);
         var topics = topicRecords.Select(topic =>
             new PreferenceTopicViewModel(topic.Id, topic.Title, topic.Lecturer.FullName, topic.Field,
                 topic.Description, current.GetValueOrDefault(topic.Id) is var rank && rank > 0 ? rank : null)).ToList();
@@ -75,6 +89,27 @@ public sealed class PreferencesController(AppDbContext db, SemesterEligibilitySe
         { TempData["Error"] = "Danh sách có đề tài đã đóng hoặc bị lặp. Hãy tải lại trang."; return RedirectToAction(nameof(Index), new { semesterId }); }
         if (selected.GroupBy(x => x.Rank).Any(x => x.Count() > 1))
         { TempData["Error"] = "Mỗi thứ tự nguyện vọng chỉ được chọn một đề tài."; return RedirectToAction(nameof(Index), new { semesterId }); }
+
+        // Kiểm tra ràng buộc: Tất cả đề tài được chọn phải thuộc về 1 giảng viên hướng dẫn của mình
+        var assignedAdvisorId = await db.SemesterStudentRecords.AsNoTracking()
+            .Where(x => x.SemesterId == semesterId && x.StudentId == studentId)
+            .Select(x => x.LecturerId).FirstOrDefaultAsync(ct);
+
+        var selectedTopicIds = selected.Select(x => x.TopicId).ToList();
+        var chosenLecturers = await db.Topics.Where(x => selectedTopicIds.Contains(x.Id))
+            .Select(x => x.LecturerId).Distinct().ToListAsync(ct);
+
+        if (assignedAdvisorId.HasValue && chosenLecturers.Any(lId => lId != assignedAdvisorId.Value))
+        {
+            TempData["Error"] = "Bạn chỉ được đăng ký các đề tài của giảng viên hướng dẫn được phân công cho mình.";
+            return RedirectToAction(nameof(Index), new { semesterId });
+        }
+        else if (!assignedAdvisorId.HasValue && chosenLecturers.Count > 1)
+        {
+            TempData["Error"] = "Bạn chỉ được chọn các đề tài thuộc về cùng một giảng viên hướng dẫn.";
+            return RedirectToAction(nameof(Index), new { semesterId });
+        }
+
         var old = await db.TopicPreferences.Where(x => x.SemesterId == semesterId && x.StudentId == studentId).ToListAsync(ct);
         db.TopicPreferences.RemoveRange(old);
         foreach (var choice in selected)

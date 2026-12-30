@@ -3,16 +3,17 @@
 @{
     var nav = ViewData["Nav"] as string ?? "";
     var tokens = Antiforgery.GetAndStoreTokens(Context);
-    bool IsAdminArea() => User.IsInRole("Admin") || User.IsInRole("TrainingManager") || User.IsInRole("DepartmentHead");
-    string RoleLabel() => string.Join(", ", new[]
-    {
-        User.IsInRole("Admin") ? "Quản trị viên" : null,
-        User.IsInRole("TrainingManager") ? "Phòng đào tạo" : null,
-        User.IsInRole("DepartmentHead") ? "Trưởng bộ môn/Khoa" : null,
-        User.IsInRole("Lecturer") ? "Giảng viên" : null,
-        User.IsInRole("Student") ? "Sinh viên" : null,
-        User.IsInRole("EnterpriseMentor") ? "Doanh nghiệp" : null
-    }.Where(role => role is not null));
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+    bool hasAdminRole = User.IsInRole("Admin") || User.IsInRole("TrainingManager") || User.IsInRole("DepartmentHead");
+    bool IsAdminArea() => hasAdminRole && (string.Equals(currentArea, "Admin", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(currentArea));
+    string RoleLabel() => IsAdminArea()
+        ? "Quản trị & Đào tạo"
+        : string.Join(", ", new[]
+        {
+            User.IsInRole("Lecturer") ? "Giảng viên" : null,
+            User.IsInRole("Student") ? "Sinh viên" : null,
+            User.IsInRole("EnterpriseMentor") ? "Doanh nghiệp" : null
+        }.Where(role => role is not null));
     string Active(string key) => nav == key ? "active" : "";
     string NavIcon() => nav switch
     {
@@ -52,7 +53,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="request-verification-token" content="@tokens.RequestToken" />
-    <title>@ViewData["Title"] - ProjectHub</title>
+    <title>@ViewData["Title"] - Quản lý Đồ án &amp; Thực tập</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -124,90 +125,101 @@
         <aside class="navbar navbar-vertical navbar-expand-lg navbar-dark sidebar">
             <div class="container-fluid">
             <div class="sidebar-header">
-                <a class="brand navbar-brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">P</span><span>Project<span class="brand-light">Hub</span></span></a>
+                <a class="brand navbar-brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">ĐA</span><span>Quản lý <span class="brand-light">Đồ án</span></span></a>
                 <button class="mobile-nav-toggle navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-links" aria-controls="sidebar-links" aria-expanded="false" aria-label="Mở điều hướng"><svg class="icon-animate"><use href="#icon-menu" /></svg></button>
             </div>
             <div class="collapse navbar-collapse" id="sidebar-links">
             <nav class="sidebar-links navbar-nav pt-lg-3" aria-label="Điều hướng chính">
             @if (IsAdminArea())
             {
-                <details class="overview-nav" open="@(nav == "home" ? "open" : null)">
-                    <summary class="overview-trigger @(nav == "home" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</summary>
-                    <nav class="overview-links" aria-label="Công việc quản lý">
-                        @if (nav != "home")
-                        {
-                            <a class="nav-link side-link" asp-area="Admin" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Bảng tổng quan</a>
-                        }
-                        <a class="nav-link side-link @Active("semesters")" asp-area="Admin" asp-controller="Semesters" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-calendar" /></svg></span>Đợt đồ án</a>
-                        @if (User.IsInRole("Admin") || User.IsInRole("TrainingManager"))
-                        {
-                            <a class="nav-link side-link @Active("catalog")" asp-area="Admin" asp-controller="Catalog" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-list-check" /></svg></span>Danh mục dùng chung</a>
-                        }
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <a class="nav-link side-link @Active("users")" asp-area="Admin" asp-controller="Users" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Người dùng</a>
-                        }
-                        <a class="nav-link side-link @Active("topics")" asp-area="Admin" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Duyệt Đề tài</a>
-                        <a class="nav-link side-link @Active("archives")" asp-area="Admin" asp-controller="Archives" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-archive" /></svg></span>Kho lưu trữ</a>
-                        <a class="nav-link side-link @Active("exception-requests")" asp-area="Admin" asp-controller="ExceptionRequests" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-alert" /></svg></span>Yêu cầu phát sinh</a>
-                        <a class="nav-link side-link @Active("companies")" asp-area="Admin" asp-controller="Companies" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-building" /></svg></span>Đơn vị thực tập</a>
-                        <a class="nav-link side-link @((nav == "matching" || nav == "internship-matching" || nav == "internships") ? "active" : "")" asp-area="Admin" asp-controller="Matching" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-target" /></svg></span>Ghép & phân công</a>
-                        <a class="nav-link side-link @Active("reviewers")" asp-area="Admin" asp-controller="ReviewerAssignments" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-user-check" /></svg></span>Phản biện chéo</a>
-                        <a class="nav-link side-link @Active("defenses")" asp-area="Admin" asp-controller="Defenses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-presentation" /></svg></span>Lịch bảo vệ</a>
-                        <a class="nav-link side-link @Active("rubrics")" asp-area="Admin" asp-controller="Rubrics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-clipboard-check" /></svg></span>Tiêu chí chấm điểm</a>
-                        <a class="nav-link side-link @Active("results")" asp-area="Admin" asp-controller="Results" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Công bố điểm</a>
-                        <a class="nav-link side-link @Active("appeals")" asp-area="Admin" asp-controller="GradeAppeals" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-scale" /></svg></span>Phúc khảo</a>
-                        <a class="nav-link side-link @Active("reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-report" /></svg></span>Báo cáo</a>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <a class="nav-link side-link @Active("backups")" asp-area="Admin" asp-controller="DatabaseBackups" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-database" /></svg></span>Sao lưu dữ liệu</a>
-                        }
-                        <a class="nav-link side-link @Active("audit")" asp-area="Admin" asp-controller="Audit" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-shield-check" /></svg></span>Nhật ký hệ thống</a>
+                @if (User.IsInRole("DepartmentHead") || User.IsInRole("TrainingManager"))
+                {
+                    <div class="menu-label">ĐIỀU HÀNH KHOA / ĐỢT ĐỒ ÁN</div>
+                    <a class="nav-link side-link @Active("home")" asp-area="Admin" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Việc cần làm &amp; Cảnh báo</a>
+                    <a class="nav-link side-link @Active("semesters")" asp-area="Admin" asp-controller="Semesters" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-calendar" /></svg></span>Thiết lập Đợt &amp; Đồng bộ CSV</a>
+                    <a class="nav-link side-link @((nav == "topics" || nav == "teams") ? "active" : "")" asp-area="Admin" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài &amp; Nhóm / Phân công HD</a>
+                    <a class="nav-link side-link @((nav == "companies" || nav == "internship-matching" || nav == "internships") ? "active" : "")" asp-area="Admin" asp-controller="InternshipMatching" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-building" /></svg></span>Thực tập doanh nghiệp</a>
+                    <a class="nav-link side-link @((nav == "reviewers" || nav == "defenses") ? "active" : "")" asp-area="Admin" asp-controller="Defenses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-presentation" /></svg></span>Phản biện &amp; Hội đồng bảo vệ</a>
+                    <a class="nav-link side-link @((nav == "rubrics" || nav == "results" || nav == "appeals" || nav == "reports") ? "active" : "")" asp-area="Admin" asp-controller="Results" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Phiếu chấm &amp; Kết quả</a>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="menu-label">QUẢN TRỊ HỆ THỐNG</div>
+                    <a class="nav-link side-link @Active("users")" asp-area="Admin" asp-controller="Users" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Tài khoản &amp; Phân quyền</a>
+                    <a class="nav-link side-link @Active("catalog")" asp-area="Admin" asp-controller="Catalog" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-list-check" /></svg></span>Danh mục nền tảng</a>
+                    <a class="nav-link side-link @Active("backups")" asp-area="Admin" asp-controller="DatabaseBackups" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-database" /></svg></span>Sao lưu dữ liệu</a>
+                    <a class="nav-link side-link @Active("audit")" asp-area="Admin" asp-controller="Audit" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-shield-check" /></svg></span>Nhật ký hệ thống</a>
+                }
+                @if (User.IsInRole("Lecturer"))
+                {
+                    <div class="menu-label">CHUYỂN CHẾ ĐỘ</div>
+                    <a class="nav-link side-link" asp-area="Lecturer" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-user-check" /></svg></span>Chế độ: Giảng viên</a>
+                }
+            }
+            @if (User.IsInRole("Lecturer") && !IsAdminArea())
+            {
+                @if (User.IsInRole("DepartmentHead") || User.IsInRole("Admin"))
+                {
+                    <a class="nav-link side-link" asp-area="Admin" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-shield-check" /></svg></span>Chế độ: Quản lý Khoa</a>
+                }
+                <a class="nav-link side-link @Active("home")" asp-area="Lecturer" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan giảng viên</a>
+
+                <div class="menu-label">ĐỒ ÁN HỌC PHẦN</div>
+                <!-- MODULE 1: Lớp học phần & Đề tài -->
+                <details class="overview-nav" open="@(nav is "courses" or "topics" or "teams" or "submissions" or "grades" ? "open" : null)">
+                    <summary class="overview-trigger @(nav is "courses" or "topics" or "teams" or "submissions" or "grades" ? "active" : "")">
+                        <span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Đồ án học phần
+                    </summary>
+                    <nav class="overview-links" aria-label="Lớp học phần">
+                        <a class="nav-link side-link @Active("courses")" asp-area="Lecturer" asp-controller="Courses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-list-check" /></svg></span>Lớp học phần</a>
+                        <a class="nav-link side-link @Active("topics")" asp-area="Lecturer" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài</a>
+                        <a class="nav-link side-link @Active("teams")" asp-area="Lecturer" asp-controller="Teams" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Nhóm</a>
+                        <a class="nav-link side-link @Active("submissions")" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-upload" /></svg></span>Bài nộp tiến độ</a>
                     </nav>
                 </details>
-            }
-            @if (User.IsInRole("Lecturer"))
-            {
-                <details class="overview-nav" open="@(nav == "home" ? "open" : null)">
-                    <summary class="overview-trigger @(nav == "home" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</summary>
-                    <nav class="overview-links" aria-label="Công việc giảng viên">
-                        @if (nav != "home")
-                        {
-                            <a class="nav-link side-link" asp-area="Lecturer" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan giảng viên</a>
-                        }
-                        <a class="nav-link side-link @Active("courses")" asp-area="Lecturer" asp-controller="Courses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Đợt được phân công</a>
-                        <a class="nav-link side-link @Active("topics")" asp-area="Lecturer" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài</a>
-                        <a class="nav-link side-link @Active("teams")" asp-area="Lecturer" asp-controller="Teams" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Nhóm hướng dẫn</a>
+
+                <div class="menu-label">HƯỚNG DẪN CÁ NHÂN</div>
+                <!-- MODULE 2: Hướng dẫn từng sinh viên -->
+                <details class="overview-nav" open="@(nav is "supervised-students" or "supervised-topics" or "guidance-meetings" or "internships" ? "open" : null)">
+                    <summary class="overview-trigger @(nav is "supervised-students" or "supervised-topics" or "guidance-meetings" or "internships" ? "active" : "")">
+                        <span><svg class="icon-animate"><use href="#icon-user-check" /></svg></span>Đồ án &amp; Thực tập
+                    </summary>
+                    <nav class="overview-links" aria-label="Hướng dẫn cá nhân">
+                        <a class="nav-link side-link @Active("supervised-students")" asp-area="Lecturer" asp-controller="SupervisedStudents" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-user-check" /></svg></span>Danh sách sinh viên</a>
+                        <a class="nav-link side-link @Active("supervised-topics")" asp-area="Lecturer" asp-controller="SupervisedStudents" asp-action="Topics"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Quản lý đề tài</a>
                         <a class="nav-link side-link @Active("guidance-meetings")" asp-area="Lecturer" asp-controller="GuidanceMeetings" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-meeting" /></svg></span>Lịch hướng dẫn</a>
-                        <a class="nav-link side-link @Active("submissions")" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-upload" /></svg></span>Tiến độ và bài nộp</a>
-                        <a class="nav-link side-link @Active("lecturer-archives")" asp-area="Lecturer" asp-controller="Archives" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-archive" /></svg></span>Kho đồ án</a>
-                        <a class="nav-link side-link @Active("grades")" asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Chấm điểm</a>
-                        <a class="nav-link side-link @Active("advisor-preferences")" asp-area="Lecturer" asp-controller="AdvisorPreferences" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-list-check" /></svg></span>Ưu tiên hướng dẫn</a>
                         <a class="nav-link side-link @Active("internships")" asp-area="Lecturer" asp-controller="Internships" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Sinh viên thực tập</a>
                     </nav>
                 </details>
+
+                <div class="menu-label">HỘI ĐỒNG</div>
+                <!-- MODULE 3: Hội đồng & Lịch bảo vệ -->
+                <a class="nav-link side-link @Active("defenses")" asp-area="Lecturer" asp-controller="Defenses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-presentation" /></svg></span>Hội đồng &amp; Lịch bảo vệ</a>
+
+                <div class="menu-label">ĐIỂM SỐ</div>
+                <a class="nav-link side-link @Active("grades")" asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Điểm</a>
             }
             @if (User.IsInRole("Student"))
             {
-                <details class="overview-nav" open="@(nav == "home" ? "open" : null)">
-                    <summary class="overview-trigger @(nav == "home" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</summary>
+                <a class="nav-link side-link @Active("home")" asp-area="Student" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Tổng quan</a>
+
+                <div class="menu-label">THỰC HIỆN ĐỒ ÁN</div>
+                <details class="overview-nav" open="@(nav is "student-courses" or "teams" or "topics" or "submissions" or "guidance-meetings" ? "open" : null)">
+                    <summary class="overview-trigger @(nav is "student-courses" or "teams" or "topics" or "submissions" or "guidance-meetings" ? "active" : "")"><span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Đồ án theo đợt</summary>
                     <nav class="overview-links" aria-label="Công việc sinh viên">
-                        @if (nav != "home")
-                        {
-                            <a class="nav-link side-link" asp-area="Student" asp-controller="Home" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-grid" /></svg></span>Trang cá nhân</a>
-                        }
-                        <a class="nav-link side-link @Active("student-courses")" asp-area="Student" asp-controller="Courses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Môn của tôi</a>
-                        <a class="nav-link side-link @((nav == "topics" || nav == "preferences" || nav == "matching-results") ? "active" : "")" asp-area="Student" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài & nguyện vọng</a>
-                        <a class="nav-link side-link @Active("internships")" asp-area="Student" asp-controller="Internships" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Thực tập</a>
-                        <a class="nav-link side-link @Active("student-archives")" asp-area="Student" asp-controller="Archives" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-archive" /></svg></span>Kho đồ án</a>
-                        <a class="nav-link side-link @Active("exception-requests")" asp-area="Student" asp-controller="ExceptionRequests" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-alert" /></svg></span>Yêu cầu phát sinh</a>
-                        <a class="nav-link side-link @Active("teams")" asp-area="Student" asp-controller="Teams" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Nhóm và thành viên</a>
+                        <a class="nav-link side-link @Active("student-courses")" asp-area="Student" asp-controller="Courses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-book" /></svg></span>Đợt tổ chức</a>
+                        <a class="nav-link side-link @Active("teams")" asp-area="Student" asp-controller="Teams" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-users" /></svg></span>Lập nhóm</a>
+                        <a class="nav-link side-link @Active("topics")" asp-area="Student" asp-controller="Topics" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span>Đề tài</a>
+                        <a class="nav-link side-link @Active("submissions")" asp-area="Student" asp-controller="Submissions" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-upload" /></svg></span>Mốc nộp &amp; Bài nộp</a>
                         <a class="nav-link side-link @Active("guidance-meetings")" asp-area="Student" asp-controller="GuidanceMeetings" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-meeting" /></svg></span>Lịch hướng dẫn</a>
-                        <a class="nav-link side-link @Active("submissions")" asp-area="Student" asp-controller="Submissions" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-upload" /></svg></span>Tiến độ và bài nộp</a>
-                        <a class="nav-link side-link @Active("grades")" asp-area="Student" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Điểm và nhận xét</a>
-                        <a class="nav-link side-link @Active("appeals")" asp-area="Student" asp-controller="GradeAppeals" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-scale" /></svg></span>Phúc khảo</a>
                     </nav>
                 </details>
+
+                <div class="menu-label">THỰC TẬP &amp; KẾT QUẢ</div>
+                <a class="nav-link side-link @Active("internships")" asp-area="Student" asp-controller="Internships" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-briefcase" /></svg></span>Thực tập</a>
+                <a class="nav-link side-link @Active("defenses")" asp-area="Student" asp-controller="Defenses" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-presentation" /></svg></span>Lịch bảo vệ</a>
+                <a class="nav-link side-link @Active("grades")" asp-area="Student" asp-controller="Grades" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-award" /></svg></span>Điểm &amp; Nhận xét</a>
+                <a class="nav-link side-link @Active("appeals")" asp-area="Student" asp-controller="GradeAppeals" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-scale" /></svg></span>Phúc khảo</a>
             }
             @if (User.IsInRole("EnterpriseMentor"))
             {
@@ -221,7 +233,6 @@
             <div class="menu-label">TIỆN ÍCH</div>
             <a class="nav-link side-link @((nav == "announcements" || nav == "notifications") ? "active" : "")" asp-area="" asp-controller="Announcements" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-megaphone" /></svg></span>Thông báo</a>
             <a class="nav-link side-link @Active("messages")" asp-area="" asp-controller="Messages" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-message" /></svg></span>Trao đổi</a>
-            <a class="nav-link side-link @Active("calendar")" asp-area="" asp-controller="Calendar" asp-action="Index"><span><svg class="icon-animate"><use href="#icon-calendar" /></svg></span>Lịch chung</a>
             </nav>
             <div class="sidebar-bottom navbar-footer">
                 <div class="profile-row">
@@ -236,7 +247,7 @@
         <div class="page-wrapper main-column">
             <header class="navbar navbar-expand-md app-topbar d-print-none">
                 <div class="container-xl">
-                <div class="breadcrumb mb-0"><span>ProjectHub</span><span>/</span><span class="breadcrumb-icon" aria-hidden="true"><svg class="icon-animate"><use href="#@NavIcon()" /></svg></span><strong>@ViewData["Section"]</strong></div>
+                <div class="breadcrumb mb-0"><span>Quản lý Đồ án</span><span>/</span><span class="breadcrumb-icon" aria-hidden="true"><svg class="icon-animate"><use href="#@NavIcon()" /></svg></span><strong>@ViewData["Section"]</strong></div>
                 <div class="topbar-actions">
                     <details class="account-menu">
                         <summary aria-label="Mở menu tài khoản">
@@ -297,11 +308,22 @@ else
 <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
 <script src="~/lib/tabler/tabler.min.js" asp-append-version="true"></script>
+<script>
+    // BFCache / History Navigation Busting: Force page reload if restored from browser cache after logout
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted || (window.performance && window.performance.navigation && window.performance.navigation.type === 2)) {
+            window.location.reload();
+        }
+    });
+</script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @if (User.Identity?.IsAuthenticated == true)
 {
     <script src="~/js/assistant-chat.js" asp-append-version="true"></script>
 }
+<button type="button" id="btnScrollToTop" class="scroll-to-top" aria-label="Cuộn lên đầu trang" title="Cuộn lên đầu trang">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+</button>
 </body>
 </html>
 

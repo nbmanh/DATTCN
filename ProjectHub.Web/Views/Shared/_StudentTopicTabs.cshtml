@@ -1,14 +1,1 @@
-@{
-    var activeTab = ViewData["StudentTopicTab"] as string ?? "topics";
-}
-<nav class="feature-tabs" aria-label="Đề tài và kết quả ghép">
-    <a class="@(activeTab == "topics" ? "active" : "")" aria-current="@(activeTab == "topics" ? "page" : null)" asp-area="Student" asp-controller="Topics" asp-action="Index">
-        <svg aria-hidden="true"><use href="#icon-lightbulb" /></svg> Danh sách đề tài
-    </a>
-    <a class="@(activeTab == "preferences" ? "active" : "")" aria-current="@(activeTab == "preferences" ? "page" : null)" asp-area="Student" asp-controller="Preferences" asp-action="Index">
-        <svg aria-hidden="true"><use href="#icon-list-check" /></svg> Nguyện vọng
-    </a>
-    <a class="@(activeTab == "results" ? "active" : "")" aria-current="@(activeTab == "results" ? "page" : null)" asp-area="Student" asp-controller="MatchingResults" asp-action="Index">
-        <svg aria-hidden="true"><use href="#icon-target" /></svg> Kết quả ghép
-    </a>
-</nav>
+@* Đã bỏ tab Nguyện vọng và Kết quả ghép theo cơ chế cạnh tranh trực tiếp *@

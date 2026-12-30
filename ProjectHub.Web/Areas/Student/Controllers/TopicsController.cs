@@ -19,14 +19,54 @@ public sealed class TopicsController(AppDbContext db, ITopicRegistrationService 
         ViewData["Nav"] = "topics";
         ViewData["Title"] = "Kho đề tài";
         ViewData["Section"] = "Kho đề tài";
-        var activeSemesters = await db.Semesters.AsNoTracking().Where(item => item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone)
+        var studentId = User.GetUserId();
+        var studentUser = await db.Users.AsNoTracking()
+            .Include(u => u.StudentProfile)
+            .ThenInclude(sp => sp!.AcademicClass)
+            .ThenInclude(ac => ac!.Parent)
+            .FirstOrDefaultAsync(u => u.Id == studentId, cancellationToken);
+
+        var studentDept = studentUser?.Department;
+        var studentMajor = studentUser?.StudentProfile?.Major;
+        var studentCohort = studentUser?.StudentProfile?.AcademicClass?.Parent?.Name;
+
+        var activeSemestersQuery = db.Semesters.AsNoTracking().Where(item => item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone);
+        if (!string.IsNullOrWhiteSpace(studentDept))
+            activeSemestersQuery = activeSemestersQuery.Where(item => string.IsNullOrEmpty(item.Department) || item.Department == studentDept);
+        if (!string.IsNullOrWhiteSpace(studentMajor))
+            activeSemestersQuery = activeSemestersQuery.Where(item => string.IsNullOrEmpty(item.Major) || item.Major == studentMajor
+                || item.CourseName.Contains("Đồ án chuyên ngành") || item.CourseName.Contains("Đồ án thực tập"));
+        if (!string.IsNullOrWhiteSpace(studentCohort))
+            activeSemestersQuery = activeSemestersQuery.Where(item => string.IsNullOrEmpty(item.CohortName) || item.CohortName.Contains(studentCohort)
+                || item.CourseName.Contains("Đồ án chuyên ngành") || item.CourseName.Contains("Đồ án thực tập"));
+
+        var activeSemesters = await activeSemestersQuery
             .Select(item => new { item.Id, item.RegistrationOpensAt, item.RegistrationClosesAt }).ToListAsync(cancellationToken);
-        var offerings = await db.Semesters.AsNoTracking().Where(item => item.IsActive && !item.IsArchived
-                && item.Kind == SemesterKind.Capstone && (!periodId.HasValue || item.AcademicPeriodId == periodId))
-            .OrderBy(item => item.CourseName).ThenBy(item => item.CohortName)
+
+        var offeringsQuery = db.Semesters.AsNoTracking().Where(item => item.IsActive && !item.IsArchived
+                && item.Kind == SemesterKind.Capstone && (!periodId.HasValue || item.AcademicPeriodId == periodId));
+        if (!string.IsNullOrWhiteSpace(studentDept))
+            offeringsQuery = offeringsQuery.Where(item => string.IsNullOrEmpty(item.Department) || item.Department == studentDept);
+        if (!string.IsNullOrWhiteSpace(studentMajor))
+            offeringsQuery = offeringsQuery.Where(item => string.IsNullOrEmpty(item.Major) || item.Major == studentMajor
+                || item.CourseName.Contains("Đồ án chuyên ngành") || item.CourseName.Contains("Đồ án thực tập"));
+        if (!string.IsNullOrWhiteSpace(studentCohort))
+            offeringsQuery = offeringsQuery.Where(item => string.IsNullOrEmpty(item.CohortName) || item.CohortName.Contains(studentCohort)
+                || item.CourseName.Contains("Đồ án chuyên ngành") || item.CourseName.Contains("Đồ án thực tập"));
+
+        var offerings = await offeringsQuery
+            .OrderByDescending(item => item.AcademicYear).ThenByDescending(item => item.Name).ThenBy(item => item.CourseName).ThenBy(item => item.CohortName)
             .Select(item => new { item.Id, item.AcademicPeriodId, Label = item.AcademicYear + " · " + item.Name + " · " + item.CourseName + " · " + item.CohortName })
             .ToListAsync(cancellationToken);
-        if (semesterId.HasValue && offerings.All(item => item.Id != semesterId.Value)) semesterId = null;
+
+        if (!semesterId.HasValue && offerings.Count > 0)
+        {
+            semesterId = offerings[0].Id;
+        }
+        else if (semesterId.HasValue && offerings.All(item => item.Id != semesterId.Value))
+        {
+            semesterId = offerings.Count > 0 ? offerings[0].Id : null;
+        }
         ViewBag.Periods = new SelectList(await db.AcademicPeriods.AsNoTracking().Where(period => period.IsActive
                 && db.Semesters.Any(item => item.AcademicPeriodId == period.Id && item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone))
             .OrderByDescending(period => period.AcademicYear).ThenBy(period => period.Name)
@@ -35,20 +75,39 @@ public sealed class TopicsController(AppDbContext db, ITopicRegistrationService 
         ViewBag.SelectedPeriodId = periodId;
         ViewBag.SelectedSemesterId = semesterId;
 
+        // Kiểm tra xem sinh viên có giảng viên hướng dẫn được phân công trong đợt này không
+        var assignedRecord = await db.SemesterStudentRecords.AsNoTracking()
+            .Include(r => r.Lecturer).Include(r => r.CourseClass)
+            .FirstOrDefaultAsync(r => semesterId.HasValue && r.SemesterId == semesterId.Value && r.StudentId == studentId, cancellationToken);
+
         const int pageSize = 12;
         const int proposalPageSize = 10;
+        var studentCourseClassId = assignedRecord?.CourseClassId;
         var topicsQuery = db.Topics.AsNoTracking()
             .Include(item => item.Lecturer)
             .Include(item => item.Semester)
+            .Include(item => item.CourseClass)
             .Where(item => item.Semester.IsActive && !item.Semester.IsArchived && item.Semester.Kind == SemesterKind.Capstone && item.Status == TopicStatus.Open
                 && (!periodId.HasValue || item.Semester.AcademicPeriodId == periodId)
-                && (!semesterId.HasValue || item.SemesterId == semesterId))
-            .OrderBy(item => item.Semester.CohortName).ThenBy(item => item.Semester.CourseName).ThenBy(item => item.Title);
+                && (!semesterId.HasValue || item.SemesterId == semesterId)
+                && (!studentCourseClassId.HasValue || item.CourseClassId == null || item.CourseClassId == studentCourseClassId.Value));
+
+        if (assignedRecord?.Lecturer is not null && assignedRecord.LecturerId.HasValue)
+        {
+            ViewBag.AssignedAdvisorName = assignedRecord.Lecturer.FullName;
+            ViewBag.AssignedAdvisorId = assignedRecord.LecturerId.Value;
+            // Chỉ hiển thị và cho phép đăng ký đề tài của giảng viên hướng dẫn của mình
+            topicsQuery = topicsQuery.Where(item => item.LecturerId == assignedRecord.LecturerId.Value);
+        }
+        if (studentCourseClassId.HasValue)
+            topicsQuery = topicsQuery.Where(item => item.CourseClassId == studentCourseClassId.Value);
+
+        topicsQuery = topicsQuery.OrderByDescending(item => item.Semester.AcademicYear).ThenByDescending(item => item.Semester.Name).ThenBy(item => item.Semester.CourseName).ThenBy(item => item.Semester.CohortName).ThenBy(item => item.Title);
         var topicCount = await topicsQuery.CountAsync(cancellationToken);
         var topicPageCount = Math.Max(1, (int)Math.Ceiling(topicCount / (double)pageSize));
         topicPage = Math.Clamp(topicPage, 1, topicPageCount);
         var topics = await topicsQuery.Skip((topicPage - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
-        var studentId = User.GetUserId();
+        foreach (var topic in topics) topic.MaxTeams = 1;
         var semesterIds = activeSemesters.Select(item => item.Id).ToArray();
         var teams = await db.Teams.AsNoTracking()
             .Where(item => semesterIds.Contains(item.SemesterId) && item.Members.Any(member => member.StudentId == studentId))
@@ -202,9 +261,6 @@ public sealed class TopicsController(AppDbContext db, ITopicRegistrationService 
             || !await UploadedFileValidator.HasExpectedContentAsync(proposalFile, ct)))
             ModelState.AddModelError("proposalFile", "Chỉ nhận file Word .doc hoặc .docx, tối đa 10 MB.");
 
-        if (semester is not null && await db.Topics.AnyAsync(x => x.SemesterId == semester.Id && x.Title.ToLower() == model.Title.ToLower(), ct))
-            ModelState.AddModelError(nameof(model.Title), "Môn này đã có đề tài trùng tên.");
-
         if (!ModelState.IsValid || semester?.LecturerId is null)
         {
             var available = await GetProposalSemestersAsync(ct);
@@ -214,17 +270,32 @@ public sealed class TopicsController(AppDbContext db, ITopicRegistrationService 
         }
 
         var studentId = User.GetUserId();
+        var studentRoster = await db.SemesterStudentRecords.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.SemesterId == semester.Id && r.StudentId == studentId, ct);
+        var targetLecturerId = studentRoster?.LecturerId ?? semester.LecturerId.Value;
+        if (studentRoster?.CourseClassId is null)
+            ModelState.AddModelError(nameof(model.SemesterId), "Bạn chưa được xếp lớp học phần của môn này.");
+        else if (await db.Topics.AnyAsync(x => x.CourseClassId == studentRoster.CourseClassId && x.Title.ToLower() == model.Title.ToLower(), ct))
+            ModelState.AddModelError(nameof(model.Title), "Lớp học phần này đã có đề tài trùng tên.");
+        if (!ModelState.IsValid)
+        {
+            var available = await GetProposalSemestersAsync(ct);
+            await PopulateProposalSemestersAsync(available, model.SemesterId);
+            ViewData["Nav"] = "topics"; ViewData["Title"] = "Đăng ký đề tài"; ViewData["Section"] = "Đề tài";
+            return View(model);
+        }
+
         var storedFile = proposalFile is null ? null : await StoreProposalAsync(proposalFile, ct);
         var topic = new Topic { Id = Guid.NewGuid(), Title = model.Title, Description = model.Description,
             ProposalStoredFileName = storedFile,
             ProposalOriginalFileName = proposalFile is null ? null : Path.GetFileName(proposalFile.FileName)[..Math.Min(Path.GetFileName(proposalFile.FileName).Length, 180)],
-            LecturerId = semester.LecturerId.Value, ProposedByStudentId = studentId, SemesterId = semester.Id,
-            MaxTeams = 1, MaxMembersPerTeam = 3, Status = TopicStatus.Draft };
+            LecturerId = targetLecturerId, ProposedByStudentId = studentId, SemesterId = semester.Id,
+            CourseClassId = studentRoster!.CourseClassId, MaxTeams = 1, MaxMembersPerTeam = 3, Status = TopicStatus.Draft };
         var now = DateTimeOffset.UtcNow;
         db.Topics.Add(topic);
         db.AppNotifications.Add(new AppNotification
         {
-            Id = Guid.NewGuid(), UserId = semester.LecturerId.Value, SemesterId = semester.Id,
+            Id = Guid.NewGuid(), UserId = targetLecturerId, SemesterId = semester.Id,
             Title = "Đề tài sinh viên đề xuất cần xem xét", Body = $"Sinh viên gửi đề xuất: {topic.Title}.",
             Link = "/Lecturer/Topics", CreatedAt = now
         });
@@ -262,6 +333,23 @@ public sealed class TopicsController(AppDbContext db, ITopicRegistrationService 
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Capacities([FromQuery] Guid[] ids, CancellationToken ct)
+    {
+        if (ids == null || ids.Length == 0) return Json(Array.Empty<object>());
+        var data = await db.Topics.AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .Select(t => new
+            {
+                id = t.Id,
+                current = t.Teams.Count,
+                max = 2,
+                remaining = Math.Max(0, 2 - t.Teams.Count)
+            })
+            .ToListAsync(ct);
+        return Json(data);
+    }
+
     private async Task<List<Semester>> GetProposalSemestersAsync(CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
@@ -280,7 +368,7 @@ public sealed class TopicsController(AppDbContext db, ITopicRegistrationService 
         ViewBag.Semesters = new SelectList(semesters.Select(item => new
         {
             item.Id,
-            Label = $"{item.Name} · {item.AcademicYear} · {item.CourseName} · {item.CohortName}"
+            Label = $"{(string.IsNullOrWhiteSpace(item.Major) ? "" : item.Major + " · ")}Khóa {item.CohortName} · {item.AcademicYear} {item.Name} · {item.CourseName}"
         }), "Id", "Label", selectedId);
         return Task.CompletedTask;
     }

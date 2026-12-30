@@ -1,47 +1,198 @@
 @model StudentDashboardViewModel
+@using ProjectHub.Web.Models.Entities
+@using System.Text.Json
 @{
     var milestoneProgress = Model.TotalMilestones == 0
         ? 0
         : (int)Math.Round(Model.CompletedMilestones * 100d / Model.TotalMilestones);
     var pendingMilestones = Math.Max(0, Model.TotalMilestones - Model.CompletedMilestones);
     var initials = string.Join("", Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(part => part[0])).ToUpperInvariant();
+    var bannersList = Model.Banners != null && Model.Banners.Count > 0 
+        ? Model.Banners 
+        : new List<BannerAd>();
+    var blogsList = Model.Blogs != null && Model.Blogs.Count > 0 
+        ? Model.Blogs 
+        : new List<BlogPost>();
+    var blogChunks = blogsList.Chunk(3).ToList();
+    var contact = Model.ContactSetting;
 }
 
 <section class="profile-hero">
     <div class="profile-avatar">@initials</div>
     <div class="profile-hero-copy">
         <h1>Chào @Model.FullName</h1>
-        <p>Tiến độ và kết quả đồ án của bản.</p>
+        <p>Việc cần làm, nhóm, đề tài và hạn nộp bài.</p>
         <div class="profile-tags">
             <span><i><svg><use href="#icon-user" /></svg></i> Mã sinh viên: @(string.IsNullOrWhiteSpace(Model.StudentCode) ?"Chưa cập nhật" : Model.StudentCode)</span>
         </div>
     </div>
 </section>
 
+@{
+    var coursesNeedingTeam = Model.EnrolledCourses.Where(c => c.IsActive && c.TeamName == null).ToList();
+    var coursesNeedingTopic = Model.EnrolledCourses.Where(c => c.IsActive && c.TeamName != null && c.TopicTitle == null).ToList();
+    var upcomingDueMilestones = Model.Timeline.Where(t => !t.IsSubmitted).OrderBy(t => t.DueAt).Take(5).ToList();
+    var hasTodoItems = coursesNeedingTeam.Count > 0 || coursesNeedingTopic.Count > 0 || upcomingDueMilestones.Count > 0;
+}
+
+<section class="panel personal-section" style="border-left:4px solid @(hasTodoItems ? "#0284c7" : "#10b981");">
+    <div class="panel-heading">
+        <div>
+            <span class="section-kicker current-kicker">ƯU TIÊN HIỆN TẠI</span>
+            <h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-clock" /></svg>Việc cần làm &amp; Hạn sắp tới</h2>
+            <p>Hoàn thành theo thứ tự: lập nhóm, chọn đề tài, nộp bài.</p>
+        </div>
+    </div>
+    @if (!hasTodoItems)
+    {
+        <div class="timeline-empty compact">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-check" /></svg></span>
+            <strong>Hiện không có việc quá hạn hoặc sắp đến hạn</strong>
+            <small>Bạn đã hoàn thành các bước lập nhóm, chọn đề tài và mốc nộp hiện tại.</small>
+        </div>
+    }
+    else
+    {
+        <div class="lecturer-task-list">
+            @foreach (var c in coursesNeedingTeam)
+            {
+                <article class="lecturer-task-row">
+                    <span class="task-marker" aria-hidden="true"></span>
+                    <div>
+                        <strong>Bước 1 · @(c.CourseName.Contains("Thực tập", StringComparison.OrdinalIgnoreCase) ? $"Đăng ký thực tập cho {c.CourseName}" : $"Lập nhóm cho {c.CourseName}")</strong>
+                        <small>@c.PeriodName · @c.AcademicYear · @(c.CourseName.Contains("Thực tập", StringComparison.OrdinalIgnoreCase) ? "Chưa có hồ sơ thực tập" : "Chưa có nhóm thực hiện")</small>
+                    </div>
+                    @if (c.CourseName.Contains("Thực tập", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <a class="primary-button" style="padding:5px 12px; font-size:0.84em;" asp-controller="Internships" asp-action="Index" asp-route-semesterId="@c.SemesterId">Đăng ký thực tập</a>
+                    }
+                    else
+                    {
+                        <a class="primary-button" style="padding:5px 12px; font-size:0.84em;" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@c.SemesterId">Lập nhóm</a>
+                    }
+                </article>
+            }
+            @foreach (var c in coursesNeedingTopic)
+            {
+                <article class="lecturer-task-row">
+                    <span class="task-marker" aria-hidden="true"></span>
+                    <div>
+                        <strong>Bước 2 · Đăng ký hoặc đề xuất đề tài cho @c.CourseName</strong>
+                        <small>Nhóm @c.TeamName chưa có đề tài</small>
+                    </div>
+                    <a class="primary-button" style="padding:5px 12px; font-size:0.84em;" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@c.SemesterId">Chọn đề tài</a>
+                </article>
+            }
+            @foreach (var m in upcomingDueMilestones)
+            {
+                var overdue = m.DueAt < DateTimeOffset.UtcNow;
+                <article class="lecturer-task-row">
+                    <span class="task-marker @(overdue ? "task-marker-late" : "")" aria-hidden="true"></span>
+                    <div>
+                        <strong>@m.Title</strong>
+                        <small>@(overdue ? "Quá hạn" : "Hạn nộp"): @m.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
+                    <a class="outline-button" style="padding:5px 12px; font-size:0.84em;" asp-controller="Submissions" asp-action="Create">Nộp bài</a>
+                </article>
+            }
+        </div>
+    }
+</section>
+
 <nav class="student-quick-nav" aria-label="Lối tắt chức năng sinh viên">
-    <a class="student-quick-link" asp-area="Student" asp-controller="Topics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg><span>Đề tài và nguyện vọng</span></a>
-    <a class="student-quick-link" asp-area="Student" asp-controller="Internships" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-briefcase" /></svg><span>Thực tập</span></a>
-    <a class="student-quick-link" asp-area="Student" asp-controller="Archives" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg><span>Kho đồ án</span></a>
-    <a class="student-quick-link" asp-area="Student" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Nhóm</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Courses" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-book" /></svg><span>Đợt tổ chức</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Lập nhóm</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Topics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg><span>Đề tài</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Submissions" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-upload" /></svg><span>Mốc nộp &amp; Bài nộp</span></a>
     <a class="student-quick-link" asp-area="Student" asp-controller="GuidanceMeetings" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-meeting" /></svg><span>Lịch hướng dẫn</span></a>
-    <a class="student-quick-link" asp-area="Student" asp-controller="Submissions" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-upload" /></svg><span>Bài nộp</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Defenses" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-presentation" /></svg><span>Lịch bảo vệ</span></a>
+    <a class="student-quick-link" asp-area="Student" asp-controller="Internships" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-briefcase" /></svg><span>Thực tập</span></a>
     <a class="student-quick-link" asp-area="Student" asp-controller="Grades" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-award" /></svg><span>Điểm</span></a>
     <a class="student-quick-link" asp-area="Student" asp-controller="GradeAppeals" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-scale" /></svg><span>Phúc khảo</span></a>
-    <a class="student-quick-link" asp-area="Student" asp-controller="ExceptionRequests" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-alert" /></svg><span>Yêu cầu phát sinh</span></a>
 </nav>
 
 <section class="student-stats profile-stats">
-    <article class="stat-card"><div class="stat-top"><span>Đợt đồ án hiện tại</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-book" /></svg></span></div><div class="stat-value">@(Model.CurrentSemesterName ??"Chưa có")</div><div class="stat-foot"><span class="muted">@(Model.CurrentAcademicYear ??"Chưa có học kỳ hoạt động")</span><a class="tiny-link" href="#current">Xem hiện tại <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Mốc chưa nộp</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-clock" /></svg></span></div><div class="stat-value">@pendingMilestones</div><div class="stat-foot"><span class="muted">@Model.CompletedMilestones / @Model.TotalMilestones mốc đã nộp</span><a class="tiny-link" href="#current">Theo dõi <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Đồ án đã có điểm</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-award" /></svg></span></div><div class="stat-value">@Model.PastProjects.Count</div><div class="stat-foot"><span class="muted">Phiếu điểm đã được công bố</span><a class="tiny-link" href="#past">Xem quá khứ <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Đợt tổ chức tham gia</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-book" /></svg></span></div><div class="stat-value">@Model.EnrolledCourses.Count</div><div class="stat-foot"><span class="muted">Học phần đang tham gia</span><a class="tiny-link" href="#my-courses">Xem chi tiết <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Mốc chưa nộp</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-clock" /></svg></span></div><div class="stat-value">@pendingMilestones</div><div class="stat-foot"><span class="muted">@(Model.TotalMilestones == 0 ? "Tham gia nhóm để xem mốc nộp" : $"{Model.CompletedMilestones} / {Model.TotalMilestones} mốc đã nộp")</span><a class="tiny-link" href="#current">Theo dõi <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+    <article class="stat-card"><div class="stat-top"><span>Đồ án đã có điểm</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-award" /></svg></span></div><div class="stat-value">@Model.PastProjects.Count</div><div class="stat-foot"><span class="muted">Phiếu chấm đã công bố</span><a class="tiny-link" href="#past">Xem kết quả <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+</section>
+
+<section class="panel personal-section" id="my-courses">
+    <div class="panel-heading">
+        <div>
+            <span class="section-kicker current-kicker">Đợt tổ chức</span>
+            <h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-book" /></svg>Danh sách đợt đang tham gia</h2>
+            <p>Các đợt tổ chức và học phần đồ án của bạn.</p>
+        </div>
+        <a class="outline-button" asp-controller="Courses" asp-action="Index">Xem tất cả</a>
+    </div>
+    @if (Model.EnrolledCourses.Count == 0)
+    {
+        <div class="timeline-empty compact">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span>
+            <strong>Bạn chưa được phân vào môn học phần nào</strong>
+            <small>Liên hệ giáo vụ hoặc giảng viên nếu bạn chưa có tên trong danh sách lớp.</small>
+        </div>
+    }
+    else
+    {
+        <div class="course-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px; margin-top:14px;">
+            @foreach (var course in Model.EnrolledCourses.GroupBy(c => new { c.CourseName, c.PeriodName, c.AcademicYear }).Select(g => g.First()))
+            {
+                <article class="stat-card" style="display:flex; flex-direction:column; justify-content:space-between; padding:18px; border:1px solid #e2e8f0; border-radius:10px; background:#fff;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                            <span class="eyebrow dark-eyebrow" style="font-size:0.75em;">@course.PeriodName · @course.AcademicYear</span>
+                            <span class="status-pill @(course.IsActive ? "status-open" : "")" style="font-size:0.78em;">@(course.IsActive ? "Đang mở" : "Đã kết thúc")</span>
+                        </div>
+                        <h3 style="font-size:1.15em; margin:0 0 6px 0; color:#0f172a; font-weight:700;">@course.CourseName</h3>
+                        <div style="margin-bottom:8px;">
+                            <span class="tag-pill" style="background:#e0f2fe; color:#0369a1; font-size:0.76em;">@(course.CourseName.Contains("Thực tập", StringComparison.OrdinalIgnoreCase) ? "Thực tập" : "Đồ án")</span>
+                        </div>
+                        <p style="font-size:0.88em; color:#475569; margin:0 0 10px 0;">
+                            GVHD: <strong>@course.LecturerName</strong>
+                        </p>
+                        <div style="background:#f8fafc; border-radius:6px; padding:10px; font-size:0.88em; margin-bottom:12px; border:1px solid #edf2f7;">
+                            <div style="margin-bottom:4px;">
+                                <span class="muted">Nhóm:</span>
+                                @if (course.TeamName != null)
+                                {
+                                    <strong style="color:#0284c7;">@course.TeamName</strong>
+                                    <span class="muted">(@(course.TeamMemberCount == 1 ? "1 mình" : $"{course.TeamMemberCount} bạn"))</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill" style="font-size:0.8em; background:#fef3c7; color:#b45309;">Chưa có nhóm</span>
+                                }
+                            </div>
+                            <div>
+                                <span class="muted">Đề tài:</span>
+                                <strong>@(course.TopicTitle ?? "Chưa chọn đề tài")</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:4px;">
+                        <a class="primary-button" style="font-size:0.85em; padding:6px 12px;" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@course.SemesterId">
+                            <svg aria-hidden="true" style="width:14px;height:14px;margin-right:4px;"><use href="#icon-users" /></svg>
+                            @(course.TeamName != null ? "Vào nhóm" : "Lập nhóm")
+                        </a>
+                        <a class="outline-button" style="font-size:0.85em; padding:6px 12px;" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@course.SemesterId">
+                            <svg aria-hidden="true" style="width:14px;height:14px;margin-right:4px;"><use href="#icon-lightbulb" /></svg>
+                            Chọn đề tài
+                        </a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
 </section>
 
 <section class="panel personal-section" id="current">
     <div class="panel-heading">
-        <div><span class="section-kicker current-kicker">Đang thực hiện</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-book" /></svg>Đợt đồ án hiện tại</h2><p>Nhóm, Đề tài và mốc tiếp theo.</p></div>
+        <div><span class="section-kicker current-kicker">Đang thực hiện</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-book" /></svg>Đợt tổ chức hiện tại</h2><p>Nhóm, đề tài và mốc nộp tiếp theo.</p></div>
         <span class="timeline-badge timeline-current"><i></i> Hiện tại</span>
     </div>
-    @if (Model.CurrentSemesterName is null)
+    @if (Model.CurrentSemesterName is null && Model.EnrolledCourses.Count == 0)
     {
         <div class="timeline-empty"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></span><strong>Chưa có học kỳ đồ án đang hoạt động</strong></div>
     }
@@ -49,7 +200,7 @@
     {
         <div class="current-course-card current-course-unassigned">
             <div class="course-card-icon"><svg><use href="#icon-book" /></svg></div>
-            <div class="course-card-main"><span class="course-term">@Model.CurrentSemesterName · @Model.CurrentAcademicYear</span><h3>Chưa tham gia đồ án trong học kỳ này</h3><p>Tạo nhóm, chọn Đề tài hoặc gửi đề xuất.</p><div class="course-actions"><a class="primary-button" asp-controller="Teams" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg>Tạo nhóm</a><a class="outline-button" asp-controller="Topics" asp-action="Index"><svg aria-hidden="true"><use href="#icon-book" /></svg>Xem Đề tài</a></div></div>
+            <div class="course-card-main"><span class="course-term">@Model.CurrentSemesterName · @Model.CurrentAcademicYear</span><h3>Bạn chưa lập nhóm hoặc chưa chọn đề tài trong học kỳ này</h3><p>Lập nhóm, chọn đề tài hoặc gửi đề xuất.</p><div class="course-actions"><a class="primary-button" asp-controller="Teams" asp-action="Create"><svg aria-hidden="true"><use href="#icon-plus" /></svg>Lập nhóm</a><a class="outline-button" asp-controller="Topics" asp-action="Index"><svg aria-hidden="true"><use href="#icon-book" /></svg>Xem đề tài</a></div></div>
         </div>
     }
     else
@@ -58,17 +209,17 @@
             <div class="course-card-icon"><svg><use href="#icon-book" /></svg></div>
             <div class="course-card-main">
                 <div class="course-card-topline"><span class="course-term">@Model.CurrentSemesterName · @Model.CurrentAcademicYear</span><span class="status-pill status-open">Đang học</span></div>
-                <h3>@(Model.CurrentProject.TopicTitle ??"Chưa chọn Đề tài")</h3>
+                <h3>@(Model.CurrentProject.TopicTitle ??"Chưa chọn đề tài")</h3>
                 <p>Nhóm: <strong>@Model.CurrentProject.TeamName</strong> · @Model.CurrentProject.MemberCount thành viên</p>
                 <p>Giảng viên hướng dẫn: <strong>@(Model.CurrentProject.LecturerName ??"Chưa phân công")</strong></p>
                 <div class="course-progress-row"><span>Tiến độ nộp mốc</span><strong>@Model.CompletedMilestones / @Model.TotalMilestones</strong></div>
                 <div class="progress-track" role="progressbar" aria-label="Tiến độ nộp các mốc" aria-valuenow="@milestoneProgress" aria-valuemin="0" aria-valuemax="100"><span style="width:@milestoneProgress%"></span></div>
-                <div class="course-actions"><a class="primary-button" asp-controller="Submissions" asp-action="Index"><svg aria-hidden="true"><use href="#icon-file" /></svg>Xem tiến độ và bài nộp</a><a class="outline-button" asp-controller="Teams" asp-action="Index"><svg aria-hidden="true"><use href="#icon-users" /></svg>Nhóm &amp; thành viên</a></div>
+                <div class="course-actions"><a class="primary-button" asp-controller="Submissions" asp-action="Index"><svg aria-hidden="true"><use href="#icon-file" /></svg>Mốc nộp &amp; Bài nộp</a><a class="outline-button" asp-controller="Teams" asp-action="Index"><svg aria-hidden="true"><use href="#icon-users" /></svg>Nhóm thực hiện</a></div>
             </div>
         </article>
     }
 
-    <div class="timeline-task-heading"><div><strong class="icon-inline-title"><svg aria-hidden="true"><use href="#icon-clock" /></svg>Các mốc cần nộp</strong><small>Sắp xếp theo hạn hoàn thành trong học kỳ.</small></div><span>@Model.CompletedMilestones/@Model.TotalMilestones đã nộp</span></div>
+    <div class="timeline-task-heading"><div><strong class="icon-inline-title"><svg aria-hidden="true"><use href="#icon-clock" /></svg>Các mốc cần nộp</strong><small>Sắp xếp theo hạn hoàn thành trong học kỳ.</small></div><span>@(Model.TotalMilestones == 0 ? "Tham gia nhóm để xem mốc nộp" : $"{Model.CompletedMilestones}/{Model.TotalMilestones} đã nộp")</span></div>
     @if (Model.Timeline.Count == 0)
     {
         <div class="timeline-empty compact"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-clock" /></svg></span><strong>Chưa có mốc cần thực hiện</strong></div>
@@ -122,7 +273,7 @@
 </section>
 
 <section class="panel personal-section" id="future">
-    <div class="panel-heading"><div><span class="section-kicker future-kicker">Sắp diễn ra</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-calendar" /></svg>Đợt đồ án sắp tới</h2><p>Các đợt theo ngành và khóa của bản.</p></div><span class="timeline-badge timeline-future">Sắp tới</span></div>
+    <div class="panel-heading"><div><span class="section-kicker future-kicker">Sắp diễn ra</span><h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-calendar" /></svg>Đợt đồ án sắp tới</h2><p>Các đợt theo ngành và khóa của bạn.</p></div><span class="timeline-badge timeline-future">Sắp tới</span></div>
     @if (Model.FutureSemesters.Count == 0)
     {
         <div class="future-setup-card"><span class="future-icon"><svg><use href="#icon-calendar" /></svg></span><div><strong>Chưa có đợt đồ án tương lai</strong><p>Chưa có đợt sắp mở.</p></div></div>
@@ -137,4 +288,997 @@
         </div>
     }
 </section>
+
+<!-- BANNER & SỰ KIỆN NỔI BẬT -->
+<section class="promo-carousel-wrapper" aria-label="Banner và sự kiện" style="margin-top:20px;">
+    <div class="promo-carousel-header">
+        <div class="promo-title-group">
+            <span class="badge-pulsing">TIN MỚI</span>
+            <h2>Sự kiện &amp; Thông báo nổi bật</h2>
+        </div>
+        <div class="carousel-nav-arrows">
+            <button type="button" class="carousel-arrow" id="promoPrevBtn" aria-label="Quảng cáo trước" title="Trang trước">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" class="carousel-arrow" id="promoNextBtn" aria-label="Quảng cáo tiếp theo" title="Trang sau">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="promo-carousel-track-outer" id="promoTrackOuter">
+        <div class="promo-carousel-track" id="promoTrack">
+            @if (bannersList.Count > 0)
+            {
+                foreach (var bn in bannersList)
+                {
+                    <article class="promo-slide promo-slide-@bn.ThemeGradient">
+                        <div class="promo-slide-content">
+                            <span class="promo-pill">@bn.Subtitle</span>
+                            <h3 class="promo-heading">@bn.Title</h3>
+                            <p class="promo-desc">@bn.Description</p>
+                            <div class="promo-actions">
+                                @if (!string.IsNullOrWhiteSpace(bn.ActionUrl))
+                                {
+                                    <a href="@bn.ActionUrl" target="_blank" class="promo-btn primary">@bn.ActionText</a>
+                                }
+                                else
+                                {
+                                    <button type="button" class="promo-btn primary" onclick="openPromoDetail('@bn.Id')">@bn.ActionText</button>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(bn.ExtraInfo))
+                                {
+                                    <span class="promo-time">@bn.ExtraInfo</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="promo-badge-graphic">
+                            <div class="graphic-icon">@bn.GraphicIcon</div>
+                            <span class="graphic-sub">@bn.GraphicSub</span>
+                        </div>
+                    </article>
+                }
+            }
+            else
+            {
+                <article class="promo-slide promo-slide-blue">
+                    <div class="promo-slide-content">
+                        <span class="promo-pill">THÔNG BÁO CHUNG</span>
+                        <h3 class="promo-heading">Cổng quản lý Đồ án &amp; Thực tập</h3>
+                        <p class="promo-desc">Theo dõi tiến độ, nộp bài mốc đúng hạn và phối hợp chặt chẽ với giảng viên hướng dẫn.</p>
+                        <div class="promo-actions">
+                            <a class="promo-btn primary" asp-controller="Courses" asp-action="Index">Xem đợt tổ chức</a>
+                        </div>
+                    </div>
+                    <div class="promo-badge-graphic">
+                        <div class="graphic-icon">🎓</div>
+                        <span class="graphic-sub">2026</span>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+
+    <!-- Carousel Dots Indicator -->
+    <div class="promo-dots" id="promoDots">
+        @{
+            var slideCount = Math.Max(1, bannersList.Count);
+            for (int i = 0; i < slideCount; i++)
+            {
+                <button type="button" class="promo-dot @(i == 0 ? "active" : "")" data-index="@i" aria-label="Slide @(i+1)"></button>
+            }
+        }
+    </div>
+</section>
+
+<!-- GÓC CHIA SẺ & BÀI VIẾT BLOG LIÊN QUAN (MULTI-PAGE SLIDER) -->
+<section class="panel personal-section blog-section" id="project-blogs">
+    <div class="panel-heading">
+        <div>
+            <span class="section-kicker current-kicker">KIẾN THỨC &amp; CẨM NANG</span>
+            <h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-book" /></svg>Góc chia sẻ &amp; Kinh nghiệm làm đồ án</h2>
+            <p>Tuyển tập bài viết hướng dẫn chuyên sâu từ chọn đề tài, kỹ năng viết báo cáo, phản biện đến thực tập doanh nghiệp.</p>
+        </div>
+        <div class="blog-pagination-controls">
+            <button type="button" class="page-nav-btn" id="blogPrevPageBtn" aria-label="Trang trước" title="Trang trước">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="page-pills" id="blogPagePills">
+                @{
+                    var totalBlogPages = Math.Max(1, blogChunks.Count);
+                    for (int p = 0; p < totalBlogPages; p++)
+                    {
+                        <button type="button" class="page-pill @(p == 0 ? "active" : "")" data-page="@p">Trang @(p + 1)</button>
+                    }
+                }
+            </div>
+            <button type="button" class="page-nav-btn" id="blogNextPageBtn" aria-label="Trang sau" title="Trang sau">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="blog-pages-container" id="blogPagesTrack">
+        @if (blogChunks.Count == 0)
+        {
+            <div class="blog-page-pane active" data-page-index="0">
+                <div class="empty-state" style="padding:24px; text-align:center;">
+                    <p style="color:#64748b;">Chưa có bài viết blog nào được công bố.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            for (int p = 0; p < blogChunks.Count; p++)
+            {
+                <div class="blog-page-pane @(p == 0 ? "active" : "")" data-page-index="@p">
+                    <div class="blog-grid">
+                        @foreach (var b in blogChunks[p])
+                        {
+                            <article class="blog-card">
+                                <div class="blog-card-thumb thumb-@b.ThemeColor">
+                                    <span class="blog-tag">@b.Category</span>
+                                    <div class="thumb-emoji">@b.Emoji</div>
+                                    <span class="blog-read-time">@b.ReadTime</span>
+                                </div>
+                                <div class="blog-card-body">
+                                    <h3>@b.Title</h3>
+                                    <p>@b.Summary</p>
+                                    <div class="blog-card-foot">
+                                        <span class="blog-date">@b.PublishedAt.ToString("dd/MM/yyyy") · @b.Author</span>
+                                        <button type="button" class="tiny-link" onclick="openBlogModal('@b.Id')">Đọc tiếp <b><svg aria-hidden="true"><use href="#icon-arrow" /></svg></b></button>
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</section>
+
+<!-- TRUNG TÂM THÔNG TIN LIÊN HỆ & KÊNH HỖ TRỢ SINH VIÊN -->
+<section class="panel personal-section contact-section" id="student-support">
+    <div class="panel-heading">
+        <div>
+            <span class="section-kicker current-kicker">HỖ TRỢ &amp; GIẢI ĐÁP</span>
+            <h2 class="icon-section-title"><svg aria-hidden="true"><use href="#icon-message" /></svg>Thông tin liên hệ &amp; Kênh hỗ trợ sinh viên</h2>
+            <p>Văn phòng Đồ án và đội ngũ Cố vấn học tập luôn sẵn sàng giải đáp mọi thắc mắc của bạn trong suốt quá trình làm đồ án.</p>
+        </div>
+        <span class="status-pill status-open">Hỗ trợ 24/7</span>
+    </div>
+
+    <div class="contact-grid">
+        <!-- Cột 1: Thông tin văn phòng -->
+        <article class="contact-card">
+            <div class="contact-card-header">
+                <div class="contact-icon bg-blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div>
+                <div>
+                    <h3>@(contact?.DepartmentName ?? "Văn phòng Khoa CNTT")</h3>
+                    <small>@(contact?.DepartmentSubtitle ?? "Ban Quản lý Đồ án & Thực tập")</small>
+                </div>
+            </div>
+            <ul class="contact-info-list">
+                <li>
+                    <strong>Địa chỉ:</strong>
+                    <span>@(contact?.Address ?? "Tầng 3, Nhà A1, Đại học Vinh (182 Lê Duẩn, TP. Vinh)")</span>
+                </li>
+                <li>
+                    <strong>Điện thoại:</strong>
+                    <span>@(contact?.OfficePhone ?? "(0238) 3855.452") · Hotline: <a href="tel:@(contact?.Hotline ?? "0988765432")" style="font-weight:600; color:#0284c7;">@(contact?.Hotline ?? "0988.765.432")</a></span>
+                </li>
+                <li>
+                    <strong>Email tiếp nhận:</strong>
+                    <span><a href="mailto:@(contact?.Email ?? "projecthub.cntt@vinhuni.edu.vn")">@(contact?.Email ?? "projecthub.cntt@vinhuni.edu.vn")</a></span>
+                </li>
+                <li>
+                    <strong>Giờ tiếp sinh viên:</strong>
+                    <span>@(contact?.WorkingHours ?? "Thứ 2 – Thứ 6: 08:00 - 11:30 | 14:00 - 17:00")</span>
+                </li>
+            </ul>
+        </article>
+
+        <!-- Cột 2: Kênh trực tuyến -->
+        <article class="contact-card">
+            <div class="contact-card-header">
+                <div class="contact-icon bg-emerald"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></div>
+                <div>
+                    <h3>Kênh hỗ trợ trực tuyến</h3>
+                    <small>Giải đáp nhanh chóng &amp; Tài liệu</small>
+                </div>
+            </div>
+            <div class="online-channels">
+                <a href="javascript:void(0)" onclick="alert('Đã mở nhóm @(contact?.ZaloGroupName ?? "Nhóm Zalo Đồ án K63-64"). Quét mã QR tại văn phòng hoặc liên hệ Ban cán sự lớp.')" class="channel-link">
+                    <span class="channel-icon">💬</span>
+                    <div>
+                        <strong>@(contact?.ZaloGroupName ?? "Nhóm Zalo Đồ án K63-64")</strong>
+                        <small>@(contact?.ZaloGroupNote ?? "Hơn 450 sinh viên & Cố vấn học tập")</small>
+                    </div>
+                </a>
+                <a href="javascript:void(0)" onclick="alert('Trợ lý AI ProjectHub đang hoạt động ở góc phải dưới màn hình. Bạn có thể bấm vào để trò chuyện ngay!')" class="channel-link">
+                    <span class="channel-icon">🤖</span>
+                    <div>
+                        <strong>Trợ lý AI ProjectHub</strong>
+                        <small>@(contact?.AiAssistantNote ?? "Hỏi đáp quy chế & Biểu mẫu tự động 24/7")</small>
+                    </div>
+                </a>
+                <a href="javascript:void(0)" onclick="alert('Đã liên kết @(contact?.FanpageName ?? "Fanpage Khoa CNTT").')" class="channel-link">
+                    <span class="channel-icon">🌐</span>
+                    <div>
+                        <strong>@(contact?.FanpageName ?? "Fanpage Khoa CNTT")</strong>
+                        <small>@(contact?.FanpageNote ?? "Tin tức, học bổng & Sự kiện doanh nghiệp")</small>
+                    </div>
+                </a>
+            </div>
+        </article>
+
+        <!-- Cột 3: Gửi thắc mắc nhanh -->
+        <article class="contact-card">
+            <div class="contact-card-header">
+                <div class="contact-icon bg-purple"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></div>
+                <div>
+                    <h3>Gửi câu hỏi / Thắc mắc</h3>
+                    <small>Phản hồi trong 24 giờ làm việc</small>
+                </div>
+            </div>
+            <form class="quick-inquiry-form" id="quickInquiryForm" onsubmit="submitQuickInquiry(event)">
+                <div class="inquiry-field">
+                    <label for="inquiryTopic">Chủ đề thắc mắc</label>
+                    <select id="inquiryTopic" class="hub-input" required>
+                        <option value="Đăng ký nhóm / Mã mời">Đăng ký nhóm &amp; Mã mời</option>
+                        <option value="Chọn đề tài / GVHD">Chọn đề tài &amp; Giảng viên hướng dẫn</option>
+                        <option value="Tiến độ &amp; Nộp bài">Tiến độ &amp; Nộp bài mốc</option>
+                        <option value="Phản biện &amp; Bảo vệ">Phản biện &amp; Lịch bảo vệ</option>
+                        <option value="Khác">Chủ đề khác</option>
+                    </select>
+                </div>
+                <div class="inquiry-field">
+                    <label for="inquiryContent">Nội dung câu hỏi</label>
+                    <textarea id="inquiryContent" class="hub-input" rows="3" placeholder="Nhập chi tiết câu hỏi hoặc vấn đề cần trợ giúp..." required></textarea>
+                </div>
+                <button type="submit" class="primary-button" style="width:100%; justify-content:center;">Gửi câu hỏi</button>
+                <div id="inquirySuccessMsg" style="display:none; margin-top:8px; font-size:0.86em; color:#059669; font-weight:600; text-align:center;">
+                    ✓ Đã tiếp nhận thắc mắc! Giáo vụ sẽ phản hồi qua email của bạn.
+                </div>
+            </form>
+        </article>
+    </div>
+</section>
+
+<!-- MODAL XEM CHI TIẾT BÀI VIẾT BLOG / SỰ KIỆN -->
+<div class="article-modal-backdrop" id="articleModal" style="display:none;" onclick="closeArticleModal(event)">
+    <div class="article-modal-card" onclick="event.stopPropagation()">
+        <button type="button" class="modal-close-btn" onclick="closeArticleModal()" aria-label="Đóng">&times;</button>
+        <div class="modal-badge-row">
+            <span class="status-pill status-open" id="modalTag">Cẩm nang</span>
+            <span class="muted" id="modalMeta">5 phút đọc · 25/11/2026</span>
+        </div>
+        <h2 id="modalTitle" style="margin:10px 0 16px; font-size:1.4em; color:#0f172a; line-height:1.35;">Tiêu đề bài viết</h2>
+        <div class="article-content-body" id="modalBody" style="font-size:0.95em; line-height:1.65; color:#334155; max-height:60vh; overflow-y:auto; padding-right:8px;">
+            Nội dung bài viết...
+        </div>
+        <div style="margin-top:20px; padding-top:14px; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="outline-button" onclick="closeArticleModal()">Đóng</button>
+        </div>
+    </div>
+</div>
+
+<!-- SCOPED STYLES & SCRIPT CHO BANNER SLIDER, BLOG PAGING VÀ MODAL -->
+<style>
+/* BANNER CAROUSEL */
+.promo-carousel-wrapper {
+    margin: 18px 0 24px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.promo-carousel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+.promo-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.promo-title-group h2 {
+    font-size: 1.15em;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+}
+.badge-pulsing {
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.72em;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+    animation: pulseGlow 2s infinite;
+}
+@@keyframes pulseGlow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.82; transform: scale(1.05); }
+}
+.carousel-nav-arrows {
+    display: flex;
+    gap: 6px;
+}
+.carousel-arrow {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.carousel-arrow:hover {
+    background: #0284c7;
+    color: #fff;
+    border-color: #0284c7;
+}
+
+.promo-carousel-track-outer {
+    overflow: hidden;
+    border-radius: 10px;
+    position: relative;
+    user-select: none;
+    cursor: grab;
+}
+.promo-carousel-track-outer:active {
+    cursor: grabbing;
+}
+.promo-carousel-track {
+    display: flex;
+    transition: transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+    will-change: transform;
+}
+.promo-slide {
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: 28px 32px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+.promo-slide-blue {
+    background: linear-gradient(135deg, #1e40af 0%, #0369a1 50%, #0284c7 100%);
+}
+.promo-slide-emerald {
+    background: linear-gradient(135deg, #065f46 0%, #047857 50%, #059669 100%);
+}
+.promo-slide-amber {
+    background: linear-gradient(135deg, #9a3412 0%, #c2410c 50%, #ea580c 100%);
+}
+.promo-slide-purple {
+    background: linear-gradient(135deg, #581c87 0%, #6b21a8 50%, #7c3aed 100%);
+}
+.promo-slide-content {
+    max-width: 72%;
+    z-index: 1;
+}
+.promo-pill {
+    display: inline-block;
+    background: rgba(255,255,255,0.22);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    font-size: 0.75em;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+.promo-heading {
+    font-size: 1.45em;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    line-height: 1.25;
+}
+.promo-desc {
+    font-size: 0.92em;
+    line-height: 1.5;
+    margin: 0 0 16px 0;
+    opacity: 0.94;
+}
+.promo-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.promo-btn {
+    background: #fff;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.88em;
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    transition: transform 0.15s, background 0.15s;
+}
+.promo-btn:hover {
+    transform: translateY(-2px);
+    background: #f8fafc;
+}
+.promo-time {
+    font-size: 0.85em;
+    opacity: 0.9;
+    font-weight: 500;
+}
+.promo-badge-graphic {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(6px);
+    border-radius: 12px;
+    padding: 18px 24px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.25);
+    z-index: 1;
+    min-width: 140px;
+}
+.graphic-icon {
+    font-size: 2.5em;
+    margin-bottom: 4px;
+}
+.graphic-sub {
+    font-size: 0.8em;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.promo-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+.promo-dot {
+    width: 24px;
+    height: 6px;
+    border-radius: 4px;
+    border: none;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    padding: 0;
+}
+.promo-dot.active {
+    background: #0284c7;
+    width: 38px;
+}
+
+/* BLOG SECTION & MULTI-PAGE SLIDER */
+.blog-section {
+    margin-top: 24px;
+}
+.blog-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.page-nav-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #475569;
+}
+.page-nav-btn:hover {
+    background: #f1f5f9;
+    color: #0284c7;
+}
+.page-pills {
+    display: flex;
+    gap: 4px;
+}
+.page-pill {
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    font-size: 0.82em;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.page-pill.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #0284c7;
+}
+.blog-pages-container {
+    margin-top: 16px;
+    position: relative;
+    overflow: hidden;
+}
+.blog-page-pane {
+    display: none;
+    animation: fadeInPage 0.3s ease;
+}
+.blog-page-pane.active {
+    display: block;
+}
+@@keyframes fadeInPage {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.blog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px;
+}
+.blog-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.blog-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+}
+.blog-card-thumb {
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+}
+.thumb-blue { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+.thumb-emerald { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); }
+.thumb-orange { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); }
+.thumb-purple { background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%); }
+.thumb-teal { background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%); }
+.thumb-amber { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); }
+.thumb-rose { background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%); }
+.thumb-sky { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); }
+.thumb-indigo { background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%); }
+
+.blog-tag {
+    font-size: 0.75em;
+    font-weight: 700;
+    background: #fff;
+    padding: 3px 8px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    color: #1e293b;
+}
+.thumb-emoji {
+    font-size: 2.2em;
+}
+.blog-read-time {
+    font-size: 0.74em;
+    font-weight: 600;
+    color: #64748b;
+    background: rgba(255,255,255,0.7);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+.blog-card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: space-between;
+}
+.blog-card-body h3 {
+    font-size: 1.05em;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    line-height: 1.35;
+    color: #0f172a;
+}
+.blog-card-body p {
+    font-size: 0.87em;
+    line-height: 1.5;
+    color: #475569;
+    margin: 0 0 14px 0;
+}
+.blog-card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 10px;
+    margin-top: auto;
+}
+.blog-date {
+    font-size: 0.78em;
+    color: #94a3b8;
+}
+
+/* CONTACT SECTION */
+.contact-section {
+    margin-top: 24px;
+    margin-bottom: 30px;
+}
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+.contact-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+}
+.contact-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.contact-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.bg-blue { background: #e0f2fe; color: #0284c7; }
+.bg-emerald { background: #d1fae5; color: #059669; }
+.bg-purple { background: #ede9fe; color: #7c3aed; }
+
+.contact-card-header h3 {
+    font-size: 1.05em;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+}
+.contact-card-header small {
+    font-size: 0.82em;
+    color: #64748b;
+}
+.contact-info-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.88em;
+}
+.contact-info-list li {
+    margin-bottom: 10px;
+    line-height: 1.45;
+}
+.contact-info-list li strong {
+    display: block;
+    color: #334155;
+    font-size: 0.9em;
+    margin-bottom: 2px;
+}
+.contact-info-list li span {
+    color: #64748b;
+}
+.online-channels {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.channel-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #edf2f7;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s, border-color 0.15s;
+}
+.channel-link:hover {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+.channel-icon {
+    font-size: 1.5em;
+}
+.channel-link strong {
+    display: block;
+    font-size: 0.92em;
+    color: #0f172a;
+}
+.channel-link small {
+    font-size: 0.8em;
+    color: #64748b;
+}
+.quick-inquiry-form .inquiry-field {
+    margin-bottom: 10px;
+}
+.quick-inquiry-form label {
+    display: block;
+    font-size: 0.84em;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 4px;
+}
+.quick-inquiry-form select, .quick-inquiry-form textarea {
+    width: 100%;
+    font-size: 0.88em;
+    padding: 6px 10px;
+}
+
+/* MODAL XEM BÀI VIẾT */
+.article-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.article-modal-card {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 680px;
+    width: 100%;
+    padding: 24px 28px;
+    position: relative;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    animation: modalScaleIn 0.25s ease;
+}
+@@keyframes modalScaleIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+.modal-close-btn {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    background: none;
+    border: none;
+    font-size: 1.8em;
+    color: #94a3b8;
+    cursor: pointer;
+    line-height: 1;
+}
+.modal-close-btn:hover { color: #0f172a; }
+
+@@media (max-width: 768px) {
+    .promo-slide {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px 18px;
+    }
+    .promo-slide-content {
+        max-width: 100%;
+    }
+    .promo-badge-graphic {
+        width: 100%;
+        margin-top: 10px;
+    }
+    .blog-pagination-controls .page-pills {
+        display: none;
+    }
+}
+</style>
+
+<script>
+// --- BANNER CAROUSEL LOGIC (AUTO-SLIDE, DRAG & TOUCH SWIPE) ---
+(function() {
+    let currentSlide = 0;
+    const totalSlides = @Math.Max(1, bannersList.Count);
+    const track = document.getElementById('promoTrack');
+    const outer = document.getElementById('promoTrackOuter');
+    const dots = document.querySelectorAll('.promo-dot');
+    let autoSlideTimer = null;
+
+    function goToSlide(idx) {
+        if (totalSlides <= 1) return;
+        currentSlide = (idx + totalSlides) % totalSlides;
+        if (track) {
+            track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        }
+        dots.forEach((dot, i) => {
+            dot.classList.toggle('active', i === currentSlide);
+        });
+    }
+
+    function nextSlide() { goToSlide(currentSlide + 1); }
+    function prevSlide() { goToSlide(currentSlide - 1); }
+
+    const nextBtn = document.getElementById('promoNextBtn');
+    const prevBtn = document.getElementById('promoPrevBtn');
+    if (nextBtn) nextBtn.addEventListener('click', () => { nextSlide(); resetTimer(); });
+    if (prevBtn) prevBtn.addEventListener('click', () => { prevSlide(); resetTimer(); });
+
+    dots.forEach(dot => {
+        dot.addEventListener('click', (e) => {
+            const idx = parseInt(e.target.dataset.index, 10);
+            goToSlide(idx);
+            resetTimer();
+        });
+    });
+
+    function startTimer() {
+        if (totalSlides > 1) {
+            autoSlideTimer = setInterval(nextSlide, 5000);
+        }
+    }
+    function resetTimer() {
+        clearInterval(autoSlideTimer);
+        startTimer();
+    }
+    startTimer();
+
+    // Mouse & Touch Dragging
+    let startX = 0, isDragging = false;
+    if (outer) {
+        outer.addEventListener('mouseenter', () => clearInterval(autoSlideTimer));
+        outer.addEventListener('mouseleave', () => startTimer());
+
+        outer.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.pageX;
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            const diffX = e.pageX - startX;
+            if (diffX > 40) { prevSlide(); resetTimer(); }
+            else if (diffX < -40) { nextSlide(); resetTimer(); }
+        });
+
+        outer.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].pageX;
+        }, { passive: true });
+        outer.addEventListener('touchend', (e) => {
+            const endX = e.changedTouches[0].pageX;
+            const diffX = endX - startX;
+            if (diffX > 40) { prevSlide(); resetTimer(); }
+            else if (diffX < -40) { nextSlide(); resetTimer(); }
+        }, { passive: true });
+    }
+})();
+
+// --- BLOG MULTI-PAGE SLIDER LOGIC ---
+(function() {
+    let currentPage = 0;
+    const totalPages = @Math.Max(1, blogChunks.Count);
+    const panes = document.querySelectorAll('.blog-page-pane');
+    const pills = document.querySelectorAll('.page-pill');
+    const prevBtn = document.getElementById('blogPrevPageBtn');
+    const nextBtn = document.getElementById('blogNextPageBtn');
+
+    function goToPage(p) {
+        if (totalPages <= 1) return;
+        currentPage = (p + totalPages) % totalPages;
+        panes.forEach(pane => {
+            pane.classList.toggle('active', parseInt(pane.dataset.pageIndex, 10) === currentPage);
+        });
+        pills.forEach((pill, idx) => {
+            pill.classList.toggle('active', idx === currentPage);
+        });
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', () => goToPage(currentPage - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => goToPage(currentPage + 1));
+    pills.forEach(pill => {
+        pill.addEventListener('click', (e) => {
+            goToPage(parseInt(e.target.dataset.page, 10));
+        });
+    });
+
+    // Touch swipe between blog pages
+    const blogTrack = document.getElementById('blogPagesTrack');
+    let touchStartX = 0;
+    if (blogTrack) {
+        blogTrack.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].pageX;
+        }, { passive: true });
+        blogTrack.addEventListener('touchend', (e) => {
+            const diff = e.changedTouches[0].pageX - touchStartX;
+            if (diff > 50) goToPage(currentPage - 1);
+            else if (diff < -50) goToPage(currentPage + 1);
+        }, { passive: true });
+    }
+})();
+
+// --- DYNAMIC BLOG ARTICLES & PROMO DETAILS DATA ---
+const blogArticles = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    blogsList.ToDictionary(b => b.Id.ToString(), b => new {
+        title = b.Title,
+        tag = b.Category,
+        meta = $"{b.ReadTime} · {b.PublishedAt:dd/MM/yyyy} · {b.Author}",
+        body = b.Content
+    })
+));
+
+const promoDetails = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    bannersList.ToDictionary(bn => bn.Id.ToString(), bn => new {
+        title = bn.Title,
+        tag = bn.Subtitle,
+        meta = bn.ExtraInfo,
+        body = string.IsNullOrWhiteSpace(bn.DetailsContent) ? $"<p>{bn.Description}</p>" : bn.DetailsContent
+    })
+));
+
+function openBlogModal(id) {
+    const art = blogArticles[id];
+    if (!art) return;
+    document.getElementById('modalTitle').textContent = art.title;
+    document.getElementById('modalTag').textContent = art.tag;
+    document.getElementById('modalMeta').textContent = art.meta;
+    document.getElementById('modalBody').innerHTML = art.body;
+    document.getElementById('articleModal').style.display = 'flex';
+}
+
+function openPromoDetail(id) {
+    const p = promoDetails[id];
+    if (!p) return;
+    document.getElementById('modalTitle').textContent = p.title;
+    document.getElementById('modalTag').textContent = p.tag;
+    document.getElementById('modalMeta').textContent = p.meta;
+    document.getElementById('modalBody').innerHTML = p.body;
+    document.getElementById('articleModal').style.display = 'flex';
+}
+
+function closeArticleModal(e) {
+    if (e && e.target !== e.currentTarget && !e.target.classList.contains('modal-close-btn')) return;
+    document.getElementById('articleModal').style.display = 'none';
+}
+
+function submitQuickInquiry(e) {
+    e.preventDefault();
+    const topic = document.getElementById('inquiryTopic').value;
+    const content = document.getElementById('inquiryContent').value;
+    if (!content.trim()) return;
+
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Đang gửi...';
+
+    setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Gửi câu hỏi cho Giáo vụ';
+        document.getElementById('inquiryContent').value = '';
+        const msg = document.getElementById('inquirySuccessMsg');
+        msg.style.display = 'block';
+        setTimeout(() => { msg.style.display = 'none'; }, 6000);
+    }, 600);
+}
+</script>
 

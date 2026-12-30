@@ -1,7 +1,7 @@
 @model IReadOnlyList<Rubric>
 <div class="welcome-row">
-    <div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Phiếu đánh giá</h1><p>Quản lý phiếu đánh giá đồ án và thực tập.</p></div>
-    <a class="primary-button" asp-action="Create">+ Tạo phiếu chấm điểm</a>
+    <div><span class="eyebrow dark-eyebrow">ĐIỀU HÀNH ĐỒ ÁN</span><h1>Phiếu chấm</h1></div>
+    <a class="primary-button" asp-action="Create">+ Tạo phiếu chấm</a>
 </div>
 <div class="card-grid">
 @foreach (var item in Model)
@@ -18,7 +18,7 @@
 }
 @if (Model.Count == 0)
 {
-    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-award" /></svg></span><strong>Chưa có phiếu chấm điểm</strong><small>Tạo phiếu để giảng viên chấm đồ án theo tiêu chí.</small></div></div>
+    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-award" /></svg></span><strong>Chưa có phiếu chấm</strong><small>Tạo phiếu để giảng viên chấm đồ án theo tiêu chí.</small></div></div>
 }
 </div>
 

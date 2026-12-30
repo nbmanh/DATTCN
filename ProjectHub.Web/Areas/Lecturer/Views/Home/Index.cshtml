@@ -1,30 +1,223 @@
 @model LecturerDashboardViewModel
 <div class="welcome-row role-hero lecturer-hero">
-    <div class="role-hero-copy"><span class="eyebrow">Trang giảng viên</span><h1>Chào @ViewData["DisplayName"]</h1><p>Đề tài, nhóm hướng dẫn và bài nộp.</p></div>
-    <div class="role-hero-actions"><a class="outline-button" asp-controller="Courses" asp-action="Index">Đợt được phân công</a><a class="primary-button" asp-controller="Topics" asp-action="Create">+ Đăng Đề tài</a><a class="outline-button" asp-controller="Teams" asp-action="Create">+ Tạo nhóm</a></div>
+    <div class="role-hero-copy">
+        <span class="eyebrow">CỔNG GIẢNG VIÊN</span>
+        <h1>Chào @ViewData["DisplayName"]</h1>
+        <p>Quản lý lớp học phần, hướng dẫn sinh viên, chấm phản biện và hội đồng bảo vệ.</p>
+    </div>
+    <div class="role-hero-actions">
+        <a class="outline-button" asp-controller="Courses" asp-action="Index">Lớp học phần của tôi</a>
+        <a class="primary-button" asp-controller="Topics" asp-action="Create">+ Đăng đề tài mới</a>
+    </div>
 </div>
+
 <nav class="dashboard-quick-nav" aria-label="Lối tắt công việc giảng viên">
-    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Courses" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-book" /></svg><span>Đợt được phân công</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Courses" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-book" /></svg><span>Lớp học phần</span></a>
     <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Topics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg><span>Đề tài</span></a>
-    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Nhóm hướng dẫn</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Nhóm</span></a>
     <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="GuidanceMeetings" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-meeting" /></svg><span>Lịch hướng dẫn</span></a>
-    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-upload" /></svg><span>Bài nộp</span></a>
-    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-award" /></svg><span>Chấm điểm</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-upload" /></svg><span>Mốc nộp &amp; Bài nộp</span></a>
+    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Grades" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-award" /></svg><span>Phiếu chấm</span></a>
     <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="Internships" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-briefcase" /></svg><span>Sinh viên thực tập</span></a>
-    <a class="dashboard-quick-link" asp-area="Lecturer" asp-controller="AdvisorPreferences" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-list-check" /></svg><span>Ưu tiên hướng dẫn</span></a>
 </nav>
-<section class="stat-grid">
-    <article class="stat-card"><div class="stat-top"><span>Đề tài của tôi</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span></div><div class="stat-value">@Model.TopicCount</div><div class="stat-foot"><span class="muted">Đề tài đã đăng</span><a class="tiny-link" asp-controller="Topics" asp-action="Index">Xem tất cả <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Nhóm hướng dẫn</span><span class="stat-icon violet"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div><div class="stat-value">@Model.TeamCount</div><div class="stat-foot"><span class="muted">Nhóm được phân công</span><a class="tiny-link" asp-controller="Teams" asp-action="Index">Xem nhóm <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Bài nộp</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-upload" /></svg></span></div><div class="stat-value">@Model.SubmissionCount</div><div class="stat-foot"><span class="muted">@Model.PendingFeedbackCount chờ nhận xét</span><a class="tiny-link" asp-controller="Submissions" asp-action="Index">Xem bài nộp <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Chưa chấm</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-clipboard-check" /></svg></span></div><div class="stat-value">@Model.PendingGradeCount</div><div class="stat-foot"><span class="muted">Phiếu chờ chấm</span><a class="tiny-link" asp-controller="Grades" asp-action="Index">Mở rubric <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+
+<section class="stat-grid" style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));">
+    <article class="stat-card">
+        <div class="stat-top"><span>Lớp học phần</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-book" /></svg></span></div>
+        <div class="stat-value">@Model.MyClassesCount</div>
+        <div class="stat-foot"><span class="muted">@Model.SupervisedStudentsCount sinh viên</span><a class="tiny-link" asp-controller="Courses" asp-action="Index">Xem lớp <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Đề tài của tôi</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span></div>
+        <div class="stat-value">@Model.TopicCount</div>
+        <div class="stat-foot"><span class="muted">@Model.OpenTopicCount đã duyệt mở</span><a class="tiny-link" asp-controller="Topics" asp-action="Index">Quản lý <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Nhóm hướng dẫn</span><span class="stat-icon violet"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div>
+        <div class="stat-value">@Model.TeamCount</div>
+        <div class="stat-foot"><span class="muted">Nhóm đang hướng dẫn</span><a class="tiny-link" asp-controller="Teams" asp-action="Index">Xem nhóm <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Phản biện &amp; Hội đồng</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-user-check" /></svg></span></div>
+        <div class="stat-value">@(Model.ReviewerTeamCount + Model.CommitteeCount)</div>
+        <div class="stat-foot"><span class="muted">@Model.ReviewerTeamCount phản biện · @Model.CommitteeCount hội đồng</span><a class="tiny-link" asp-controller="Grades" asp-action="Index">Phiếu chấm <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Bài nộp chờ nhận xét</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-upload" /></svg></span></div>
+        <div class="stat-value">@Model.PendingFeedbackCount</div>
+        <div class="stat-foot"><span class="muted">/ @Model.SubmissionCount bài đã nộp</span><a class="tiny-link" asp-controller="Submissions" asp-action="Index">Nhận xét <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Phiếu chấm chờ nhập</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-clipboard-check" /></svg></span></div>
+        <div class="stat-value">@Model.PendingGradeCount</div>
+        <div class="stat-foot"><span class="muted">Phiếu chấm cần hoàn thành</span><a class="tiny-link" asp-controller="Grades" asp-action="Index">Chấm điểm <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
 </section>
-<div class="dashboard-grid">
+
+<!-- KHỐI LỚP HỌC PHẦN GIẢNG VIÊN PHỤ TRÁCH -->
+<section class="panel" style="margin-top:20px;">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">HỌC PHẦN ĐƯỢC PHÂN CÔNG</span>
+            <h2 style="margin:2px 0;">Lớp học phần giảng dạy &amp; hướng dẫn</h2>
+            <p style="margin:0; font-size:0.9em; color:#64748b;">Theo dõi sĩ số, nhóm và quy định lớp.</p>
+        </div>
+        <a class="outline-button" asp-controller="Teams" asp-action="Index">Quản lý chia nhóm các lớp</a>
+    </div>
+
+    @if (Model.MyClasses.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span>
+            <strong>Chưa được phân công lớp học phần nào</strong>
+            <small>Liên hệ Ban giáo vụ để được gán giảng dạy các lớp học phần đồ án.</small>
+        </div>
+    }
+    else
+    {
+        <div class="course-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:16px; margin-top:14px;">
+            @foreach (var c in Model.MyClasses)
+            {
+                var rate = c.TotalStudents == 0 ? 0 : (int)Math.Round(c.GroupedStudents * 100d / c.TotalStudents);
+                <article class="stat-card" style="padding:18px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                            <span class="eyebrow dark-eyebrow" style="font-size:0.75em;">@c.SemesterName · @c.AcademicYear</span>
+                            <span class="status-pill status-open" style="font-size:0.78em;">Lớp @c.ClassName</span>
+                        </div>
+                        <h3 style="font-size:1.15em; margin:0 0 6px 0; color:#0f172a; font-weight:700;">@c.CourseName</h3>
+                        <p style="font-size:0.88em; color:#475569; margin:0 0 10px 0;">
+                            Quy định nhóm: <strong>Tối đa @c.MaxTeamSize bạn/nhóm</strong> (cho phép làm 1 mình)
+                        </p>
+                        <div style="background:#f8fafc; border-radius:6px; padding:10px; font-size:0.88em; margin-bottom:12px; border:1px solid #edf2f7;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                <span class="muted">Sĩ số lớp:</span>
+                                <strong>@c.TotalStudents sinh viên</strong>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                                <span class="muted">Tình trạng lập nhóm:</span>
+                                <strong style="color:@(rate >= 100 ? "#10b981" : "#0284c7");">@c.GroupedStudents / @c.TotalStudents SV (@c.TeamCount nhóm)</strong>
+                            </div>
+                            <div class="progress-track" style="height:6px;" role="progressbar" aria-valuenow="@rate" aria-valuemin="0" aria-valuemax="100">
+                                <span style="width:@rate%; background:@(rate >= 80 ? "#10b981" : "#0284c7");"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:4px;">
+                        <a class="primary-button" style="font-size:0.84em; padding:6px 12px;" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@c.SemesterId">
+                            <svg aria-hidden="true" style="width:14px;height:14px;margin-right:4px;"><use href="#icon-users" /></svg>
+                            Chia nhóm lớp này
+                        </a>
+                        <a class="outline-button" style="font-size:0.84em; padding:6px 12px;" asp-controller="Students" asp-action="Index">
+                            Danh sách sinh viên
+                        </a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- KHỐI ĐỀ TÀI CỦA GIẢNG VIÊN & TÌNH HÌNH ĐĂNG KÝ -->
+<section class="panel" style="margin-top:20px;">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">ĐỀ TÀI HƯỚNG DẪN</span>
+            <h2 style="margin:2px 0;">Đề tài của tôi &amp; Tình hình sinh viên đăng ký</h2>
+            <p style="margin:0; font-size:0.9em; color:#64748b;">Theo dõi các nhóm/sinh viên đã đăng ký đề tài của bạn theo thời gian thực.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <a class="outline-button" asp-controller="Topics" asp-action="Index">Xem tất cả đề tài</a>
+            <a class="primary-button" asp-controller="Topics" asp-action="Create">+ Thêm đề tài</a>
+        </div>
+    </div>
+
+    @if (Model.MyTopics.Count == 0)
+    {
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-lightbulb" /></svg></span>
+            <strong>Bạn chưa đăng ký đề tài nào</strong>
+            <small>Bấm vào nút "+ Thêm đề tài" ở trên để đưa đề tài lên hệ thống cho sinh viên đăng ký.</small>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>Tên đề tài</th>
+                        <th>Môn đồ án</th>
+                        <th>Trạng thái duyệt</th>
+                        <th>Chỉ tiêu nhóm</th>
+                        <th>Nhóm đã đăng ký</th>
+                        <th style="width:100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.MyTopics)
+                    {
+                        var isFull = t.RegisteredTeamCount >= t.MaxTeams;
+                        <tr>
+                            <td><strong>@t.Title</strong></td>
+                            <td><span class="status-pill status-open">@t.CourseName</span></td>
+                            <td>
+                                @if (t.Status == TopicStatus.Open)
+                                {
+                                    <span class="status-pill status-open">Đã duyệt mở</span>
+                                }
+                                else if (t.Status == TopicStatus.Draft)
+                                {
+                                    <span class="status-pill" style="background:#fef3c7; color:#b45309;">Chờ duyệt</span>
+                                }
+                                else
+                                {
+                                    <span class="status-pill" style="background:#fee2e2; color:#b91c1c;">Cần sửa</span>
+                                }
+                            </td>
+                            <td>Tối đa @t.MaxTeams nhóm</td>
+                            <td>
+                                @if (t.RegisteredTeamCount > 0)
+                                {
+                                    <strong style="color:@(isFull ? "#10b981" : "#0284c7");">
+                                        @t.RegisteredTeamCount/@t.MaxTeams nhóm @(isFull ? "(Đủ chỗ)" : "")
+                                    </strong>
+                                    @if (!string.IsNullOrWhiteSpace(t.RegisteredTeamNames))
+                                    {
+                                        <small class="muted" style="display:block;">Nhóm: @t.RegisteredTeamNames</small>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="muted">Chưa có nhóm nào (0/@t.MaxTeams)</span>
+                                }
+                            </td>
+                            <td>
+                                <a class="outline-button" style="padding:3px 10px; font-size:0.82em;" asp-controller="Topics" asp-action="Edit" asp-route-id="@t.TopicId">
+                                    Sửa
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<!-- HÀNG ĐỢI NHẬN XÉT BÀI NỘP & LỊCH TIẾP THEO -->
+<div class="dashboard-grid" style="margin-top:20px;">
     <section class="panel">
-        <div class="panel-heading"><div><h2>Bài nộp chờ nhận xét</h2><p>Tối đa 5 bài gần hạn hoặc nộp trễ cần bản xem lại.</p></div><a class="outline-button" asp-controller="Submissions" asp-action="Index">Mở danh sách bài nộp</a></div>
+        <div class="panel-heading">
+            <div>
+                <h2>Bài nộp chờ nhận xét</h2>
+                <p>Báo cáo tiến độ của sinh viên cần giảng viên phản hồi.</p>
+            </div>
+            <a class="outline-button" asp-controller="Submissions" asp-action="Index">Mở tất cả bài nộp</a>
+        </div>
         @if (Model.PendingSubmissions.Count == 0)
         {
-            <div class="empty-state spacious"><strong>Không có bài nộp đang chờ nhận xét</strong><small>Khi sinh viên nộp báo cáo mới, bài sẽ xuất hiện tại đây.</small></div>
+            <div class="empty-state spacious"><strong>Không có bài nộp đang chờ nhận xét</strong><small>Khi sinh viên nộp báo cáo mốc mới, bài sẽ xuất hiện tại đây.</small></div>
         }
         else
         {
@@ -32,16 +225,22 @@
                 @foreach (var submission in Model.PendingSubmissions)
                 {
                     <article class="lecturer-task-row">
-                        <span class="task-marker @(submission.IsLate ?"task-marker-late" :"")" aria-hidden="true"></span>
-                        <div><strong>@submission.TeamName</strong><small>@submission.MilestoneTitle · Nộp @submission.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(submission.IsLate ?" · Trễ hạn" :"")</small></div>
+                        <span class="task-marker @(submission.IsLate ? "task-marker-late" : "")" aria-hidden="true"></span>
+                        <div><strong>@submission.TeamName</strong><small>@submission.MilestoneTitle · Nộp @submission.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(submission.IsLate ? " · Trễ hạn" : "")</small></div>
                         <a class="tiny-link" asp-controller="Submissions" asp-action="Index">Nhận xét <b><svg aria-hidden="true"><use href="#icon-arrow" /></svg></b></a>
                     </article>
                 }
             </div>
         }
     </section>
+
     <section class="panel activity-panel">
-        <div class="panel-heading"><div><h2>Lịch sắp tới</h2><p>Mốc tiến độ và hạn nộp gần nhất.</p></div></div>
+        <div class="panel-heading">
+            <div>
+                <h2>Lịch tiến độ sắp tới</h2>
+                <p>Mốc nộp bài và thời hạn tiếp theo của đợt đồ án.</p>
+            </div>
+        </div>
         @if (Model.NextMilestone is null)
         {
             <div class="activity-empty"><div class="activity-mark"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></div><strong>Chưa có mốc sắp tới</strong><small>Giáo vụ chưa cấu hình mốc tiến độ tiếp theo.</small></div>

@@ -1,0 +1,249 @@
+@using ProjectHub.Web.Models.Entities
+@{
+    ViewData["Nav"] = "content";
+    ViewData["Title"] = "Quản lý nội dung (Blog & Banner & Liên hệ)";
+    ViewData["Section"] = "Quản lý nội dung";
+    var activeTab = ViewBag.ActiveTab as string ?? "blogs";
+    var blogs = (IReadOnlyList<BlogPost>)ViewBag.Blogs;
+    var banners = (IReadOnlyList<BannerAd>)ViewBag.Banners;
+    var contact = (DepartmentContactSetting)ViewBag.ContactSetting;
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow">QUẢN TRỊ NỘI DUNG VÀ TRUYỀN THÔNG</span>
+        <h1>Quản lý Blog, Banner &amp; Thông tin liên hệ</h1>
+        <p>Tùy chỉnh các bài cẩm nang đồ án, banner quảng cáo sự kiện và thông tin liên hệ hiển thị trên trang sinh viên và giảng viên.</p>
+    </div>
+</div>
+
+<nav class="feature-tabs" aria-label="Quản lý nội dung" style="margin-bottom:20px;">
+    <a class="@(activeTab == "blogs" ? "active" : "")" asp-action="Index" asp-route-tab="blogs">
+        <svg aria-hidden="true"><use href="#icon-book" /></svg>
+        <span>Bài viết Blog &amp; Cẩm nang (@blogs.Count)</span>
+    </a>
+    <a class="@(activeTab == "banners" ? "active" : "")" asp-action="Index" asp-route-tab="banners">
+        <svg aria-hidden="true"><use href="#icon-presentation" /></svg>
+        <span>Banner quảng cáo &amp; Sự kiện (@banners.Count)</span>
+    </a>
+    <a class="@(activeTab == "contact" ? "active" : "")" asp-action="Index" asp-route-tab="contact">
+        <svg aria-hidden="true"><use href="#icon-message" /></svg>
+        <span>Cấu hình Liên hệ &amp; Hỗ trợ</span>
+    </a>
+</nav>
+
+@if (activeTab == "blogs")
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Danh sách bài viết Blog &amp; Cẩm nang đồ án</h2>
+                <p>Các bài viết này hiển thị trên thanh trượt đa trang (multi-page slider) tại trang cá nhân của sinh viên.</p>
+            </div>
+            <a class="primary-button" asp-action="CreateBlog">+ Đăng bài viết mới</a>
+        </div>
+
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th style="width:50px;">Icon</th>
+                        <th>Tiêu đề bài viết</th>
+                        <th>Chuyên mục</th>
+                        <th>Thời gian đọc</th>
+                        <th>Thứ tự</th>
+                        <th>Trạng thái</th>
+                        <th style="width:160px; text-align:right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (blogs.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="empty-cell">Chưa có bài viết blog nào.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var b in blogs)
+                        {
+                            <tr>
+                                <td style="font-size:1.5em; text-align:center;">@b.Emoji</td>
+                                <td>
+                                    <strong>@b.Title</strong>
+                                    <small class="muted" style="display:block; max-width:480px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">@b.Summary</small>
+                                </td>
+                                <td><span class="status-pill status-open">@b.Category</span></td>
+                                <td><small class="muted">@b.ReadTime · @b.Author</small></td>
+                                <td><strong>#@b.Order</strong></td>
+                                <td>
+                                    <form asp-action="ToggleBlogPublish" asp-route-id="@b.Id" method="post" style="display:inline;">
+                                        <button type="submit" class="status-pill @(b.IsPublished ? "status-open" : "")" style="border:none; cursor:pointer; font-size:0.8em;" title="Bấm để đổi trạng thái">
+                                            @(b.IsPublished ? "✓ Đã công bố" : "Tạm ẩn")
+                                        </button>
+                                    </form>
+                                </td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; gap:6px;">
+                                        <a class="outline-button" style="padding:2px 8px; font-size:0.8em;" asp-action="EditBlog" asp-route-id="@b.Id">Sửa</a>
+                                        <form asp-action="DeleteBlog" asp-route-id="@b.Id" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa bài viết này?');" style="display:inline;">
+                                            <button type="submit" class="outline-button" style="padding:2px 8px; font-size:0.8em; color:#dc2626; border-color:#fca5a5;">Xóa</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (activeTab == "banners")
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Danh sách Banner quảng cáo &amp; Sự kiện</h2>
+                <p>Các banner này chạy trong Carousel trượt ngang ngay đầu trang của sinh viên.</p>
+            </div>
+            <a class="primary-button" asp-action="CreateBanner">+ Thêm Banner mới</a>
+        </div>
+
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th style="width:50px;">Icon</th>
+                        <th>Tiêu đề &amp; Tag sự kiện</th>
+                        <th>Thông tin phụ</th>
+                        <th>Giao diện màu</th>
+                        <th>Thứ tự</th>
+                        <th>Trạng thái</th>
+                        <th style="width:160px; text-align:right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (banners.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="empty-cell">Chưa có banner nào.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var bn in banners)
+                        {
+                            <tr>
+                                <td style="font-size:1.6em; text-align:center;">@bn.GraphicIcon</td>
+                                <td>
+                                    <span class="eyebrow dark-eyebrow" style="font-size:0.7em;">@bn.Subtitle</span>
+                                    <strong style="display:block; font-size:1.02em;">@bn.Title</strong>
+                                    <small class="muted" style="display:block; max-width:460px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">@bn.Description</small>
+                                </td>
+                                <td><small>@bn.ExtraInfo</small></td>
+                                <td>
+                                    <span class="status-pill" style="font-size:0.78em; text-transform:uppercase;">@bn.ThemeGradient</span>
+                                </td>
+                                <td><strong>#@bn.Order</strong></td>
+                                <td>
+                                    <form asp-action="ToggleBannerActive" asp-route-id="@bn.Id" method="post" style="display:inline;">
+                                        <button type="submit" class="status-pill @(bn.IsActive ? "status-open" : "")" style="border:none; cursor:pointer; font-size:0.8em;" title="Bấm để bật/tắt">
+                                            @(bn.IsActive ? "✓ Đang hiển thị" : "Tạm ẩn")
+                                        </button>
+                                    </form>
+                                </td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; gap:6px;">
+                                        <a class="outline-button" style="padding:2px 8px; font-size:0.8em;" asp-action="EditBanner" asp-route-id="@bn.Id">Sửa</a>
+                                        <form asp-action="DeleteBanner" asp-route-id="@bn.Id" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa banner này?');" style="display:inline;">
+                                            <button type="submit" class="outline-button" style="padding:2px 8px; font-size:0.8em; color:#dc2626; border-color:#fca5a5;">Xóa</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Cấu hình Thông tin liên hệ &amp; Kênh hỗ trợ</h2>
+                <p>Thông tin này được hiển thị đồng bộ ở chân trang sinh viên và trung tâm trợ giúp.</p>
+            </div>
+        </div>
+
+        <form asp-action="UpdateContactSetting" method="post" style="max-width:760px; padding:10px 0;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Tên đơn vị tiếp nhận</label>
+                    <input class="hub-input" name="DepartmentName" value="@contact.DepartmentName" required />
+                </div>
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Bộ phận phụ trách</label>
+                    <input class="hub-input" name="DepartmentSubtitle" value="@contact.DepartmentSubtitle" required />
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Địa chỉ văn phòng</label>
+                <input class="hub-input" name="Address" value="@contact.Address" required />
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:14px;">
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Số điện thoại bàn</label>
+                    <input class="hub-input" name="OfficePhone" value="@contact.OfficePhone" required />
+                </div>
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Hotline di động</label>
+                    <input class="hub-input" name="Hotline" value="@contact.Hotline" required />
+                </div>
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Email tiếp nhận</label>
+                    <input class="hub-input" name="Email" type="email" value="@contact.Email" required />
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Giờ tiếp sinh viên</label>
+                <input class="hub-input" name="WorkingHours" value="@contact.WorkingHours" required />
+            </div>
+
+            <hr style="border:none; border-top:1px solid #e2e8f0; margin:20px 0;" />
+            <h3 style="font-size:1.05em; margin-bottom:12px; color:#0f172a;">Kênh hỗ trợ trực tuyến</h3>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Tên nhóm Zalo</label>
+                    <input class="hub-input" name="ZaloGroupName" value="@contact.ZaloGroupName" />
+                </div>
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Ghi chú nhóm Zalo</label>
+                    <input class="hub-input" name="ZaloGroupNote" value="@contact.ZaloGroupNote" />
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Tên Fanpage</label>
+                    <input class="hub-input" name="FanpageName" value="@contact.FanpageName" />
+                </div>
+                <div>
+                    <label style="font-size:0.88em; font-weight:600; display:block; margin-bottom:4px;">Ghi chú Fanpage</label>
+                    <input class="hub-input" name="FanpageNote" value="@contact.FanpageNote" />
+                </div>
+            </div>
+
+            <div>
+                <button type="submit" class="primary-button" style="padding:8px 24px;">Lưu thông tin liên hệ</button>
+            </div>
+        </form>
+    </section>
+}

@@ -27,9 +27,13 @@ public sealed class Topic
     public AppUser Lecturer { get; set; } = null!;
     public Guid SemesterId { get; set; }
     public Semester Semester { get; set; } = null!;
-    public int MaxTeams { get; set; } = 3;
+    public Guid? CourseClassId { get; set; }
+    public CourseClass? CourseClass { get; set; }
+    public int MaxTeams { get; set; } = 2;
     public int CurrentTeams { get; set; }
+    public int MinMembersPerTeam { get; set; } = 1;
     public int MaxMembersPerTeam { get; set; } = 3;
+    public bool IsTeamSizeFixed { get; set; } = false;
     public TopicStatus Status { get; set; } = TopicStatus.Draft;
     public bool IsArchivePublic { get; set; }
     public byte[] RowVersion { get; set; } = [];

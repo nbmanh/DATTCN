@@ -132,6 +132,10 @@ else
                 <article class="enterprise-log-row">
                     <div class="enterprise-opportunity-heading"><div><h3>@report.Placement.Student.FullName — @(report.Kind == InternshipReportKind.Final ?"Báo cáo cuối kỳ" : report.PeriodLabel)</h3><p>Phiên bản @report.VersionNumber — @report.SubmittedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><span class="status-pill">@(report.IsLate ?"Nộp trễ" :"Đúng hạn")</span></div>
                     <a asp-area="" asp-controller="InternshipReports" asp-action="Download" asp-route-id="@report.Id" class="button-secondary">Tải báo cáo</a>
+                    @if (!string.IsNullOrWhiteSpace(report.SlideStoredFileName))
+                    {
+                        <a asp-area="" asp-controller="InternshipReports" asp-action="DownloadSlide" asp-route-id="@report.Id" class="button-secondary">Tải slide</a>
+                    }
                     @if (!string.IsNullOrWhiteSpace(report.Feedback)) { <p class="enterprise-no-applicants">Nhận xét hiện tại: @report.Feedback</p> }
                                     @if (report.Placement.Semester.IsActive && !report.Placement.Semester.IsArchived && report.Placement.CompanyMentorId == (Guid)ViewBag.MentorUserId)
                     {
@@ -161,6 +165,18 @@ else
             {
                 <article class="enterprise-opportunity-row">
                     <div class="enterprise-opportunity-heading"><div><h3>@placement.Student.FullName</h3><p>@placement.Semester.Name — @placement.Plan</p></div><span class="status-pill">@ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(placement.Status)</span></div>
+                    @if (!string.IsNullOrWhiteSpace(placement.AcceptanceLetterStoredFileName))
+                    {
+                        <a asp-area="" asp-controller="InternshipReports" asp-action="DownloadAcceptanceLetter" asp-route-placementId="@placement.Id" class="button-secondary">Xem giấy tiếp nhận</a>
+                    }
+                    @if (placement.AcceptanceConfirmedAt.HasValue)
+                    {
+                        <p class="enterprise-no-applicants">Đã xác nhận tiếp nhận ngày @placement.AcceptanceConfirmedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm").</p>
+                    }
+                    else if (placement.CompanyMentorId == (Guid)ViewBag.MentorUserId && placement.Semester.IsActive && !placement.Semester.IsArchived)
+                    {
+                        <form asp-action="ConfirmAcceptance" method="post" class="enterprise-log-form"><input type="hidden" name="placementId" value="@placement.Id" /><button class="button-secondary" type="submit">Xác nhận tiếp nhận</button></form>
+                    }
                     <details class="application-history"><summary>Lịch sử hồ sơ (@placement.Events.Count)</summary><ol>@foreach(var entry in placement.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action — @ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") — @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
                     @foreach (var week in weeklyPlans.Where(item => item.PlacementId == placement.Id))
                     {

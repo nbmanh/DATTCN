@@ -1,0 +1,302 @@
+@model IReadOnlyList<DefenseCouncilGroupItem>
+@using ProjectHub.Web.Models.Entities
+@{
+    var currentUserId = User.GetUserId();
+    var gradedTeamIds = (ViewBag.GradedTeamIds as List<Guid>) ?? new List<Guid>();
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var projectTypes = ViewBag.ProjectTypes as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedProjectType = ViewBag.SelectedProjectType as string;
+    var selectedRole = ViewBag.SelectedRole as string;
+    var selectedSchedule = ViewBag.SelectedSchedule as string;
+    var selectedSearch = ViewBag.SelectedSearch as string;
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedProjectType)
+        || !string.IsNullOrWhiteSpace(selectedRole)
+        || !string.IsNullOrWhiteSpace(selectedSchedule)
+        || !string.IsNullOrWhiteSpace(selectedSearch);
+}
+
+<div class="welcome-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+        <span class="eyebrow dark-eyebrow">GIẢNG VIÊN · HỘI ĐỒNG BẢO VỆ</span>
+        <h1 style="margin:2px 0 4px 0;">Hội đồng &amp; Lịch bảo vệ của tôi</h1>
+    </div>
+    <div>
+        <a class="outline-button" asp-area="Lecturer" asp-controller="Grades" asp-action="Index">
+            <svg aria-hidden="true" style="width:16px;height:16px;margin-right:4px;"><use href="#icon-award" /></svg>
+            Xem phiếu chấm điểm
+        </a>
+    </div>
+</div>
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="def-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="def-major" name="major" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:135px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="def-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa</label>
+        <select id="def-cohort" name="cohort" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:110px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="def-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Đợt tổ chức</label>
+        <select id="def-period" name="period" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:150px;">
+            <option value="">Tất cả đợt</option>
+            @foreach (var p in periods)
+            {
+                <option value="@p" selected="@(selectedPeriod == p)">@p</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="def-type" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Loại đồ án</label>
+        <select id="def-type" name="projectType" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:155px;">
+            <option value="">Tất cả loại đồ án</option>
+            @foreach (var pt in projectTypes)
+            {
+                <option value="@pt" selected="@(selectedProjectType == pt)">@pt</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="def-role" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Vai trò</label>
+        <select id="def-role" name="role" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:130px;">
+            <option value="">Tất cả vai trò</option>
+            <option value="Chair" selected="@(selectedRole == "Chair")">Chủ tịch</option>
+            <option value="Secretary" selected="@(selectedRole == "Secretary")">Thư ký</option>
+            <option value="Member" selected="@(selectedRole == "Member")">Ủy viên</option>
+        </select>
+    </div>
+    <div>
+        <label for="def-sched" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Thời gian</label>
+        <select id="def-sched" name="schedule" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:130px;">
+            <option value="">Tất cả lịch</option>
+            <option value="upcoming" selected="@(selectedSchedule == "upcoming")">Sắp diễn ra</option>
+            <option value="past" selected="@(selectedSchedule == "past")">Đã diễn ra</option>
+        </select>
+    </div>
+    <div style="flex:1; min-width:165px;">
+        <label for="def-search" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tìm kiếm</label>
+        <input id="def-search" type="text" name="search" value="@selectedSearch" class="hub-input" placeholder="Tìm kiếm" style="font-size:13px; width:100%;" />
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="primary-button" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="panel">
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-presentation" /></svg></span>
+            @if (hasFilter)
+            {
+                <strong>Không có lịch bảo vệ nào phù hợp với bộ lọc</strong>
+                <small><a href="@Url.Action("Index")">Đặt lại bộ lọc</a> để xem toàn bộ lịch hội đồng được phân công.</small>
+            }
+            else
+            {
+                <strong>Bạn chưa được phân công vào hội đồng bảo vệ nào</strong>
+                <small>Khi phòng đào tạo công bố lịch bảo vệ và phân công hội đồng, lịch của bạn sẽ hiển thị tại đây.</small>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div style="display:flex; flex-direction:column; gap:20px;">
+        @foreach (var council in Model)
+        {
+            var myRoleInCouncil = council.Committee.FirstOrDefault(c => c.LecturerId == currentUserId)?.Role;
+            var myRoleTitle = myRoleInCouncil switch
+            {
+                CommitteeRole.Chair => "Chủ tịch hội đồng",
+                CommitteeRole.Secretary => "Thư ký hội đồng",
+                _ => "Ủy viên hội đồng"
+            };
+
+            <section class="panel" style="border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,0.05); overflow:hidden;">
+                <!-- Header Hội đồng -->
+                <div style="background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="background:#1e40af; color:#fff; font-weight:700; font-size:0.85em; padding:3px 10px; border-radius:6px; letter-spacing:0.5px;">
+                                @council.CouncilCode
+                            </span>
+                            <span class="status-pill status-open" style="font-weight:600;">
+                                Vai trò của bạn: <strong>@myRoleTitle</strong>
+                            </span>
+                        </div>
+                        <div style="margin-top:8px; font-size:0.92em; color:#334155; display:flex; gap:18px; flex-wrap:wrap;">
+                            <span>🏢 Phòng: <strong style="color:#0f172a;">@council.Room</strong></span>
+                            <span>⏰ Thời gian: <strong style="color:#0f172a;">@council.StartsAt.ToLocalTime().ToString("HH:mm") – @council.EndsAt.ToLocalTime().ToString("HH:mm, dd/MM/yyyy")</strong></span>
+                            <span>👥 Quy mô: <strong>@council.Teams.Count nhóm báo cáo</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Thành viên hội đồng -->
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; font-size:0.85em; min-width:280px;">
+                        <div style="font-weight:700; color:#475569; margin-bottom:4px; text-transform:uppercase; font-size:0.75em; letter-spacing:0.5px;">Thành viên hội đồng:</div>
+                        <ul style="list-style:none; padding:0; margin:0;">
+                            @foreach (var cm in council.Committee)
+                            {
+                                var rTitle = cm.Role switch
+                                {
+                                    CommitteeRole.Chair => "Chủ tịch",
+                                    CommitteeRole.Secretary => "Thư ký",
+                                    _ => "Ủy viên"
+                                };
+                                var isMe = cm.LecturerId == currentUserId;
+                                <li style="margin-bottom:3px; display:flex; justify-content:space-between;">
+                                    <span style="@(isMe ? "font-weight:700; color:#1e40af;" : "color:#334155;")">
+                                        @(isMe ? "👉 " : "")@cm.FullName @(isMe ? "(Bạn)" : "")
+                                    </span>
+                                    <span class="status-pill" style="font-size:0.78em; padding:1px 6px; @(cm.Role == CommitteeRole.Chair ? "background:#dbeafe; color:#1e40af;" : "")">@rTitle</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bảng các nhóm báo cáo -->
+                <div class="table-wrap">
+                    <table class="hub-table" style="margin:0;">
+                        <thead>
+                            <tr style="background:#fff;">
+                                <th style="width:40px; text-align:center;">STT</th>
+                                <th>Nhóm &amp; Lớp học phần</th>
+                                <th>Tên đề tài</th>
+                                <th>Thành viên sinh viên</th>
+                                <th>GVHD / Phản biện</th>
+                                <th>Trạng thái chấm</th>
+                                <th style="text-align:right;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var teamIndex = 1; }
+                            @foreach (var team in council.Teams)
+                            {
+                                var isGradedByMe = gradedTeamIds.Contains(team.TeamId);
+                                var isMyAdvised = team.AdvisorId == currentUserId;
+
+                                <tr style="@(isMyAdvised ? "background:#fffbeb;" : "")">
+                                    <td style="text-align:center; font-weight:700; color:#64748b;">@(teamIndex++)</td>
+                                    <td>
+                                        <div style="font-weight:700; color:#0f172a; font-size:1.02em;">@team.TeamName</div>
+                                        <span class="status-pill" style="font-size:0.75em; margin-top:2px;">@team.CourseClassName</span>
+                                        @if (team.HasConflictOfInterest)
+                                        {
+                                            <div style="margin-top:4px;">
+                                                <span class="status-pill" style="background:#fee2e2; color:#b91c1c; font-size:0.72em; font-weight:700;">
+                                                    ⚠️ Xung đột: GVHD trong hội đồng (@team.ConflictLecturerName)
+                                                </span>
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:600; color:#1e293b; max-width:320px; line-height:1.4;">@team.TopicTitle</div>
+                                    </td>
+                                    <td>
+                                        <ul style="list-style:none; padding:0; margin:0; font-size:0.85em; color:#475569;">
+                                            @foreach (var sv in team.Students)
+                                            {
+                                                <li style="margin-bottom:2px;">• @sv</li>
+                                            }
+                                        </ul>
+                                    </td>
+                                    <td style="font-size:0.85em;">
+                                        <div>GVHD: <strong style="@(isMyAdvised ? "color:#b91c1c;" : "")">@team.AdvisorName</strong></div>
+                                        <div style="color:#64748b; margin-top:2px;">Phản biện: <strong>@team.ReviewerName</strong></div>
+                                    </td>
+                                    <td>
+                                        @if (isGradedByMe)
+                                        {
+                                            <span class="status-pill status-open" style="font-size:0.82em; font-weight:600;">
+                                                ✓ Bạn đã chấm
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill" style="font-size:0.82em; background:#fef3c7; color:#b45309; font-weight:600;">
+                                                Chưa chấm
+                                            </span>
+                                        }
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+                                            <a class="primary-button" style="padding:4px 10px; font-size:0.82em; @(isGradedByMe ? "background:#475569;" : "")"
+                                               asp-area="Lecturer" asp-controller="Grades" asp-action="Index">
+                                                @(isGradedByMe ? "Sửa điểm" : "Chấm điểm HĐ")
+                                            </a>
+                                            <button type="button" class="outline-button" style="padding:4px 10px; font-size:0.82em;"
+                                                    onclick="openMinutesModal('@team.TeamId', '@team.TeamName', `@team.Minutes.Replace("`", "\\`")`)">
+                                                📝 Ghi biên bản
+                                            </button>
+                                            <a class="outline-button" style="padding:4px 8px; font-size:0.82em;" target="_blank"
+                                               asp-action="PrintMinutes" asp-route-teamId="@team.TeamId" title="In phiếu biên bản họp">
+                                                🖨️ In
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    </div>
+}
+
+<!-- MODAL GHI BIÊN BẢN HỘI ĐỒNG -->
+<dialog id="dialogMinutes" class="hub-dialog" style="border:none; border-radius:12px; padding:0; max-width:600px; width:92%; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);">
+    <div style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+        <h3 style="margin:0; font-size:1.1em; color:#0f172a;" id="minutesModalTitle">Biên bản họp Hội đồng chấm</h3>
+        <button type="button" onclick="document.getElementById('dialogMinutes').close();" style="border:none; background:transparent; cursor:pointer; font-size:1.3em;">&times;</button>
+    </div>
+    <form asp-action="SaveMinutes" method="post" style="padding:20px;">
+        <input type="hidden" name="teamId" id="minutesTeamId" />
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:0.85em; font-weight:700; color:#334155; margin-bottom:6px;">
+                Ý KIẾN NHẬN XÉT VÀ KẾT LUẬN CỦA HỘI ĐỒNG:
+            </label>
+            <textarea name="minutes" id="minutesContent" rows="6" class="hub-input" style="width:100%; padding:10px; line-height:1.5; font-size:0.92em;" placeholder="Ghi tóm tắt nhận xét của Hội đồng, câu hỏi sinh viên đã trả lời, điểm mạnh, hạn chế và kết luận thông qua đồ án..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="outline-button" onclick="document.getElementById('dialogMinutes').close();">Đóng</button>
+            <button type="submit" class="primary-button">Lưu biên bản</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    function openMinutesModal(teamId, teamName, currentMinutes) {
+        document.getElementById('minutesTeamId').value = teamId;
+        document.getElementById('minutesModalTitle').innerText = 'Biên bản họp Hội đồng · Nhóm: ' + teamName;
+        document.getElementById('minutesContent').value = currentMinutes || '';
+        document.getElementById('dialogMinutes').showModal();
+    }
+</script>

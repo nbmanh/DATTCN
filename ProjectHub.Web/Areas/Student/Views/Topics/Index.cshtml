@@ -5,21 +5,31 @@
 }
 @await Html.PartialAsync("_StudentTopicTabs")
 <div class="welcome-row">
-    <div><h1>Đề tài theo môn</h1><p>Chọn kỳ và môn để xem đề tài đang mở.</p></div><a class="primary-button" asp-action="Propose" asp-route-semesterId="@ViewBag.SelectedSemesterId">Đăng ký đề tài</a>
+    <div><h1>Đề tài theo học phần</h1></div><a class="primary-button" asp-action="Propose" asp-route-semesterId="@ViewBag.SelectedSemesterId">Đề xuất đề tài</a>
 </div>
 <form method="get" class="toolbar course-filter-bar">
-    <label for="topic-period">Kỳ học</label>
-    <select class="hub-input" id="topic-period" name="periodId" asp-items="ViewBag.Periods" onchange="this.form.submit()"><option value="">Tất cả kỳ</option></select>
-    <label for="topic-course">Môn đồ án</label>
-    <select class="hub-input" id="topic-course" name="semesterId" asp-items="ViewBag.Offerings"><option value="">Tất cả môn</option></select>
+    <label for="topic-period">Đợt tổ chức</label>
+    <select class="hub-input" id="topic-period" name="periodId" asp-items="ViewBag.Periods" onchange="this.form.submit()"><option value="">Tất cả đợt</option></select>
+    <label for="topic-course">Học phần</label>
+    <select class="hub-input" id="topic-course" name="semesterId" asp-items="ViewBag.Offerings" onchange="this.form.submit()"><option value="">Tất cả học phần</option></select>
     <button class="outline-button" type="submit">Tra cứu</button>
 </form>
+@if (ViewBag.AssignedAdvisorName is string assignedAdvisor && !string.IsNullOrWhiteSpace(assignedAdvisor))
+{
+    <div style="margin-bottom:18px; padding:12px 18px; border-radius:8px; background:rgba(32,107,196,0.08); border:1px solid rgba(32,107,196,0.3); color:#1d5bbf; display:flex; align-items:center; gap:10px;">
+        <svg style="width:22px; height:22px; flex-shrink:0;"><use href="#icon-user" /></svg>
+        <div>
+            <strong>Giảng viên hướng dẫn của bạn:</strong> <span>@assignedAdvisor</span>.
+            <div style="font-size:0.9em; opacity:0.9;">Theo quy định, bạn chỉ được đăng ký đề tài do giảng viên hướng dẫn của mình phụ trách.</div>
+        </div>
+    </div>
+}
 @if (Model.MyProposals.Count > 0)
 {
     <section class="panel table-panel" style="margin-bottom:18px;">
         <div class="panel-heading"><div><h2>Đề tài bản đã đề xuất</h2></div></div>
         <div class="table-wrap"><table class="hub-table">
-            <thead><tr><th>Đề tài</th><th>Đợt</th><th>Giảng viên hướng dẫn</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead>
+            <thead><tr><th>Đề tài</th><th class="text-nowrap">Đợt</th><th>Giảng viên hướng dẫn</th><th class="text-nowrap">Trạng thái</th><th>Ghi chú</th><th class="text-nowrap">Thao tác</th></tr></thead>
             <tbody>
             @foreach (var proposal in Model.MyProposals)
             {
@@ -28,7 +38,7 @@
                     TopicStatus.Open => ("status-approved","Đã duyệt"),
                     TopicStatus.RevisionRequested => ("status-pending","Cần chỉnh sửa"),
                     TopicStatus.Rejected => ("status-rejected","Từ chối"),
-                    TopicStatus.Closed => ("status-closed","Đã đóng"),
+                    TopicStatus.Closed => ("status-closed","Đã duyệt, đã giao"),
                     _ => ("status-pending","Chờ duyệt")
                 };
                 <tr>
@@ -52,7 +62,7 @@
 }
 @if (Model.OpenTopics.Count == 0)
 {
-    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span><strong>Chưa có Đề tài đang mở</strong><small>Đợi giảng viên đăng và giáo vụ duyệt Đề tài.</small></div></div>
+    <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span><strong>Chưa có đề tài đang mở</strong><small>Đợi giảng viên đăng hoặc tự đề xuất đề tài mới cho nhóm.</small><a href="#propose-topic" class="primary-button" style="margin-top:10px;">+ Đề xuất đề tài mới</a></div></div>
 }
 else
 {
@@ -64,7 +74,7 @@ else
             var canRegister = state?.CanRegister == true;
             var registeredId = state?.RegisteredTopicId;
             <article class="panel topic-card">
-                <span class="eyebrow dark-eyebrow">@topic.Semester.CohortName · @topic.Semester.CourseName</span>
+                <span class="eyebrow dark-eyebrow">@topic.Semester.CohortName · @topic.Semester.CourseName · Lớp @(string.IsNullOrWhiteSpace(topic.CourseClass?.Code) ? topic.CourseClass?.Name : topic.CourseClass.Code)</span>
                 <span class="eyebrow dark-eyebrow">@topic.Lecturer.FullName</span>
                 <h2>@topic.Title</h2>
                 <p>@(string.IsNullOrWhiteSpace(topic.Description) ?"Chưa có mô tả chi tiết." : topic.Description)</p>
@@ -73,24 +83,64 @@ else
                 @if(!string.IsNullOrWhiteSpace(topic.Technologies)){<p><strong>Công nghệ:</strong> @topic.Technologies</p>}
                 @if(!string.IsNullOrWhiteSpace(topic.Field)){<p><strong>Lĩnh vực:</strong> @topic.Field</p>}
                 @if(topic.ReferenceStoredFileName is not null){<p><a class="tiny-link" asp-action="DownloadReference" asp-route-id="@topic.Id">Tải tài liệu tham khảo</a></p>}
-                <div class="topic-meta">
-                    <span class="js-capacity">@topic.CurrentTeams / @topic.MaxTeams nhóm</span>
+                @{
+                    var pct = topic.MaxTeams > 0 ? (double)topic.CurrentTeams / topic.MaxTeams : 0;
+                    var barColor = pct >= 1.0 ? "#e53e3e" : pct >= 0.5 ? "#dd6b20" : "#38a169";
+                    var hotBadge = !full && topic.CurrentTeams > 0 && pct >= 0.5;
+                }
+                <div class="topic-meta" style="flex-direction:column; align-items:flex-start; gap:6px;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                        @if (topic.IsTeamSizeFixed)
+                        {
+                            <span class="status-pill" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.8em; font-weight:600;">
+                                🔒 Sĩ số cố định: đúng @topic.MaxMembersPerTeam SV/nhóm
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="status-pill" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.8em; font-weight:600;">
+                                👥 Sĩ số tùy chọn: tối đa @topic.MaxMembersPerTeam SV/nhóm
+                            </span>
+                        }
+                    </div>
+                    <div style="width:100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:120px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.82em; margin-bottom:3px;">
+                                <span>Số nhóm cạnh tranh</span>
+                                <strong class="js-capacity-label" data-id="@topic.Id">@topic.CurrentTeams / @topic.MaxTeams nhóm</strong>
+                            </div>
+                            <div style="background:#e2e8f0; border-radius:99px; height:7px; overflow:hidden;">
+                                <div class="js-capacity-bar" data-id="@topic.Id"
+                                     style="height:100%; width:@(Math.Min(100,(int)(pct*100)))%; background:@barColor; border-radius:99px; transition:width .4s ease;"></div>
+                            </div>
+                        </div>
+                        @if (full)
+                        {
+                            <span class="status-pill status-closed">Đã đầy</span>
+                        }
+                        else if (hotBadge)
+                        {
+                            <span class="status-pill" style="background:#fff3e0; color:#c05621; border:1px solid #fbd38d;">🔥 Cạnh tranh cao</span>
+                        }
+                    </div>
+                    <div style="margin-top:2px;">
                     @if (registeredId == topic.Id)
                     {
-                        <span class="status-pill status-open">Nhóm bản đã đăng ký</span>
+                        <span class="status-pill status-open">✓ Nhóm bạn đã đăng ký</span>
                     }
                     else if (full)
                     {
-                        <span class="status-pill status-closed">Đã đầy</span>
+                        <span class="muted" style="font-size:0.88em;">Đề tài đã đủ nhóm, không thể đăng ký.</span>
                     }
                     else if (canRegister)
                     {
-                        <button type="button" class="primary-button js-register-topic" data-id="@topic.Id" data-url="@Url.Action("Register","Topics")">Đăng ký Đề tài</button>
+                        <button type="button" class="primary-button js-register-topic" data-id="@topic.Id" data-url="@Url.Action("Register","Topics")">Đăng ký đề tài</button>
                     }
                     else
                     {
-                        <span class="muted">Chỉ nhóm trưởng chưa có Đề tài mới đăng ký được</span>
+                        <span class="muted" style="font-size:0.88em;">Chỉ nhóm trưởng chưa có đề tài mới đăng ký được</span>
                     }
+                    </div>
                 </div>
             </article>
         }

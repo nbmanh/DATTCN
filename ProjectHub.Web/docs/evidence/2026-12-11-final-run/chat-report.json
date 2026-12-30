@@ -1,0 +1,34 @@
+[
+  {
+    "role": "admin",
+    "route": "/assistant/chat",
+    "status": 200,
+    "widget": true,
+    "screenshot": "admin-assistant-chat.png",
+    "reply": "\n                Chào bạn! 👋 Mình có thể hướng dẫn:\n                \n\n                    \nLập nhóm và đăng ký đề tài\n\n                    \nNộp báo cáo và theo dõi tiến độ\n\n                    \nThực tập, đánh giá và phúc khảo\n\n                \n\n            "
+  },
+  {
+    "role": "lecturer",
+    "route": "/assistant/chat",
+    "status": 200,
+    "widget": true,
+    "screenshot": "lecturer-assistant-chat.png",
+    "reply": "\n                Chào bạn! 👋 Mình có thể hướng dẫn:\n                \n\n                    \nLập nhóm và đăng ký đề tài\n\n                    \nNộp báo cáo và theo dõi tiến độ\n\n                    \nThực tập, đánh giá và phúc khảo\n\n                \n\n            "
+  },
+  {
+    "role": "student",
+    "route": "/assistant/chat",
+    "status": 503,
+    "widget": true,
+    "screenshot": "student-assistant-chat.png",
+    "reply": "\n                Chào bạn! 👋 Mình có thể hướng dẫn:\n                \n\n                    \nLập nhóm và đăng ký đề tài\n\n                    \nNộp báo cáo và theo dõi tiến độ\n\n                    \nThực tập, đánh giá và phúc khảo\n\n                \n\n            \nQuy trình đăng ký đề tài theo học phần gồm những bước nào?\nChưa cấu hình dịch vụ AI. Quản trị viên cần thêm khóa API OpenAI trong User Secrets."
+  },
+  {
+    "role": "enterprise",
+    "route": "/assistant/chat",
+    "status": 200,
+    "widget": true,
+    "screenshot": "enterprise-assistant-chat.png",
+    "reply": "\n                Chào bạn! 👋 Mình có thể hướng dẫn:\n                \n\n                    \nLập nhóm và đăng ký đề tài\n\n                    \nNộp báo cáo và theo dõi tiến độ\n\n                    \nThực tập, đánh giá và phúc khảo\n\n                \n\n            "
+  }
+]

@@ -4,6 +4,7 @@ public sealed class Company
 {
     public Guid Id { get; set; }
     public required string Name { get; set; }
+    public string TaxCode { get; set; } = "";
     public string Industry { get; set; } = "";
     public string Address { get; set; } = "";
     public string ContactName { get; set; } = "";
@@ -86,14 +87,26 @@ public sealed class InternshipPlacement
     public AppUser? FacultyAdvisor { get; set; }
     public Guid? CompanyMentorId { get; set; }
     public AppUser? CompanyMentor { get; set; }
+    public string CompanyMentorName { get; set; } = "";
+    public string CompanyMentorEmail { get; set; } = "";
+    public string CompanyMentorPhone { get; set; } = "";
     public bool IsSelfArranged { get; set; }
     public bool IsApproved { get; set; }
     public InternshipPlacementStatus Status { get; set; } = InternshipPlacementStatus.Pending;
     public string IntroductionLetterReference { get; set; } = "";
+    public DateTimeOffset? IntroductionLetterIssuedAt { get; set; }
+    public string PositionTitle { get; set; } = "";
+    public string JobDescription { get; set; } = "";
+    public string AcceptanceLetterStoredFileName { get; set; } = "";
+    public string AcceptanceLetterOriginalFileName { get; set; } = "";
+    public DateTimeOffset? AcceptanceLetterUploadedAt { get; set; }
+    public Guid? AcceptanceConfirmedByCompanyId { get; set; }
+    public DateTimeOffset? AcceptanceConfirmedAt { get; set; }
     public DateTimeOffset? StartsAt { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
     public string Plan { get; set; } = "";
     public ICollection<InternshipWeeklyPlan> WeeklyPlans { get; set; } = new List<InternshipWeeklyPlan>();
+    public ICollection<InternshipLogWeek> LogWeeks { get; set; } = new List<InternshipLogWeek>();
     public ICollection<InternshipPlacementEvent> Events { get; set; } = new List<InternshipPlacementEvent>();
 }
 
@@ -125,6 +138,16 @@ public sealed class InternshipWeeklyPlan
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+public sealed class InternshipLogWeek
+{
+    public Guid Id { get; set; }
+    public Guid PlacementId { get; set; }
+    public InternshipPlacement Placement { get; set; } = null!;
+    public int WeekNumber { get; set; }
+    public DateOnly StartsOn { get; set; }
+    public DateOnly EndsOn { get; set; }
+}
+
 public sealed class InternshipLog
 {
     public Guid Id { get; set; }
@@ -135,6 +158,8 @@ public sealed class InternshipLog
     public string WorkDescription { get; set; } = "";
     public string Outcome { get; set; } = "";
     public string Difficulty { get; set; } = "";
+    public string TechnologiesUsed { get; set; } = "";
+    public string EvidenceUrl { get; set; } = "";
     public bool IsAttendanceConfirmed { get; set; }
     public bool? WasAbsent { get; set; }
     public Guid? ConfirmedById { get; set; }
@@ -144,7 +169,7 @@ public sealed class InternshipLog
     public ICollection<InternshipRecordComment> Comments { get; set; } = new List<InternshipRecordComment>();
 }
 
-public enum InternshipReportKind { Periodic = 0, Final = 1 }
+public enum InternshipReportKind { Periodic = 0, Final = 1, CompanyEvaluation = 2 }
 
 public sealed class InternshipReport
 {
@@ -156,6 +181,8 @@ public sealed class InternshipReport
     public int VersionNumber { get; set; } = 1;
     public required string OriginalFileName { get; set; }
     public required string StoredFileName { get; set; }
+    public string SlideOriginalFileName { get; set; } = "";
+    public string SlideStoredFileName { get; set; } = "";
     public Guid SubmittedById { get; set; }
     public DateTimeOffset SubmittedAt { get; set; }
     public DateTimeOffset? DueAt { get; set; }
@@ -221,4 +248,37 @@ public sealed class InternshipEvaluationGrade
     public RubricCriterion Criterion { get; set; } = null!;
     public decimal Score { get; set; }
     public string Comment { get; set; } = "";
+}
+
+public sealed class StudentCompanyFeedback
+{
+    public Guid Id { get; set; }
+    public Guid PlacementId { get; set; }
+    public InternshipPlacement Placement { get; set; } = null!;
+    public int RatingTrainingQuality { get; set; } = 5;
+    public int RatingWorkingEnvironment { get; set; } = 5;
+    public bool RecommendToNextCohorts { get; set; } = true;
+    public string StudentFeedbackNote { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public enum SelfFoundStatus { Pending = 0, Approved = 1, Rejected = 2 }
+
+public sealed class SelfFoundInternshipRequest
+{
+    public Guid Id { get; set; }
+    public Guid SemesterId { get; set; }
+    public Semester Semester { get; set; } = null!;
+    public Guid StudentId { get; set; }
+    public AppUser Student { get; set; } = null!;
+    public required string CompanyName { get; set; }
+    public string CompanyTaxCode { get; set; } = "";
+    public string CompanyAddress { get; set; } = "";
+    public required string MentorContactName { get; set; }
+    public required string MentorContactPhone { get; set; }
+    public string MentorContactEmail { get; set; } = "";
+    public string AcceptanceLetterUrl { get; set; } = "";
+    public SelfFoundStatus Status { get; set; } = SelfFoundStatus.Pending;
+    public string ReviewNote { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

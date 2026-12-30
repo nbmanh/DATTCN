@@ -14,16 +14,59 @@ namespace ProjectHub.Web.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin,TrainingManager,DepartmentHead")]
 public sealed class ResultsController(AppDbContext db, UserManager<AppUser> users, CapstoneFinalGradeService finalGrades) : DepartmentScopedAdminController(users)
 {
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(Guid? semesterId, Guid? courseClassId, bool? isPublished, CancellationToken cancellationToken)
     {
         SetPage();
         var department = await DepartmentScopeAsync();
-        var rows = await db.Evaluations.AsNoTracking()
+
+        var semesters = await db.Semesters.AsNoTracking()
+            .Where(s => department == null || s.Department == department)
+            .OrderByDescending(s => s.AcademicYear)
+            .ThenByDescending(s => s.Name)
+            .ThenBy(s => s.CourseName)
+            .ThenBy(s => s.CohortName)
+            .ToListAsync(cancellationToken);
+        ViewBag.Semesters = semesters;
+        ViewBag.SelectedSemesterId = semesterId;
+        ViewBag.SelectedCourseClassId = courseClassId;
+        ViewBag.IsPublishedFilter = isPublished;
+
+        List<CourseClass> courseClasses = [];
+        if (semesterId.HasValue)
+        {
+            courseClasses = await db.CourseClasses.AsNoTracking()
+                .Where(c => c.SemesterId == semesterId.Value)
+                .OrderBy(c => c.Name)
+                .ToListAsync(cancellationToken);
+        }
+        ViewBag.CourseClasses = courseClasses;
+
+        var query = db.Evaluations.AsNoTracking()
             .Include(item => item.Team).ThenInclude(item => item.Topic)
             .Include(item => item.Lecturer)
             .Include(item => item.Rubric)
             .Include(item => item.Submission).ThenInclude(item => item!.Milestone)
-            .Where(item => department == null || item.Team.Semester.Department == department)
+            .Where(item => department == null || item.Team.Semester.Department == department);
+
+        if (semesterId.HasValue)
+        {
+            query = query.Where(item => item.Team.SemesterId == semesterId.Value);
+        }
+
+        if (courseClassId.HasValue)
+        {
+            query = query.Where(item => db.SemesterStudentRecords.Any(ssr =>
+                ssr.SemesterId == item.Team.SemesterId &&
+                ssr.CourseClassId == courseClassId.Value &&
+                item.Team.Members.Any(tm => tm.StudentId == ssr.StudentId)));
+        }
+
+        if (isPublished.HasValue)
+        {
+            query = query.Where(item => item.IsPublished == isPublished.Value);
+        }
+
+        var rows = await query
             .OrderBy(item => item.IsPublished)
             .ThenByDescending(item => item.EvaluatedAt)
             .Select(item => new EvaluationResultRow(
@@ -40,20 +83,41 @@ public sealed class ResultsController(AppDbContext db, UserManager<AppUser> user
                 !item.Team.Semester.IsActive || item.Team.Semester.IsArchived,
                 item.EvaluatedAt))
             .ToListAsync(cancellationToken);
-        var teamIds = await db.Teams.AsNoTracking()
-            .Where(item => item.TopicId != null && (department == null || item.Semester.Department == department))
+
+        var teamQuery = db.Teams.AsNoTracking()
+            .Where(item => item.TopicId != null && (department == null || item.Semester.Department == department));
+        if (semesterId.HasValue)
+        {
+            teamQuery = teamQuery.Where(item => item.SemesterId == semesterId.Value);
+        }
+        if (courseClassId.HasValue)
+        {
+            teamQuery = teamQuery.Where(item => db.SemesterStudentRecords.Any(ssr =>
+                ssr.SemesterId == item.SemesterId &&
+                ssr.CourseClassId == courseClassId.Value &&
+                item.Members.Any(tm => tm.StudentId == ssr.StudentId)));
+        }
+
+        var teamIds = await teamQuery
             .Select(item => item.Id)
             .ToListAsync(cancellationToken);
+
         ViewBag.FinalGrades = await finalGrades.GetForTeamsAsync(teamIds, cancellationToken);
         return View(rows);
     }
 
     [HttpGet]
-    public async Task<IActionResult> ExportFinal(CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportFinal(Guid? semesterId, CancellationToken cancellationToken)
     {
         var department = await DepartmentScopeAsync();
-        var teamIds = await db.Teams.AsNoTracking()
-            .Where(item => item.TopicId != null && (department == null || item.Semester.Department == department))
+        var teamQuery = db.Teams.AsNoTracking()
+            .Where(item => item.TopicId != null && (department == null || item.Semester.Department == department));
+        if (semesterId.HasValue)
+        {
+            teamQuery = teamQuery.Where(item => item.SemesterId == semesterId.Value);
+        }
+
+        var teamIds = await teamQuery
             .Select(item => item.Id)
             .ToListAsync(cancellationToken);
         var rows = await finalGrades.GetForTeamsAsync(teamIds, cancellationToken);
@@ -86,7 +150,7 @@ public sealed class ResultsController(AppDbContext db, UserManager<AppUser> user
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetPublished(Guid id, bool isPublished, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetPublished(Guid id, bool isPublished, Guid? semesterId, CancellationToken cancellationToken)
     {
         var evaluation = await db.Evaluations.Include(item => item.Team).ThenInclude(item => item.Semester)
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
@@ -96,7 +160,32 @@ public sealed class ResultsController(AppDbContext db, UserManager<AppUser> user
         evaluation.IsPublished = isPublished;
         await db.SaveChangesAsync(cancellationToken);
         TempData["Status"] = isPublished ? "Đã công bố điểm cho sinh viên." : "Đã ẩn kết quả khỏi sinh viên.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { semesterId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> PublishAll(Guid semesterId, CancellationToken cancellationToken)
+    {
+        var semester = await db.Semesters.FirstOrDefaultAsync(s => s.Id == semesterId, cancellationToken);
+        if (semester is null || !semester.IsActive || semester.IsArchived)
+        {
+            TempData["Error"] = "Đợt đồ án không hợp lệ hoặc đã lưu trữ.";
+            return RedirectToAction(nameof(Index), new { semesterId });
+        }
+
+        var evaluations = await db.Evaluations
+            .Include(e => e.Team)
+            .Where(e => e.Team.SemesterId == semesterId && !e.IsPublished)
+            .ToListAsync(cancellationToken);
+
+        foreach (var ev in evaluations)
+        {
+            ev.IsPublished = true;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        TempData["Status"] = $"Đã công bố {evaluations.Count} phiếu đánh giá cho sinh viên đợt {semester.Name}.";
+        return RedirectToAction(nameof(Index), new { semesterId });
     }
 
     private void SetPage()

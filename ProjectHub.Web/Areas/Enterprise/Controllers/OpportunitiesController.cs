@@ -166,7 +166,8 @@ namespace ProjectHub.Web.Areas.Enterprise.Controllers;
                 {
                     Id = Guid.NewGuid(), SemesterId = app.Opportunity.SemesterId, StudentId = app.StudentId,
                     CompanyId = company.Id, OpportunityId = app.OpportunityId, IsApproved = false,
-                    Status = InternshipPlacementStatus.Pending, StartsAt = app.Opportunity.StartsAt, EndsAt = app.Opportunity.EndsAt
+                    Status = InternshipPlacementStatus.Pending, StartsAt = app.Opportunity.StartsAt, EndsAt = app.Opportunity.EndsAt,
+                    PositionTitle = app.Opportunity.Title, JobDescription = app.Opportunity.Description
                 };
                 placement.Events.Add(new InternshipPlacementEvent
                 {
@@ -234,5 +235,24 @@ namespace ProjectHub.Web.Areas.Enterprise.Controllers;
             db.AppNotifications.Add(new AppNotification { Id = Guid.NewGuid(), UserId = advisorId, SemesterId = log.Placement.SemesterId, Title = wasAbsent ? "Sinh viên vắng thực tập" : "Cập nhật chuyên cần", Body = $"{log.Placement.Student.FullName} được doanh nghiệp xác nhận {attendanceText.ToLowerInvariant()} ngày {log.WorkDate:dd/MM/yyyy}.", Link = "/Lecturer/Internships", CreatedAt = now });
         db.AuditLogs.Add(new AuditLog { Id = Guid.NewGuid(), ActorId = User.GetUserId(), Action = "Xác nhận chuyên cần thực tập", EntityType = nameof(InternshipLog), EntityId = log.Id.ToString(), Details = $"Trạng thái={attendanceText}; ngày={log.WorkDate:yyyy-MM-dd}", RemoteAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "", CreatedAt = now });
         await db.SaveChangesAsync(ct); TempData["Status"] = wasAbsent ? "Đã ghi nhận sinh viên vắng mặt và gửi thông báo." : "Đã xác nhận sinh viên có mặt."; return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmAcceptance(Guid placementId, CancellationToken ct)
+    {
+        var company = await MyCompany(ct);
+        var placement = company is null ? null : await db.InternshipPlacements.Include(item => item.Semester)
+            .FirstOrDefaultAsync(item => item.Id == placementId && item.CompanyId == company.Id
+                && item.CompanyMentorId == User.GetUserId(), ct);
+        if (placement is null) return NotFound();
+        if (!placement.Semester.IsActive || placement.Semester.IsArchived)
+        { TempData["Error"] = "Đợt đã đóng; không thể cập nhật xác nhận."; return RedirectToAction(nameof(Index)); }
+        if (placement.AcceptanceConfirmedAt.HasValue)
+        { TempData["Error"] = "Giấy tiếp nhận đã được xác nhận."; return RedirectToAction(nameof(Index)); }
+        placement.AcceptanceConfirmedByCompanyId = User.GetUserId();
+        placement.AcceptanceConfirmedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+        TempData["Status"] = "Đã xác nhận tiếp nhận sinh viên thực tập.";
+        return RedirectToAction(nameof(Index));
     }
 }

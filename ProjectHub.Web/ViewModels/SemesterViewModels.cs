@@ -58,6 +58,7 @@ public sealed class SemesterFormViewModel
     public string Major { get; set; } = "";
     [Range(0, 4)] public decimal? MinimumGpa { get; set; }
     [Range(0, 400)] public int? MinimumCredits { get; set; }
+    [Range(1, 52)] public int RequiredInternshipWeeks { get; set; } = 12;
     [Range(0, 100)] public decimal? AdvisorGradeWeight { get; set; }
     [Range(0, 100)] public decimal? ReviewerGradeWeight { get; set; }
     [Range(0, 100)] public decimal? DefenseGradeWeight { get; set; }
@@ -92,6 +93,8 @@ public sealed record InternshipFinalGradeRow(
     Guid SemesterId,
     string SemesterName,
     string AcademicYear,
+    string CourseClassName,
+    string CourseClassCode,
     string StudentCode,
     string StudentName,
     string CompanyName,
@@ -107,6 +110,7 @@ public sealed record InternshipFinalGradesPage(
     string SemesterName,
     decimal? CompanyWeight,
     decimal? FacultyWeight,
+    Guid? CourseClassId,
     IReadOnlyList<InternshipFinalGradeRow> Rows);
 
 public sealed class MilestoneFormViewModel
@@ -129,4 +133,8 @@ public sealed class MilestoneFormViewModel
 
     [Display(Name = "Thứ tự")]
     public int SortOrder { get; set; } = 1;
+
+    [Range(typeof(decimal), "0.01", "100", ErrorMessage = "Trọng số tiến độ phải từ 0,01 đến 100.")]
+    [Display(Name = "Trọng số tiến độ (%)")]
+    public decimal? ProgressWeight { get; set; }
 }

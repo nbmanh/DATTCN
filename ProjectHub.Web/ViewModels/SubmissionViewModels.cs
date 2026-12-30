@@ -11,6 +11,18 @@ public sealed class SubmissionCreateViewModel
     [Display(Name = "Ghi chú")]
     [StringLength(500)]
     public string Note { get; set; } = "";
+
+    [Display(Name = "Liên kết mã nguồn")]
+    [StringLength(1000)]
+    public string RepositoryUrl { get; set; } = "";
+
+    [Display(Name = "Liên kết Google Drive")]
+    [StringLength(1000)]
+    public string DriveUrl { get; set; } = "";
+
+    [Display(Name = "Liên kết video demo")]
+    [StringLength(1000)]
+    public string DemoUrl { get; set; } = "";
 }
 
 public sealed record StudentMilestoneStatus(
@@ -30,3 +42,19 @@ public sealed record LecturerSubmissionTask(
     DateTimeOffset DueAt,
     bool IsOverdue,
     string StudentNames);
+
+public sealed record LecturerProgressMatrix(
+    string SemesterName,
+    IReadOnlyList<LecturerProgressMilestone> Milestones,
+    IReadOnlyList<LecturerProgressRow> Rows);
+
+public sealed record LecturerProgressMilestone(Guid Id, string Title, decimal Weight);
+
+public sealed record LecturerProgressRow(
+    string TeamName,
+    string TopicTitle,
+    string StudentNames,
+    decimal CompletionPercent,
+    IReadOnlyList<LecturerProgressCell> Cells);
+
+public sealed record LecturerProgressCell(string Status, string? Label, Guid? SubmissionId);

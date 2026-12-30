@@ -1,23 +1,194 @@
 @model IReadOnlyList<Semester>
-<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span><h1>Đợt đồ án được phân công</h1><p>Đề tài, nhóm và sinh viên trong các đợt.</p></div></div>
+@{
+    var currentUserId = User.GetUserId();
+}
+
+@functions {
+    public (string CssClass, string Text) GetSemesterStatus(Semester item)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (item.IsArchived)
+            return ("status-closed", "Đã lưu trữ");
+        if (!item.IsActive)
+            return ("status-closed", "Đã đóng");
+        if (now < item.RegistrationOpensAt)
+            return ("status-pending", "Sắp mở đăng ký");
+        if (now > item.RegistrationClosesAt)
+            return ("status-closed", "Hết hạn đăng ký");
+        return ("status-open", "Đang mở");
+    }
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span>
+        <h1>Đồ án học phần</h1>
+    </div>
+</div>
+
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var courseNames = ViewBag.CourseNames as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedCourseName = ViewBag.SelectedCourseName as string;
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedCourseName)
+        || ViewBag.SelectedCourseClassId != null;
+}
+
+<form asp-action="Index" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="filter-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="filter-major" class="hub-input" name="major" onchange="this.form.submit()" style="font-size:13px; min-width:160px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa sinh viên</label>
+        <select id="filter-cohort" class="hub-input" name="cohort" onchange="this.form.submit()" style="font-size:13px; min-width:130px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Năm học &amp; Kỳ</label>
+        <select id="filter-period" class="hub-input" name="period" onchange="this.form.submit()" style="font-size:13px; min-width:170px;">
+            <option value="">Tất cả học kỳ</option>
+            @foreach (var p in periods)
+            {
+                <option value="@p" selected="@(selectedPeriod == p)">@p</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-courseName" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Học phần đồ án</label>
+        <select id="filter-courseName" class="hub-input" name="courseName" onchange="this.form.submit()" style="font-size:13px; min-width:180px;">
+            <option value="">Tất cả học phần</option>
+            @foreach (var cn in courseNames)
+            {
+                <option value="@cn" selected="@(selectedCourseName == cn)">@cn</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="filter-courseClass" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Lớp học phần</label>
+        <select id="filter-courseClass" class="hub-input" name="courseClassId" asp-items="ViewBag.CourseClasses" onchange="this.form.submit()" style="font-size:13px; min-width:160px;">
+            <option value="">Tất cả lớp học phần</option>
+        </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button class="primary-button" type="submit" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
 <div class="course-offering-grid">
     @if (Model.Count == 0)
     {
-        <div class="panel"><div class="empty-state spacious"><span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></span><strong>Chưa có đợt đồ án được phân công</strong><small>Liên hệ quản trị viên để được phân công.</small></div></div>
+        <div class="panel">
+            <div class="empty-state spacious">
+                <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-calendar" /></svg></span>
+                @if (hasFilter)
+                {
+                    <strong>Không tìm thấy lớp học phần hoặc đợt đồ án phù hợp</strong>
+                    <small>Không có dữ liệu trùng khớp với các tiêu chí lọc đã chọn. Hãy thử chọn lại hoặc đặt lại bộ lọc.</small>
+                    <div style="margin-top:12px;">
+                        <a href="@Url.Action("Index")" class="outline-button">Đặt lại bộ lọc</a>
+                    </div>
+                }
+                else
+                {
+                    <strong>Chưa có lớp học phần hoặc đợt đồ án được phân công</strong>
+                    <small>Liên hệ Ban giáo vụ hoặc Quản trị viên để được phân công phụ trách.</small>
+                }
+            </div>
+        </div>
     }
     else
     {
         @foreach (var item in Model)
         {
+            var status = GetSemesterStatus(item);
+            var myClasses = item.CourseClasses?.Where(c => c.LecturerId == currentUserId).ToList() ?? new List<CourseClass>();
             <article class="panel course-offering-card">
-                <div class="course-offering-top"><span class="course-offering-icon"><svg aria-hidden="true"><use href="#icon-book" /></svg></span><span class="status-pill @(item.IsActive ?"status-open" :"status-closed")">@(item.IsActive ?"Đang mở" :"Đã đóng")</span></div>
-                <span class="course-term">@item.AcademicYear · @item.Name</span>
-                <h2>@item.CourseName</h2>
-                <p class="cohort-label">@item.CohortName</p>
-                <div class="course-offering-meta"><span>@item.Topics.Count Đề tài</span><span>Đăng ký đến @item.RegistrationClosesAt.LocalDateTime.ToString("dd/MM/yyyy")</span></div>
-                <div class="course-offering-actions"><a class="outline-button" asp-area="Lecturer" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@item.Id">Quản lý Đề tài</a><a class="outline-button" asp-area="Lecturer" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@item.Id">Quản lý nhóm</a><a class="outline-button" asp-area="Lecturer" asp-controller="Students" asp-action="Index" asp-route-semesterId="@item.Id">Danh sách sinh viên</a></div>
+                <div>
+                    <div class="course-offering-top">
+                        <span class="course-offering-icon"><svg aria-hidden="true"><use href="#icon-book" /></svg></span>
+                        <span class="status-pill @status.CssClass">@status.Text</span>
+                    </div>
+
+                    <span class="course-term">@item.AcademicYear · @item.Name</span>
+                    <h2>@item.CourseName</h2>
+
+                    <div class="course-distinction-tags">
+                        <span class="tag-pill cohort-pill">Khóa @item.CohortName</span>
+                        @if (!string.IsNullOrWhiteSpace(item.Major))
+                        {
+                            <span class="tag-pill major-pill">@item.Major</span>
+                        }
+                        <span class="tag-pill kind-pill">@(item.Kind == SemesterKind.Capstone ? "Đồ án" : "Thực tập")</span>
+                    </div>
+
+                    @if (myClasses.Count > 0)
+                    {
+                        <div class="assigned-classes-info">
+                            <span class="text-muted">Lớp phụ trách:</span>
+                            <strong>@string.Join(", ", myClasses.Select(c => c.Name))</strong>
+                        </div>
+                    }
+
+                    <div class="course-offering-meta">
+                        <span class="meta-item">
+                            <svg class="meta-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6m-5 3h4m-5-6.5a6 6 0 1 1 6 0c-.9.6-1 1.5-1 2.5h-4c0-1-.1-1.9-1-2.5zM12 3v1M4.9 5.9l.7.7m12.5-.7-.7.7M3 12h1m16 0h1"/></svg>
+                            <span><strong>@item.Topics.Count</strong> đề tài</span>
+                        </span>
+                        <span class="meta-separator" aria-hidden="true">·</span>
+                        <span class="meta-item">
+                            <svg class="meta-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <span>Đăng ký đến @item.RegistrationClosesAt.LocalDateTime.ToString("dd/MM/yyyy")</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="course-offering-actions" style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <a class="primary-button" asp-area="Lecturer" asp-controller="Topics" asp-action="Index" asp-route-semesterId="@item.Id" asp-route-courseClassId="@(myClasses.Count == 1 ? myClasses[0].Id : null)">Quản lý đề tài</a>
+                    <a class="outline-button" asp-area="Lecturer" asp-controller="Teams" asp-action="Index" asp-route-semesterId="@item.Id" asp-route-courseClassId="@(myClasses.Count == 1 ? myClasses[0].Id : null)">Quản lý nhóm</a>
+                    <a class="outline-button" asp-area="Lecturer" asp-controller="GuidanceMeetings" asp-action="Index">Lịch hướng dẫn</a>
+                    <a class="outline-button" asp-area="Lecturer" asp-controller="Submissions" asp-action="Index" asp-route-semesterId="@item.Id">Tiến độ &amp; Bài nộp</a>
+                    <a class="outline-button" asp-area="Lecturer" asp-controller="Students" asp-action="Index" asp-route-semesterId="@item.Id">Danh sách sinh viên</a>
+                </div>
             </article>
         }
     }
 </div>
 
+@if ((int)ViewBag.PageCount > 1)
+{
+    <nav class="toolbar" aria-label="Trang lớp học phần" style="justify-content:center; align-items:center; gap:12px; margin-top:20px;">
+        <span>Trang @ViewBag.Page / @ViewBag.PageCount · @ViewBag.TotalCourses lớp/đợt</span>
+        @if ((int)ViewBag.Page > 1)
+        {
+            <a class="outline-button" asp-route-major="@selectedMajor" asp-route-cohort="@selectedCohort" asp-route-period="@selectedPeriod" asp-route-courseName="@selectedCourseName" asp-route-courseClassId="@ViewBag.SelectedCourseClassId" asp-route-page="@((int)ViewBag.Page - 1)">Trước</a>
+        }
+        @if ((int)ViewBag.Page < (int)ViewBag.PageCount)
+        {
+            <a class="outline-button" asp-route-major="@selectedMajor" asp-route-cohort="@selectedCohort" asp-route-period="@selectedPeriod" asp-route-courseName="@selectedCourseName" asp-route-courseClassId="@ViewBag.SelectedCourseClassId" asp-route-page="@((int)ViewBag.Page + 1)">Tiếp</a>
+        }
+    </nav>
+}

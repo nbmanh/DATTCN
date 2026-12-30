@@ -1,4 +1,86 @@
 @model IReadOnlyList<AuditLog>
-@{ var users=(IReadOnlyDictionary<Guid,string>)ViewBag.Users; }
-<section class="page-heading"><div><span class="eyebrow">VẬN HÀNH</span><h1>Nhật ký hệ thống</h1><p>500 thao tác gần nhất.</p></div></section>
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Đường dẫn</th><th>Kết quả</th><th>IP</th></tr></thead><tbody>@foreach(var e in Model){<tr><td>@e.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td><td>@(e.ActorId is Guid id && users.TryGetValue(id,out var name)?name:"Khách")</td><td>@e.Action</td><td>@e.EntityId</td><td>@e.Details</td><td>@e.RemoteAddress</td></tr>}</tbody></table></div></section>
+@{
+    var users = (IReadOnlyDictionary<Guid, string>)ViewBag.Users;
+    var actionType = ViewBag.ActionType as string;
+    var search = ViewBag.Search as string;
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+    var page = (int)(ViewBag.Page ?? 1);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
+    var totalCount = (int)(ViewBag.TotalCount ?? Model.Count);
+    var hasFilter = !string.IsNullOrWhiteSpace(actionType) || !string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(fromDate) || !string.IsNullOrWhiteSpace(toDate);
+}
+<section class="page-heading"><div><span class="eyebrow">VẬN HÀNH</span><h1>Nhật ký hệ thống</h1></div></section>
+
+<form method="get" class="panel toolbar" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:16px; padding:14px 18px;">
+    <div>
+        <label for="au-from" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Từ ngày</label>
+        <input id="au-from" type="date" name="fromDate" value="@fromDate" class="hub-input" style="font-size:13px;" />
+    </div>
+    <div>
+        <label for="au-to" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Đến ngày</label>
+        <input id="au-to" type="date" name="toDate" value="@toDate" class="hub-input" style="font-size:13px;" />
+    </div>
+    <div>
+        <label for="au-action" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Loại thao tác</label>
+        <select id="au-action" name="actionType" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:180px;">
+            <option value="">Tất cả thao tác</option>
+            @foreach (var act in (ViewBag.ActionTypes as IEnumerable<string> ?? Enumerable.Empty<string>()))
+            {
+                <option value="@act" selected="@(actionType == act)">@act</option>
+            }
+        </select>
+    </div>
+    <div style="flex:1; min-width:180px;">
+        <label for="au-search" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Tìm kiếm</label>
+        <input id="au-search" type="text" name="search" value="@search" class="hub-input" placeholder="Người thực hiện, mã đối tượng, chi tiết..." style="font-size:13px; width:100%;" />
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="primary-button" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a asp-action="Index" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Đường dẫn</th><th>Kết quả</th><th>IP</th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="empty-cell">Không có bản ghi phù hợp.</td></tr>
+            }
+            else
+            {
+                foreach (var e in Model)
+                {
+                    <tr>
+                        <td>@e.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>@(e.ActorId is Guid id && users.TryGetValue(id, out var name) ? name : "Khách")</td>
+                        <td>@e.Action</td>
+                        <td>@e.EntityId</td>
+                        <td>@e.Details</td>
+                        <td>@e.RemoteAddress</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-top:1px solid #e2e8f0; font-size:13px; color:#64748b;">
+        <span>Tổng số: <strong>@totalCount</strong> bản ghi (Trang @(page)/@totalPages)</span>
+        <div style="display:flex; gap:8px;">
+            @if (page > 1)
+            {
+                <a class="outline-button" asp-action="Index" asp-route-actionType="@actionType" asp-route-search="@search" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-page="@(page - 1)">Trước</a>
+            }
+            @if (page < totalPages)
+            {
+                <a class="outline-button" asp-action="Index" asp-route-actionType="@actionType" asp-route-search="@search" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-page="@(page + 1)">Sau</a>
+            }
+        </div>
+    </div>
+</section>

@@ -62,7 +62,8 @@ public sealed class MilestonesController(AppDbContext db, UserManager<AppUser> u
             Title = model.Title.Trim(),
             Description = model.Description.Trim(),
             DueAt = new DateTimeOffset(model.DueAt),
-            SortOrder = model.SortOrder
+            SortOrder = model.SortOrder,
+            ProgressWeight = model.ProgressWeight
         };
         db.Milestones.Add(milestone);
         db.AddAuditLog(this, "Tạo mốc nộp bài", "Milestone", milestone.Id.ToString(),

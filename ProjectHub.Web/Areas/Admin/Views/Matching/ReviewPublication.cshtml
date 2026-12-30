@@ -54,6 +54,13 @@
     <section class="panel publish-review-confirm">
         <form asp-action="Publish" method="post">
             <input type="hidden" name="id" value="@Model.RunId" />
+            @if (Model.UnassignedCount > 0)
+            {
+                <div class="form-field" style="margin-bottom:12px;">
+                    <label for="partial-reason">Lý do công bố khi còn @Model.UnassignedCount sinh viên chưa ghép <span class="required">*</span></label>
+                    <input id="partial-reason" name="partialPublishReason" class="hub-input" maxlength="500" required placeholder="VD: Sinh viên chưa đủ điều kiện hoặc bảo lưu..." />
+                </div>
+            }
             <label class="publish-review-check"><input type="checkbox" name="confirmed" value="true" required /><span>Tôi đã kiểm tra danh sách phân công và đồng ý công khai kết quả cho sinh viên.</span></label>
             <div class="toolbar"><a class="outline-button" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Quay lại chỉnh sửa</a><button class="button-primary" type="submit">Công bố kết quả ghép</button></div>
         </form>

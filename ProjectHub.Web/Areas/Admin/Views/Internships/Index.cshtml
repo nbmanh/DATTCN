@@ -84,6 +84,10 @@
                             <td><span style="font-size:12px;">@p.Semester.Name</span></td>
                             <td>
                                 <strong>@p.Company.Name</strong>
+                                <small style="display:block;">@(string.IsNullOrWhiteSpace(p.PositionTitle) ? p.Opportunity?.Title ?? "Chưa có vị trí" : p.PositionTitle) · @p.StartsAt?.ToLocalTime().ToString("dd/MM/yyyy")–@p.EndsAt?.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                                <small style="display:block;">@(string.IsNullOrWhiteSpace(p.JobDescription) ? p.Opportunity?.Description : p.JobDescription)</small>
+                                <small style="display:block;">MST: @(string.IsNullOrWhiteSpace(p.Company.TaxCode) ? "Chưa có" : p.Company.TaxCode) · @(string.IsNullOrWhiteSpace(p.Company.ContactPhone) ? "Chưa có điện thoại" : p.Company.ContactPhone)</small>
+                                <small style="display:block;">@p.Company.ContactName · @p.Company.ContactEmail</small>
                                 @if (p.IsSelfArranged)
                                 {
                                     <span class="status-pill status-draft" style="font-size:10px; margin-left:4px;">Tự tìm</span>
@@ -116,9 +120,19 @@
                             </td>
                             <td style="text-align:right;">
                                 <div style="display:inline-flex; gap:6px;">
+                                    @if (!string.IsNullOrWhiteSpace(p.AcceptanceLetterStoredFileName))
+                                    {
+                                        <a asp-area="" asp-controller="InternshipReports" asp-action="DownloadAcceptanceLetter" asp-route-placementId="@p.Id" class="outline-button">Giấy tiếp nhận</a>
+                                    }
+                                    @if (p.AcceptanceConfirmedAt.HasValue) { <span class="status-pill status-approved">DN đã xác nhận</span> }
                                     <a asp-action="IntroLetter" asp-route-id="@p.Id" class="outline-button" target="_blank" style="min-height:32px; padding:0 8px; font-size:11px;" title="In Giấy giới thiệu thực tập">
                                         <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-file" /></svg> Giấy GT
                                     </a>
+                                    @if (!p.IntroductionLetterIssuedAt.HasValue && p.Semester.IsActive && !p.Semester.IsArchived)
+                                    {
+                                        <form asp-action="MarkIntroLetterIssued" method="post"><input type="hidden" name="id" value="@p.Id" /><button class="outline-button" type="submit">Ghi đã cấp</button></form>
+                                    }
+                                    else if (p.IntroductionLetterIssuedAt.HasValue) { <span class="status-pill status-approved">Đã cấp</span> }
                                     <a asp-action="AcceptanceForm" asp-route-id="@p.Id" class="outline-button" target="_blank" style="min-height:32px; padding:0 8px; font-size:11px;" title="In Phiếu tiếp nhận thực tập">
                                         <svg class="inline-status-icon" aria-hidden="true"><use href="#icon-file" /></svg> Phiếu TN
                                     </a>

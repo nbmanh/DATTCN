@@ -465,6 +465,120 @@ namespace ProjectHub.Web.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.BannerAd", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionText")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ActionUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DetailsContent")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExtraInfo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GraphicIcon")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GraphicSub")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subtitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ThemeGradient")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BannerAds");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.BlogPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Author")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Emoji")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReadTime")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ThemeColor")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BlogPosts");
+                });
+
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -553,9 +667,65 @@ namespace ProjectHub.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("TaxCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.HasKey("Id");
 
                     b.ToTable("Companies");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.CourseClass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllowSolo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsTeamSizeFixed")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("LecturerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MaxTeamSize")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(3);
+
+                    b.Property<int>("MinTeamSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid>("SemesterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LecturerId");
+
+                    b.HasIndex("SemesterId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("CourseClasses");
                 });
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.DefenseCommitteeMember", b =>
@@ -592,6 +762,10 @@ namespace ProjectHub.Web.Migrations
                     b.Property<Guid?>("ChairId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CouncilCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("datetimeoffset");
 
@@ -624,6 +798,68 @@ namespace ProjectHub.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("DefenseSessions");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.DepartmentContactSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AiAssistantNote")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DepartmentName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DepartmentSubtitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FanpageName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FanpageNote")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Hotline")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OfficePhone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("WorkingHours")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ZaloGroupName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ZaloGroupNote")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactSettings");
                 });
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.Evaluation", b =>
@@ -1245,6 +1481,11 @@ namespace ProjectHub.Web.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("EvidenceUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("Feedback")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1258,6 +1499,11 @@ namespace ProjectHub.Web.Migrations
 
                     b.Property<Guid>("PlacementId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TechnologiesUsed")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<bool?>("WasAbsent")
                         .HasColumnType("bit");
@@ -1281,6 +1527,35 @@ namespace ProjectHub.Web.Migrations
                     b.ToTable("InternshipLogs", t =>
                         {
                             t.HasCheckConstraint("CK_InternshipLogs_WorkHours", "[WorkHours] >= 0 AND [WorkHours] <= 24");
+                        });
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.InternshipLogWeek", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PlacementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("WeekNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlacementId", "WeekNumber")
+                        .IsUnique();
+
+                    b.ToTable("InternshipLogWeeks", t =>
+                        {
+                            t.HasCheckConstraint("CK_InternshipLogWeeks_WeekNumber", "[WeekNumber] >= 1 AND [WeekNumber] <= 52");
                         });
                 });
 
@@ -1418,17 +1693,51 @@ namespace ProjectHub.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("AcceptanceConfirmedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("AcceptanceConfirmedByCompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AcceptanceLetterOriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("AcceptanceLetterStoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<DateTimeOffset?>("AcceptanceLetterUploadedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CompanyMentorEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid?>("CompanyMentorId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CompanyMentorName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CompanyMentorPhone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTimeOffset?>("EndsAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<Guid?>("FacultyAdvisorId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("IntroductionLetterIssuedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("IntroductionLetterReference")
                         .IsRequired()
@@ -1440,12 +1749,22 @@ namespace ProjectHub.Web.Migrations
                     b.Property<bool>("IsSelfArranged")
                         .HasColumnType("bit");
 
+                    b.Property<string>("JobDescription")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
                     b.Property<Guid?>("OpportunityId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Plan")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PositionTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<Guid>("SemesterId")
                         .HasColumnType("uniqueidentifier");
@@ -1460,6 +1779,8 @@ namespace ProjectHub.Web.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AcceptanceConfirmedByCompanyId");
 
                     b.HasIndex("CompanyId");
 
@@ -1592,6 +1913,16 @@ namespace ProjectHub.Web.Migrations
 
                     b.Property<Guid>("PlacementId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SlideOriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("SlideStoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
 
                     b.Property<string>("StoredFileName")
                         .IsRequired()
@@ -1796,12 +2127,19 @@ namespace ProjectHub.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CourseClassId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTimeOffset>("DueAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("ProgressWeight")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<Guid>("SemesterId")
                         .HasColumnType("uniqueidentifier");
@@ -1815,6 +2153,8 @@ namespace ProjectHub.Web.Migrations
                         .HasColumnType("nvarchar(180)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CourseClassId");
 
                     b.HasIndex("SemesterId", "SortOrder");
 
@@ -1921,6 +2261,103 @@ namespace ProjectHub.Web.Migrations
                         {
                             t.HasCheckConstraint("CK_RubricCriteria_Weight", "[WeightPercentage] > 0 AND [WeightPercentage] <= 100");
                         });
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.RubricCriterionLevel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CriterionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LevelName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("MaxScore")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<decimal>("MinScore")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CriterionId");
+
+                    b.ToTable("RubricCriterionLevels");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.SelfFoundInternshipRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AcceptanceLetterUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CompanyAddress")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CompanyTaxCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("MentorContactEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MentorContactName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("MentorContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ReviewNote")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("SemesterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SemesterId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("SelfFoundInternshipRequests");
                 });
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.Semester", b =>
@@ -2030,6 +2467,11 @@ namespace ProjectHub.Web.Migrations
                     b.Property<DateTimeOffset>("RegistrationOpensAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int>("RequiredInternshipWeeks")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(12);
+
                     b.Property<decimal?>("ReviewerGradeWeight")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -2085,6 +2527,12 @@ namespace ProjectHub.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("AllowSolo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("CourseClassId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("LecturerId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2108,6 +2556,8 @@ namespace ProjectHub.Web.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CourseClassId");
+
                     b.HasIndex("LecturerId");
 
                     b.HasIndex("StudentId");
@@ -2118,6 +2568,44 @@ namespace ProjectHub.Web.Migrations
                     b.ToTable("SemesterStudentRecords", t =>
                         {
                             t.HasCheckConstraint("CK_SemesterStudentRecords_Score", "[Score] IS NULL OR ([Score] >= 0 AND [Score] <= 10)");
+                        });
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.StudentCompanyFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PlacementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RatingTrainingQuality")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RatingWorkingEnvironment")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RecommendToNextCohorts")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("StudentFeedbackNote")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlacementId")
+                        .IsUnique();
+
+                    b.ToTable("StudentCompanyFeedbacks", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentCompanyFeedback_Env", "[RatingWorkingEnvironment] >= 1 AND [RatingWorkingEnvironment] <= 5");
+
+                            t.HasCheckConstraint("CK_StudentCompanyFeedback_Quality", "[RatingTrainingQuality] >= 1 AND [RatingTrainingQuality] <= 5");
                         });
                 });
 
@@ -2179,6 +2667,19 @@ namespace ProjectHub.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DemoUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DriveUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("EffectiveDeadlineAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("Feedback")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -2215,6 +2716,19 @@ namespace ProjectHub.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal?>("ProgressScore")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RepositoryUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ReviewStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<decimal?>("SimilarityPercent")
                         .HasPrecision(5, 2)
@@ -2441,6 +2955,9 @@ namespace ProjectHub.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CourseClassId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("CurrentTeams")
                         .HasColumnType("int");
 
@@ -2456,6 +2973,9 @@ namespace ProjectHub.Web.Migrations
                     b.Property<bool>("IsArchivePublic")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsTeamSizeFixed")
+                        .HasColumnType("bit");
+
                     b.Property<string>("KnowledgeRequirements")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2467,6 +2987,9 @@ namespace ProjectHub.Web.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("MaxTeams")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinMembersPerTeam")
                         .HasColumnType("int");
 
                     b.Property<string>("Objectives")
@@ -2517,6 +3040,8 @@ namespace ProjectHub.Web.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LecturerId");
+
+                    b.HasIndex("CourseClassId", "Status");
 
                     b.HasIndex("SemesterId", "Status");
 
@@ -2697,6 +3222,24 @@ namespace ProjectHub.Web.Migrations
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.CourseClass", b =>
+                {
+                    b.HasOne("ProjectHub.Web.Models.Entities.AppUser", "Lecturer")
+                        .WithMany()
+                        .HasForeignKey("LecturerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ProjectHub.Web.Models.Entities.Semester", "Semester")
+                        .WithMany("CourseClasses")
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lecturer");
+
+                    b.Navigation("Semester");
                 });
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.DefenseCommitteeMember", b =>
@@ -3027,6 +3570,17 @@ namespace ProjectHub.Web.Migrations
                     b.Navigation("Placement");
                 });
 
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.InternshipLogWeek", b =>
+                {
+                    b.HasOne("ProjectHub.Web.Models.Entities.InternshipPlacement", "Placement")
+                        .WithMany("LogWeeks")
+                        .HasForeignKey("PlacementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Placement");
+                });
+
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.InternshipMatchingAssignment", b =>
                 {
                     b.HasOne("ProjectHub.Web.Models.Entities.InternshipMatchingRun", "MatchingRun")
@@ -3078,6 +3632,11 @@ namespace ProjectHub.Web.Migrations
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.InternshipPlacement", b =>
                 {
+                    b.HasOne("ProjectHub.Web.Models.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AcceptanceConfirmedByCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ProjectHub.Web.Models.Entities.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
@@ -3221,11 +3780,17 @@ namespace ProjectHub.Web.Migrations
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.Milestone", b =>
                 {
+                    b.HasOne("ProjectHub.Web.Models.Entities.CourseClass", "CourseClass")
+                        .WithMany()
+                        .HasForeignKey("CourseClassId");
+
                     b.HasOne("ProjectHub.Web.Models.Entities.Semester", "Semester")
                         .WithMany("Milestones")
                         .HasForeignKey("SemesterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CourseClass");
 
                     b.Navigation("Semester");
                 });
@@ -3266,6 +3831,36 @@ namespace ProjectHub.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("Rubric");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.RubricCriterionLevel", b =>
+                {
+                    b.HasOne("ProjectHub.Web.Models.Entities.RubricCriterion", "Criterion")
+                        .WithMany("Levels")
+                        .HasForeignKey("CriterionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Criterion");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.SelfFoundInternshipRequest", b =>
+                {
+                    b.HasOne("ProjectHub.Web.Models.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ProjectHub.Web.Models.Entities.AppUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Semester");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.Semester", b =>
@@ -3316,6 +3911,11 @@ namespace ProjectHub.Web.Migrations
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.SemesterStudentRecord", b =>
                 {
+                    b.HasOne("ProjectHub.Web.Models.Entities.CourseClass", "CourseClass")
+                        .WithMany("StudentRecords")
+                        .HasForeignKey("CourseClassId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ProjectHub.Web.Models.Entities.AppUser", "Lecturer")
                         .WithMany()
                         .HasForeignKey("LecturerId")
@@ -3333,11 +3933,24 @@ namespace ProjectHub.Web.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("CourseClass");
+
                     b.Navigation("Lecturer");
 
                     b.Navigation("Semester");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.StudentCompanyFeedback", b =>
+                {
+                    b.HasOne("ProjectHub.Web.Models.Entities.InternshipPlacement", "Placement")
+                        .WithMany()
+                        .HasForeignKey("PlacementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Placement");
                 });
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.StudentProfile", b =>
@@ -3509,6 +4122,11 @@ namespace ProjectHub.Web.Migrations
 
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.Topic", b =>
                 {
+                    b.HasOne("ProjectHub.Web.Models.Entities.CourseClass", "CourseClass")
+                        .WithMany("Topics")
+                        .HasForeignKey("CourseClassId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ProjectHub.Web.Models.Entities.AppUser", "Lecturer")
                         .WithMany()
                         .HasForeignKey("LecturerId")
@@ -3520,6 +4138,8 @@ namespace ProjectHub.Web.Migrations
                         .HasForeignKey("SemesterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("CourseClass");
 
                     b.Navigation("Lecturer");
 
@@ -3599,6 +4219,13 @@ namespace ProjectHub.Web.Migrations
                     b.Navigation("StudentProfile");
                 });
 
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.CourseClass", b =>
+                {
+                    b.Navigation("StudentRecords");
+
+                    b.Navigation("Topics");
+                });
+
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.DefenseSession", b =>
                 {
                     b.Navigation("Committee");
@@ -3653,6 +4280,8 @@ namespace ProjectHub.Web.Migrations
                 {
                     b.Navigation("Events");
 
+                    b.Navigation("LogWeeks");
+
                     b.Navigation("WeeklyPlans");
                 });
 
@@ -3681,8 +4310,15 @@ namespace ProjectHub.Web.Migrations
                     b.Navigation("Criteria");
                 });
 
+            modelBuilder.Entity("ProjectHub.Web.Models.Entities.RubricCriterion", b =>
+                {
+                    b.Navigation("Levels");
+                });
+
             modelBuilder.Entity("ProjectHub.Web.Models.Entities.Semester", b =>
                 {
+                    b.Navigation("CourseClasses");
+
                     b.Navigation("Milestones");
 
                     b.Navigation("Topics");

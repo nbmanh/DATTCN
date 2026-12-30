@@ -8,6 +8,7 @@ public sealed class DefenseSession
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset EndsAt { get; set; }
     public string Room { get; set; } = "";
+    public string CouncilCode { get; set; } = "";
     public Guid? ChairId { get; set; }
     public Guid? SecretaryId { get; set; }
     public string Minutes { get; set; } = "";

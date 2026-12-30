@@ -15,8 +15,8 @@ public sealed class RubricsController(AppDbContext db) : Controller
     public async Task<IActionResult> Index()
     {
         ViewData["Nav"] = "rubrics";
-        ViewData["Title"] = "Rubric đánh giá";
-        ViewData["Section"] = "Rubric";
+        ViewData["Title"] = "Phiếu chấm";
+        ViewData["Section"] = "Phiếu chấm";
         return View(await db.Rubrics.AsNoTracking().Include(item => item.Criteria).OrderBy(item => item.Name).ToListAsync());
     }
 
@@ -24,8 +24,8 @@ public sealed class RubricsController(AppDbContext db) : Controller
     public IActionResult Create()
     {
         ViewData["Nav"] = "rubrics";
-        ViewData["Title"] = "Tạo rubric";
-        ViewData["Section"] = "Rubric";
+        ViewData["Title"] = "Tạo phiếu chấm";
+        ViewData["Section"] = "Phiếu chấm";
         return View(new RubricFormViewModel());
     }
 
@@ -33,14 +33,14 @@ public sealed class RubricsController(AppDbContext db) : Controller
     public async Task<IActionResult> Create(RubricFormViewModel model)
     {
         ViewData["Nav"] = "rubrics";
-        ViewData["Title"] = "Tạo rubric";
-        ViewData["Section"] = "Rubric";
+        ViewData["Title"] = "Tạo phiếu chấm";
+        ViewData["Section"] = "Phiếu chấm";
         model.Criteria ??= [];
         var weight = model.Criteria.Sum(item => item.WeightPercentage);
         if (model.Criteria.Count == 0)
-            ModelState.AddModelError(string.Empty, "Rubric phải có ít nhất một tiêu chí.");
+            ModelState.AddModelError(string.Empty, "Phiếu chấm phải có ít nhất một tiêu chí.");
         if (model.Criteria.Count > 20)
-            ModelState.AddModelError(string.Empty, "Rubric được phép có tối đa 20 tiêu chí.");
+            ModelState.AddModelError(string.Empty, "Phiếu chấm được phép có tối đa 20 tiêu chí.");
         if (!Enum.IsDefined(model.Purpose))
             ModelState.AddModelError(nameof(model.Purpose), "Hãy chọn đúng loại phiếu đánh giá.");
         if (weight != 100)
@@ -72,7 +72,7 @@ public sealed class RubricsController(AppDbContext db) : Controller
         });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        TempData["Status"] = "Đã lưu rubric đánh giá.";
+        TempData["Status"] = "Đã lưu phiếu chấm.";
         return RedirectToAction(nameof(Index));
     }
 }

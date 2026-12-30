@@ -23,11 +23,11 @@ public sealed class SemesterEligibilityService(AppDbContext db)
             || semester.MinimumCredits.HasValue && (!student.CompletedCredits.HasValue || student.CompletedCredits.Value < semester.MinimumCredits.Value)
             || !string.IsNullOrWhiteSpace(semester.Department)
                 && !string.Equals(student.Department?.Trim(), semester.Department.Trim(), StringComparison.OrdinalIgnoreCase)
-            || !string.IsNullOrWhiteSpace(semester.Major)
+            || !semester.AllowsGroups() && !string.IsNullOrWhiteSpace(semester.Major)
                 && !string.Equals(student.Major?.Trim(), semester.Major.Trim(), StringComparison.OrdinalIgnoreCase))
             return false;
 
-        if (semester.AcademicCohortId.HasValue)
+        if (!semester.AllowsGroups() && semester.AcademicCohortId.HasValue)
         {
             var classId = await db.StudentProfiles.AsNoTracking().Where(profile => profile.UserId == studentId)
                 .Select(profile => profile.AcademicClassId).FirstOrDefaultAsync(ct);

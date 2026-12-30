@@ -1,19 +1,20 @@
 @model TeamFormViewModel
-<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Tạo nhóm</h1></div></div>
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">SINH VIÊN</span><h1>Tạo nhóm đồ án</h1><p>Mỗi môn đồ án có một nhóm riêng biệt.</p></div></div>
 <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
 @if (ViewBag.HasEligibleCourses != true)
 {
-    <section class="panel"><p>Chưa có đợt đồ án phù hợp trong thời gian đăng ký.</p></section>
+    <section class="panel"><p>Chưa có môn đồ án nào trong thời gian đăng ký.</p></section>
 }
 else
 {
 <form asp-action="Create" method="post" class="hub-form panel">
-    <label asp-for="SemesterId">Khóa · môn đồ án</label>
-    <select class="hub-input" asp-for="SemesterId" asp-items="ViewBag.Courses"><option value="">Chọn khóa / môn</option></select>
+    <label asp-for="SemesterId">Môn đồ án</label>
+    <select class="hub-input" asp-for="SemesterId" asp-items="ViewBag.Courses"><option value="">Chọn môn đồ án</option></select>
     <span asp-validation-for="SemesterId" class="field-error"></span>
-    <label asp-for="Name"></label>
-    <input class="hub-input" asp-for="Name" />
+    <label asp-for="Name">Tên nhóm</label>
+    <input class="hub-input" asp-for="Name" placeholder="VD: Nhóm 01, Alpha, Nhóm đồ án..." />
     <span asp-validation-for="Name" class="field-error"></span>
-    <div class="form-actions"><button class="primary-button" type="submit">Tạo nhóm</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+    <small class="muted" style="margin-bottom:12px; display:block;">Sau khi tạo nhóm, bạn có thể nhập Mã sinh viên để thêm bạn vào nhóm hoặc tiến hành đăng ký đề tài.</small>
+    <div class="form-actions"><button class="primary-button" type="submit">Tạo nhóm</button><a class="outline-button" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Hủy</a></div>
 </form>
 }

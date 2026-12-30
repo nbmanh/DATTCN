@@ -1,5 +1,5 @@
 @model RubricFormViewModel
-<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">QUẢN TRỊ</span><h1>Tạo phiếu chấm điểm</h1></div></div>
+<div class="welcome-row"><div><span class="eyebrow dark-eyebrow">ĐIỀU HÀNH ĐỒ ÁN</span><h1>Tạo phiếu chấm</h1></div></div>
 <form asp-action="Create" method="post" class="hub-form panel">
     <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
     <label asp-for="Name"></label>
@@ -45,7 +45,7 @@
         </fieldset>
     </template>
     <button class="outline-button" id="rubric-add-criterion" type="button">+ Thêm tiêu chí</button>
-    <div class="form-actions"><button class="primary-button" type="submit">Lưu rubric</button><a class="outline-button" asp-action="Index">Hủy</a></div>
+    <div class="form-actions"><button class="primary-button" type="submit">Lưu phiếu chấm</button><a class="outline-button" asp-action="Index">Hủy</a></div>
 </form>
 
 <script>

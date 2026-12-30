@@ -45,6 +45,22 @@
         {
             <a class="primary-button" asp-action="Placement" style="white-space:nowrap;">Xem hồ sơ, kế hoạch và nhật ký</a>
         }
+        <div class="form-field" style="min-width:min(100%,360px);">
+            @if (!string.IsNullOrWhiteSpace(placement.AcceptanceLetterStoredFileName))
+            {
+                <a asp-action="DownloadAcceptanceLetter" asp-route-placementId="@placement.Id">Giấy tiếp nhận: @placement.AcceptanceLetterOriginalFileName</a>
+                <small>Đã nộp ngày @placement.AcceptanceLetterUploadedAt?.ToLocalTime().ToString("dd/MM/yyyy")</small>
+            }
+            else { <span class="muted">Chưa nộp giấy tiếp nhận</span> }
+            @if (placement.Semester.IsActive && !placement.Semester.IsArchived)
+            {
+                <form asp-action="UploadAcceptanceLetter" method="post" enctype="multipart/form-data" class="form-row" style="align-items:end;">
+                    <input type="hidden" name="placementId" value="@placement.Id" />
+                    <label>Giấy tiếp nhận<input type="file" name="file" accept=".pdf,.doc,.docx" required /></label>
+                    <button type="submit" class="outline-button">@(string.IsNullOrWhiteSpace(placement.AcceptanceLetterStoredFileName) ? "Nộp giấy" : "Cập nhật")</button>
+                </form>
+            }
+        </div>
         <details class="application-history"><summary>Lịch sử xử lý (@placement.Events.Count)</summary><ol>@foreach(var entry in placement.Events.OrderBy(item => item.CreatedAt)){<li><strong>@entry.Action · @ProjectHub.Web.Infrastructure.InternshipPlacementStatusLabels.Status(entry.ToStatus)</strong><span>@(entry.Actor?.FullName ??"Hệ thống") · @entry.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if(!string.IsNullOrWhiteSpace(entry.Note)){<p>@entry.Note</p>}</li>}</ol></details>
         @if (placement.Status == InternshipPlacementStatus.NeedsSupplement)
         {

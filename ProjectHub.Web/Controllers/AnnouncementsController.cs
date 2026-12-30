@@ -13,7 +13,7 @@ namespace ProjectHub.Web.Controllers;
 public sealed class AnnouncementsController(AppDbContext db, UserManager<AppUser> users) : Controller
 {
     private Guid UserId => User.GetUserId();
-    private bool InstitutionManager => User.IsInRole("Admin") || User.IsInRole("TrainingManager");
+    private bool InstitutionManager => User.IsInRole("TrainingManager");
 
     public async Task<IActionResult> Index(CancellationToken ct)
     {

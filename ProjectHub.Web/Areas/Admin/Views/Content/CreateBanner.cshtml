@@ -1,0 +1,87 @@
+@model ProjectHub.Web.Models.Entities.BannerAd
+@{
+    ViewData["Nav"] = "content";
+    ViewData["Title"] = "Thêm Banner sự kiện mới";
+    ViewData["Section"] = "Quản lý nội dung";
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow">BANNER &amp; SỰ KIỆN</span>
+        <h1>Thêm Banner sự kiện mới</h1>
+        <p>Tạo banner quảng cáo hoặc thông báo sự kiện chạy trên Carousel sinh viên.</p>
+    </div>
+    <a class="outline-button" asp-action="Index" asp-route-tab="banners">← Quay lại danh sách</a>
+</div>
+
+<form asp-action="CreateBanner" method="post" class="panel hub-form" style="max-width:800px;">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <div class="form-field">
+        <label asp-for="Title">Tiêu đề Banner <span class="required">*</span></label>
+        <input asp-for="Title" class="hub-input" placeholder="Ví dụ: Tech Job Fair & Career Day 2026" required />
+        <span asp-validation-for="Title" class="field-error"></span>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-field">
+            <label asp-for="Subtitle">Huy hiệu / Tag nổi bật</label>
+            <input asp-for="Subtitle" class="hub-input" placeholder="VD: HOT EVENT · TUYỂN DỤNG & THỰC TẬP" required />
+        </div>
+        <div class="form-field">
+            <label asp-for="ExtraInfo">Thông tin địa điểm / thời gian</label>
+            <input asp-for="ExtraInfo" class="hub-input" placeholder="VD: 📍 Hội trường A1 · 15/12/2026" />
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label asp-for="Description">Mô tả ngắn</label>
+        <textarea asp-for="Description" class="hub-input" rows="2" placeholder="Tóm tắt ngắn gọn về sự kiện..."></textarea>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+        <div class="form-field">
+            <label asp-for="ActionText">Tên nút bấm</label>
+            <input asp-for="ActionText" class="hub-input" placeholder="VD: Khám phá sự kiện" />
+        </div>
+        <div class="form-field">
+            <label asp-for="ThemeGradient">Màu nền Gradient</label>
+            <select asp-for="ThemeGradient" class="hub-input">
+                <option value="blue">Xanh dương (Blue Gradient)</option>
+                <option value="emerald">Xanh lục (Emerald Gradient)</option>
+                <option value="amber">Cam đỏ (Amber Gradient)</option>
+                <option value="purple">Tím (Purple Gradient)</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label asp-for="Order">Thứ tự ưu tiên</label>
+            <input asp-for="Order" type="number" class="hub-input" value="1" />
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-field">
+            <label asp-for="GraphicIcon">Biểu tượng (Icon / Emoji)</label>
+            <input asp-for="GraphicIcon" class="hub-input" placeholder="VD: 💼, 🎓, 🏆, ☁️" />
+        </div>
+        <div class="form-field">
+            <label asp-for="GraphicSub">Chữ phụ góc icon</label>
+            <input asp-for="GraphicSub" class="hub-input" placeholder="VD: 35+ Doanh nghiệp, Giải Nhất: 30Tr..." />
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label asp-for="DetailsContent">Nội dung chi tiết</label>
+        <textarea asp-for="DetailsContent" class="hub-input" rows="5" placeholder="Thông tin chi tiết về sự kiện, quyền lợi sinh viên..."></textarea>
+    </div>
+
+    <div class="form-field" style="display:flex; align-items:center; gap:8px;">
+        <input asp-for="IsActive" type="checkbox" id="isActive" checked style="width:18px; height:18px;" />
+        <label for="isActive" style="margin:0; font-weight:600; cursor:pointer;">Kích hoạt hiển thị Banner trên Carousel</label>
+    </div>
+
+    <div class="form-actions" style="margin-top:20px;">
+        <button type="submit" class="primary-button">Lưu Banner mới</button>
+        <a class="outline-button" asp-action="Index" asp-route-tab="banners">Hủy</a>
+    </div>
+</form>

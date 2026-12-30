@@ -3,7 +3,7 @@
     ViewData["Nav"] ="companies";
     ViewData["Title"] ="Đơn vị & Vị trí thực tập";
     ViewData["Section"] ="Đơn vị thực tập";
-    var opportunities = (IReadOnlyList<InternshipOpportunity>)ViewBag.Opportunities;
+    var opportunities = ViewBag.Opportunities as IReadOnlyList<InternshipOpportunity> ?? Array.Empty<InternshipOpportunity>();
     var activeCompanies = Model.Count(x => x.IsActive);
     var openOpportunities = opportunities.Count(x => x.IsOpen && x.IsApproved);
 }
@@ -11,7 +11,6 @@
 <div class="welcome-row">
     <div>
         <h1>Đơn vị &amp; Vị trí thực tập</h1>
-        <p>Quản lý doanh nghiệp và vị trí thực tập.</p>
     </div>
     <div class="role-hero-actions">
         <a class="primary-button" asp-action="Create">+ Thêm đơn vị thực tập</a>
@@ -50,7 +49,7 @@
 <section class="panel table-panel" style="margin-bottom:24px;">
     <div class="panel-heading">
         <div>
-            <h2>Danh sách doanh nghiệp đối tác (@Model.Count)</h2>
+            <h2>Danh sách doanh nghiệp đối tác</h2>
             <p>Doanh nghiệp đã được duyệt.</p>
         </div>
         <a class="outline-button" asp-action="Create">+ Thêm đối tác</a>
@@ -87,6 +86,7 @@
                             {
                                 <small style="display:block; color:#0284c7;">Mã HĐ/MOU: @c.AgreementReference</small>
                             }
+                            @if (!string.IsNullOrWhiteSpace(c.TaxCode)) { <small style="display:block; color:#64748b;">MST: @c.TaxCode</small> }
                         </td>
                         <td>@c.Industry</td>
                         <td><small style="color:#64748b;">@(string.IsNullOrWhiteSpace(c.Address) ?"—" : c.Address)</small></td>
@@ -132,7 +132,7 @@
 <section class="panel table-panel">
     <div class="panel-heading">
         <div>
-            <h2>Các vị trí tuyển dụng thực tập (@opportunities.Count)</h2>
+            <h2>Các vị trí tuyển dụng thực tập</h2>
             <p>Tin tuyển dụng đang mở cho sinh viên nộp hồ sơ CV.</p>
         </div>
         <a class="outline-button" asp-action="CreateOpportunity">+ Đăng vị trí mới</a>

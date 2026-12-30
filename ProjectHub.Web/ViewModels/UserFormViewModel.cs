@@ -45,7 +45,7 @@ public sealed class UserFormViewModel
     public bool IsActive { get; set; } = true;
 }
 
-public sealed record UserListItem(Guid Id, string FullName, string UserName, string Email, IReadOnlyList<string> Roles, bool IsActive, string? Code);
+public sealed record UserListItem(Guid Id, string FullName, string UserName, string Email, IReadOnlyList<string> Roles, bool IsActive, string? Code, string? Department = null);
 
 public sealed record UserDirectoryViewModel(
     IReadOnlyList<UserListItem> Admins,

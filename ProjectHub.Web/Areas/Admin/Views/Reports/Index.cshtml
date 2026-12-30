@@ -3,7 +3,6 @@
 <section class="page-heading">
     <div>
         <h1>Thống kê và báo cáo</h1>
-        <p>Tiến độ, phân công và kết quả theo từng đợt.</p>
     </div>
     <div class="toolbar report-export-actions">
         <a class="button-primary" asp-action="ExportExcel">Xuất Excel</a>
@@ -14,7 +13,7 @@
 
 <div class="metric-grid">
     <article class="metric-card"><span>Sinh viên</span><strong>@ViewBag.StudentTotal</strong></article>
-    <article class="metric-card"><span>Doanh nghiệp</span><strong>@ViewBag.CompanyTotal</strong></article>
+    <article class="metric-card"><span>Doanh nghiệp có sinh viên thực tập</span><strong>@ViewBag.CompanyTotal</strong></article>
     <article class="metric-card"><span>Hồ sơ thực tập chờ phản hồi</span><strong>@ViewBag.PendingApplications</strong></article>
 </div>
 

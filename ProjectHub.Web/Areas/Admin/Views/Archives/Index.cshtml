@@ -3,17 +3,16 @@
     <div>
         <span class="eyebrow">KHO LƯU TRỮ</span>
         <h1>Đồ án các khóa trước</h1>
-        <p>Tra cứu nhóm, Đề tài và các phiên bản báo cáo trong đợt đã khóa.</p>
     </div>
 </section>
 
 <section class="panel" style="margin-bottom:16px">
     <form method="get" class="filter-bar archive-filter">
-        <input class="hub-input" type="search" name="search" value="@ViewBag.Search" placeholder="Tìm Đề tài, nhóm hoặc sinh viên" aria-label="Tìm Đề tài, nhóm hoặc sinh viên" />
+        <input class="hub-input" type="search" name="search" value="@ViewBag.Search" placeholder="Tìm kiếm" aria-label="Tìm kiếm" />
         <select class="hub-input" name="semesterId" asp-items="ViewBag.Semesters">
             <option value="">Tất cả đợt đã lưu trữ</option>
         </select>
-        <button class="button-primary" type="submit">Tìm trong kho</button>
+        <button class="button-primary" type="submit">Tìm kiếm</button>
     </form>
 </section>
 
@@ -48,7 +47,7 @@
                             <form asp-action="SetPublic" method="post">
                                 <input type="hidden" name="topicId" value="@item.TopicId" />
                                 <input type="hidden" name="isPublic" value="@(!item.IsArchivePublic)" />
-                                <button class="@(item.IsArchivePublic ?"outline-button" :"button-primary")" type="submit">@(item.IsArchivePublic ?"Ẩn" :"Công khai tóm tắt")</button>
+                                <button class="@(item.IsArchivePublic ?"outline-button" :"button-primary")" type="submit">@(item.IsArchivePublic ?"Ẩn" :"Công khai")</button>
                             </form>
                         </td>
                         <td>

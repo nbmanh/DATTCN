@@ -116,7 +116,7 @@ public sealed class ReportsController(AppDbContext db, UserManager<AppUser> user
     {
         var studentCount = await db.SemesterStudentRecords.Where(item => item.SemesterId == semester.Id)
             .Select(item => item.StudentId).Distinct().CountAsync(ct);
-        var teams = await db.Teams.Where(item => item.SemesterId == semester.Id)
+        var teams = await db.Teams.Where(item => item.SemesterId == semester.Id && item.TopicId != null)
             .Select(item => new { item.Id, item.TopicId })
             .ToListAsync(ct);
         var teamMembers = await db.TeamMembers.Where(item => item.SemesterId == semester.Id)

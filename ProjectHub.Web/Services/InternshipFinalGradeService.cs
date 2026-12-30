@@ -7,19 +7,23 @@ namespace ProjectHub.Web.Services;
 
 public sealed class InternshipFinalGradeService(AppDbContext db)
 {
-    public async Task<IReadOnlyList<InternshipFinalGradeRow>> GetForSemesterAsync(Guid semesterId, CancellationToken ct)
+    public async Task<IReadOnlyList<InternshipFinalGradeRow>> GetForSemesterAsync(Guid semesterId, CancellationToken ct, Guid? courseClassId = null)
     {
         var semester = await db.Semesters.AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == semesterId && item.Kind == SemesterKind.Internship, ct);
         if (semester is null) return [];
 
+        var studentIds = courseClassId.HasValue
+            ? await db.SemesterStudentRecords.AsNoTracking().Where(item => item.SemesterId == semesterId && item.CourseClassId == courseClassId.Value).Select(item => item.StudentId).ToListAsync(ct)
+            : null;
         var placements = await db.InternshipPlacements.AsNoTracking()
             .Include(item => item.Student)
                 .ThenInclude(student => student.StudentProfile)
             .Include(item => item.Company)
             .Include(item => item.Opportunity)
             .Include(item => item.FacultyAdvisor)
-            .Where(item => item.SemesterId == semesterId && item.IsApproved)
+            .Where(item => item.SemesterId == semesterId && item.IsApproved
+                && (studentIds == null || studentIds.Contains(item.StudentId)))
             .OrderBy(item => item.Student.StudentProfile == null ? null : item.Student.StudentProfile.StudentCode)
             .ThenBy(item => item.Student.FullName)
             .ToListAsync(ct);
@@ -33,7 +37,12 @@ public sealed class InternshipFinalGradeService(AppDbContext db)
         var scores = evaluations.GroupBy(item => (item.PlacementId, item.Kind))
             .ToDictionary(group => group.Key, group => (decimal?)decimal.Round(group.Average(item => item.Score), 2));
 
-        return placements.Select(placement => BuildRow(placement, semester, scores)).ToList();
+        var classByStudent = courseClassId.HasValue
+            ? await db.SemesterStudentRecords.AsNoTracking().Where(item => item.SemesterId == semesterId && item.CourseClassId == courseClassId.Value)
+                .Include(item => item.CourseClass).ToDictionaryAsync(item => item.StudentId, item => item.CourseClass, ct)
+            : new Dictionary<Guid, CourseClass?>();
+        return placements.Select(placement => BuildRow(placement, semester, scores,
+            classByStudent.GetValueOrDefault(placement.StudentId))).ToList();
     }
 
     public async Task<InternshipFinalGradeRow?> GetForPlacementAsync(Guid placementId, CancellationToken ct)
@@ -48,7 +57,7 @@ public sealed class InternshipFinalGradeService(AppDbContext db)
     }
 
     private static InternshipFinalGradeRow BuildRow(InternshipPlacement placement, Semester semester,
-        IReadOnlyDictionary<(Guid PlacementId, InternshipEvaluatorKind Kind), decimal?> scores)
+        IReadOnlyDictionary<(Guid PlacementId, InternshipEvaluatorKind Kind), decimal?> scores, CourseClass? courseClass)
     {
         scores.TryGetValue((placement.Id, InternshipEvaluatorKind.CompanyMentor), out var companyScore);
         scores.TryGetValue((placement.Id, InternshipEvaluatorKind.FacultyAdvisor), out var facultyScore);
@@ -79,9 +88,9 @@ public sealed class InternshipFinalGradeService(AppDbContext db)
         }
 
         return new InternshipFinalGradeRow(
-            placement.Id, semester.Id, semester.Name, semester.AcademicYear,
+            placement.Id, semester.Id, semester.Name, semester.AcademicYear, courseClass?.Name ?? "—", courseClass?.Code ?? "—",
             placement.Student.StudentCode ?? "", placement.Student.FullName,
-            placement.Company.Name, placement.Opportunity?.Title ?? (placement.IsSelfArranged ? "Tự tìm" : "—"),
+            placement.Company.Name, placement.Opportunity?.Title ?? (placement.IsSelfArranged ? placement.PositionTitle : "—"),
             placement.FacultyAdvisor?.FullName, companyScore, facultyScore, finalScore, status);
     }
 }

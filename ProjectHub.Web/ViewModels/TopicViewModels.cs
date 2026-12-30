@@ -11,6 +11,8 @@ public sealed class TopicFormViewModel
     [Display(Name = "Khóa / lớp môn")]
     public Guid SemesterId { get; set; }
 
+    public Guid? CourseClassId { get; set; }
+
     [Required(ErrorMessage = "Vui lòng nhập tên đề tài.")]
     [Display(Name = "Tên đề tài")]
     [StringLength(250)]
@@ -27,11 +29,18 @@ public sealed class TopicFormViewModel
 
     [Range(1, 20, ErrorMessage = "Số nhóm tối đa từ 1 đến 20.")]
     [Display(Name = "Số nhóm tối đa")]
-    public int MaxTeams { get; set; } = 3;
+    public int MaxTeams { get; set; } = 2;
 
-    [Range(1, 3, ErrorMessage = "Sĩ số nhóm từ 1 đến 3.")]
+    [Range(1, 15, ErrorMessage = "Sĩ số nhóm tối thiểu từ 1 đến 15.")]
+    [Display(Name = "Sĩ số nhóm tối thiểu")]
+    public int MinMembersPerTeam { get; set; } = 1;
+
+    [Range(1, 15, ErrorMessage = "Sĩ số nhóm từ 1 đến 15.")]
     [Display(Name = "Sĩ số nhóm tối đa")]
     public int MaxMembersPerTeam { get; set; } = 3;
+
+    [Display(Name = "Hình thức sĩ số nhóm")]
+    public bool IsTeamSizeFixed { get; set; } = false;
 }
 
 public sealed record TopicListItem(
@@ -49,7 +58,22 @@ public sealed record TopicListItem(
     bool CanAssignSupervisor = false,
     IReadOnlyList<TopicSupervisorOption>? SupervisorOptions = null,
     bool IsSemesterWritable = false,
-    bool HasProposalDocument = false);
+    bool HasProposalDocument = false,
+    bool IsTeamSizeFixed = false,
+    int MaxMembersPerTeam = 3,
+    string ProposedByStudentName = "",
+    string ProposedByStudentCode = "",
+    string AssignedTeamName = "",
+    Guid? ProposedByStudentId = null,
+    IReadOnlyList<TopicTeamRecipient>? AssignedTeams = null,
+    string Description = "",
+    string Objectives = "",
+    string KnowledgeRequirements = "",
+    string Technologies = "",
+    string Field = "",
+    string CourseClassName = "");
+
+public sealed record TopicTeamRecipient(string Name, string Code, string Classes, int MemberCount, IReadOnlyList<string> Members);
 
 public sealed record TopicSupervisorOption(Guid Id, string Name);
 public sealed record StudentProposalListItem(Guid Id, string Title, string SemesterName, string LecturerName, TopicStatus Status, string ReviewNote, bool CanEdit, bool HasDocument = false);

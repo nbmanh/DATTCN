@@ -1,18 +1,18 @@
 @{
     var course = (Semester)ViewBag.Course;
     var rows = (IReadOnlyList<LecturerRosterRow>)ViewBag.Rows;
+    var isInternship = course.Kind == SemesterKind.Internship;
 }
 
 <div class="welcome-row">
     <div>
         <span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span>
         <h1>Danh sách sinh viên</h1>
-        <p>@course.CohortName — @course.CourseName — @course.Name</p>
     </div>
     <a class="outline-button" asp-area="Lecturer" asp-controller="Courses" asp-action="Index">Về đợt được phân công</a>
 </div>
 
-<form asp-action="Index" method="get" class="course-filter-bar">
+<form asp-action="Index" method="get" class="course-filter-bar" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
     <label for="semesterId">Khóa / môn</label>
     <select id="semesterId" class="hub-input" name="semesterId" asp-items="ViewBag.Courses"></select>
     <button class="outline-button" type="submit">Mở danh sách</button>
@@ -21,8 +21,7 @@
 <section class="panel table-panel roster-table-panel">
     <div class="panel-heading">
         <div>
-            <h2>Sinh viên (@rows.Count)</h2>
-            <p>Danh sách do Phòng đào tạo cặp nhết.</p>
+            <h2>Sinh viên</h2>
         </div>
         @if (!course.IsActive || course.IsArchived)
         {
@@ -31,11 +30,26 @@
     </div>
     <div class="table-wrap">
         <table class="hub-table">
-            <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Nhóm</th><th>Điểm môn</th><th>Ghi chú</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Mã SV</th>
+                    <th>Sinh viên</th>
+                    <th>Khoa / Ngành / Lớp</th>
+                    <th>GPA / Tín chỉ</th>
+                    <th>Nhóm</th>
+                    <th>Điểm môn</th>
+                    <th>Ghi chú</th>
+                    @if (isInternship)
+                    {
+                        <th>Điểm danh</th>
+                    }
+                    <th>Báo cáo</th>
+                </tr>
+            </thead>
             <tbody>
             @if (rows.Count == 0)
             {
-                <tr><td colspan="5" class="empty-cell">Chưa có sinh viên trong danh sách môn này.</td></tr>
+                <tr><td colspan="@(isInternship ? 9 : 8)" class="empty-cell">Chưa có sinh viên trong danh sách môn này.</td></tr>
             }
             else
             {
@@ -43,10 +57,71 @@
                 {
                     <tr>
                         <td>@item.StudentCode</td>
-                        <td><strong>@item.StudentName</strong></td>
-                        <td>@(item.TeamName ??"Chưa xếp nhóm")</td>
-                        <td>@(item.Score?.ToString("0.##") ??"—")</td>
-                        <td>@(string.IsNullOrWhiteSpace(item.Note) ?"—" : item.Note)</td>
+                        <td>
+                            <strong>@item.StudentName</strong>
+                            <small style="display:block; color:#64748b;">@(string.IsNullOrWhiteSpace(item.Email) ? "—" : item.Email)</small>
+                            @if (!string.IsNullOrWhiteSpace(item.Phone))
+                            {
+                                <small style="display:block; color:#64748b;">@item.Phone</small>
+                            }
+                        </td>
+                        <td>
+                            <strong>@(string.IsNullOrWhiteSpace(item.Department) ? "—" : item.Department)</strong>
+                            <small style="display:block; color:#64748b;">@(string.IsNullOrWhiteSpace(item.Major) ? "Chưa có ngành" : item.Major)</small>
+                            <small style="display:block; color:#64748b;">@(string.IsNullOrWhiteSpace(item.AcademicClass) ? "Chưa có lớp" : item.AcademicClass)</small>
+                        </td>
+                        <td>@(item.Gpa?.ToString("0.00") ?? "—") / @(item.Credits?.ToString() ?? "—")</td>
+                        <td>@(item.TeamName ?? "Chưa xếp nhóm")</td>
+                        <td>@(item.Score?.ToString("0.##") ?? "—")</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Note) ? "—" : item.Note)</td>
+                        @if (isInternship)
+                        {
+                            <td>
+                                @switch (item.AttendanceState)
+                                {
+                                    case "present":
+                                        <span class="roster-status-box roster-status-ok" role="img" aria-label="Đã xác nhận có mặt">
+                                            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m4 10 4 4 8-8" /></svg>
+                                        </span>
+                                        <small style="display:block;">@item.AttendanceCount nhật ký</small>
+                                        break;
+                                    case "absent":
+                                        <span class="roster-status-box roster-status-no" role="img" aria-label="Có ngày vắng mặt">
+                                            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg>
+                                        </span>
+                                        <small style="display:block; color:#b42318;">Có ngày vắng</small>
+                                        break;
+                                    case "pending":
+                                        <span class="roster-status-box roster-status-no" role="img" aria-label="Còn nhật ký chờ xác nhận">
+                                            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg>
+                                        </span>
+                                        <small style="display:block; color:#b42318;">Chờ xác nhận</small>
+                                        break;
+                                    default:
+                                        <span class="roster-status-box roster-status-no" role="img" aria-label="Chưa có điểm danh">
+                                            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg>
+                                        </span>
+                                        <small style="display:block; color:#b42318;">Chưa có điểm danh</small>
+                                        break;
+                                }
+                            </td>
+                        }
+                        <td>
+                            @if (item.HasReport)
+                            {
+                                <span class="roster-status-box roster-status-ok" role="img" aria-label="Đã nộp báo cáo">
+                                    <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m4 10 4 4 8-8" /></svg>
+                                </span>
+                                <span>Đã nộp</span>
+                            }
+                            else
+                            {
+                                <span class="roster-status-box roster-status-no" role="img" aria-label="Chưa nộp báo cáo">
+                                    <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg>
+                                </span>
+                                <span>Chưa nộp</span>
+                            }
+                        </td>
                     </tr>
                 }
             }
@@ -54,3 +129,10 @@
         </table>
     </div>
 </section>
+
+<style>
+    .roster-status-box { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:5px; vertical-align:middle; }
+    .roster-status-box svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+    .roster-status-ok { color:#067647; background:#dcfae6; border:1px solid #abefc6; }
+    .roster-status-no { color:#b42318; background:#fee4e2; border:1px solid #fecdca; }
+</style>

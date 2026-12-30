@@ -1,9 +1,186 @@
 @model IReadOnlyList<GuidanceMeetingListItem>
-<div class="welcome-row"><div><h1>Lịch hướng dẫn</h1><p>Xác nhận lịch hẹn và nhật ký từ các nhóm đồ án.</p></div></div>
+@using ProjectHub.Web.Areas.Lecturer.Controllers
+@{
+    var majors = ViewBag.Majors as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var cohorts = ViewBag.Cohorts as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var periods = ViewBag.Periods as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var projectTypes = ViewBag.ProjectTypes as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var selectedMajor = ViewBag.SelectedMajor as string;
+    var selectedCohort = ViewBag.SelectedCohort as string;
+    var selectedPeriod = ViewBag.SelectedPeriod as string;
+    var selectedProjectType = ViewBag.SelectedProjectType as string;
+    var selectedTeamId = ViewBag.SelectedTeamId as Guid?;
+    var selectedStatus = ViewBag.SelectedStatus as string;
+
+    var assignedTeams = ViewBag.AssignedTeams as IReadOnlyList<GuidanceMeetingsController.AssignedTeamOption> ?? Array.Empty<GuidanceMeetingsController.AssignedTeamOption>();
+    var allWritableTeams = ViewBag.AllWritableTeams as IReadOnlyList<GuidanceMeetingsController.AssignedTeamOption> ?? Array.Empty<GuidanceMeetingsController.AssignedTeamOption>();
+    var formTeams = writableFilteredCount();
+    IReadOnlyList<GuidanceMeetingsController.AssignedTeamOption> writableFilteredCount()
+    {
+        var w = assignedTeams.Where(t => t.IsWritable).ToList();
+        return w.Count > 0 ? w : allWritableTeams;
+    }
+    var ungroupedStudents = ViewBag.UngroupedStudents as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var hasAnyTarget = formTeams.Count > 0 || ungroupedStudents.Any();
+    var teamMembersMap = ViewBag.TeamMembersMap as IReadOnlyDictionary<Guid, string> ?? new Dictionary<Guid, string>();
+    var defaultStart = DateTime.Now.AddDays(1).Date.AddHours(9).ToString("yyyy-MM-ddTHH:mm");
+    var defaultEnd = DateTime.Now.AddDays(1).Date.AddHours(10).ToString("yyyy-MM-ddTHH:mm");
+
+    var hasFilter = !string.IsNullOrWhiteSpace(selectedMajor)
+        || !string.IsNullOrWhiteSpace(selectedCohort)
+        || !string.IsNullOrWhiteSpace(selectedPeriod)
+        || !string.IsNullOrWhiteSpace(selectedProjectType)
+        || selectedTeamId.HasValue
+        || !string.IsNullOrWhiteSpace(selectedStatus);
+}
+<div class="welcome-row">
+    <div>
+        <h1>Lịch hướng dẫn theo nhóm</h1>
+    </div>
+</div>
+
+<!-- BỘ LỌC LỊCH HƯỚNG DẪN -->
+<form method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:18px; padding:14px 18px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="gm-major" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Ngành đào tạo</label>
+        <select id="gm-major" name="major" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in majors)
+            {
+                <option value="@m" selected="@(selectedMajor == m)">@m</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="gm-cohort" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Khóa</label>
+        <select id="gm-cohort" name="cohort" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:115px;">
+            <option value="">Tất cả khóa</option>
+            @foreach (var c in cohorts)
+            {
+                <option value="@c" selected="@(selectedCohort == c)">Khóa @c</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="gm-period" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Đợt tổ chức</label>
+        <select id="gm-period" name="period" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:155px;">
+            <option value="">Tất cả đợt</option>
+            @foreach (var p in periods)
+            {
+                <option value="@p" selected="@(selectedPeriod == p)">@p</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="gm-type" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Học phần</label>
+        <select id="gm-type" name="projectType" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:160px;">
+            <option value="">Tất cả học phần</option>
+            @foreach (var pt in projectTypes)
+            {
+                <option value="@pt" selected="@(selectedProjectType == pt)">@pt</option>
+            }
+        </select>
+    </div>
+
+    <div>
+        <label for="gm-status" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Trạng thái</label>
+        <select id="gm-status" name="status" class="hub-input" onchange="this.form.submit()" style="font-size:13px; min-width:140px;">
+            <option value="">Tất cả</option>
+            <option value="Proposed" selected="@(selectedStatus == "Proposed")">Chờ xác nhận</option>
+            <option value="Confirmed" selected="@(selectedStatus == "Confirmed")">Đã xác nhận</option>
+            <option value="LogSubmitted" selected="@(selectedStatus == "LogSubmitted")">Chờ duyệt nhật ký</option>
+            <option value="Completed" selected="@(selectedStatus == "Completed")">Hoàn thành</option>
+        </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="primary-button" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        @if (hasFilter)
+        {
+            <a href="@Url.Action("Index")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+        }
+    </div>
+</form>
+
+<!-- TẠO LỊCH HƯỚNG DẪN CHUNG CHO NHÓM -->
+<section class="panel" style="margin-bottom:18px; padding:18px; border:1px solid #e2e8f0; border-radius:10px; background:#fff;">
+    <div class="panel-heading" style="margin-bottom:12px;">
+        <div>
+            <h2 style="margin:0;">Tạo lịch hướng dẫn chung cho nhóm</h2>
+        </div>
+    </div>
+    @if (!hasAnyTarget)
+    {
+        <div class="empty-state compact" style="padding:16px; text-align:center; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1;">
+            <strong style="color:#475569;">Chưa có nhóm hoặc sinh viên nào thuộc đợt đang mở để tạo lịch</strong>
+            <small class="muted">Các nhóm hoặc sinh viên được phân công trong đợt đang hoạt động sẽ xuất hiện tại đây.</small>
+        </div>
+    }
+    else
+    {
+        <form asp-action="CreateForTeam" method="post" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
+            @Html.AntiForgeryToken()
+            @{
+                var targetTeam = formTeams.FirstOrDefault();
+            }
+            @if (targetTeam is not null)
+            {
+                <input type="hidden" name="targetKey" value="team:@targetTeam.Id" />
+                <div style="grid-column:1 / -1; padding:10px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:13px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong>Sinh viên áp dụng (@targetTeam.CourseName · @targetTeam.Period)</strong>
+                        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:600; color:#0284c7;">
+                            <input type="checkbox" checked onchange="document.querySelectorAll('.gm-stu-cb').forEach(cb => cb.checked = this.checked);" />
+                            Chọn tất cả
+                        </label>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                        @foreach (var stu in targetTeam.Members)
+                        {
+                            <label style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:#fff; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; font-size:12px;">
+                                <input type="checkbox" class="gm-stu-cb" name="selectedStudentIds" value="@stu.StudentId" checked />
+                                <span>@stu.FullName @(!string.IsNullOrWhiteSpace(stu.StudentCode) ? $"({stu.StudentCode})" : "")</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+            <div>
+                <label for="gm-format" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Hình thức hướng dẫn <span style="color:#dc2626;">*</span></label>
+                <select id="gm-format" name="meetingFormat" class="hub-input" required>
+                    <option value="Direct">Trực tiếp tại phòng</option>
+                    <option value="Online">Trực tuyến (Online)</option>
+                </select>
+            </div>
+            <div>
+                <label for="gm-start" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Thời gian bắt đầu <span style="color:#dc2626;">*</span></label>
+                <input id="gm-start" name="startsAt" type="datetime-local" class="hub-input" value="@defaultStart" required />
+            </div>
+            <div>
+                <label for="gm-end" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Thời gian kết thúc <span style="color:#dc2626;">*</span></label>
+                <input id="gm-end" name="endsAt" type="datetime-local" class="hub-input" value="@defaultEnd" required />
+            </div>
+            <div>
+                <label for="gm-location" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Địa điểm <span style="color:#dc2626;">*</span></label>
+                <input id="gm-location" name="location" type="text" class="hub-input" minlength="2" maxlength="160" required placeholder="VD: Phòng C302 hoặc link Google Meet" />
+            </div>
+            <div style="grid-column:1 / -1;">
+                <label for="gm-agenda" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Nội dung buổi hướng dẫn <span style="color:#dc2626;">*</span></label>
+                <input id="gm-agenda" name="agenda" type="text" class="hub-input" minlength="3" maxlength="1000" required placeholder="VD: Góp ý đề cương chi tiết, kiểm tra tiến độ chương 1..." />
+            </div>
+            <div style="grid-column:1 / -1;">
+                <label for="gm-prep" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Yêu cầu sinh viên chuẩn bị trước buổi gặp</label>
+                <input id="gm-prep" name="preparationNotes" type="text" class="hub-input" maxlength="200" placeholder="VD: Chuẩn bị bản thảo báo cáo, mã nguồn demo, danh sách câu hỏi..." />
+            </div>
+            <div>
+                <button type="submit" class="primary-button">Tạo lịch chung cho nhóm</button>
+            </div>
+        </form>
+    }
+</section>
 
 @if (Model.Count == 0)
 {
-    <section class="panel guidance-empty"><svg aria-hidden="true"><use href="#icon-calendar" /></svg><strong>Chưa có lịch hẹn hoặc nhật ký cần xử lý</strong></section>
+    <section class="panel guidance-empty"><svg aria-hidden="true"><use href="#icon-calendar" /></svg><strong>Chưa có lịch hướng dẫn nào cho nhóm được phân công</strong></section>
 }
 else
 {
@@ -11,8 +188,9 @@ else
     @foreach (var item in Model)
     {
         var statusClass = item.Status switch { GuidanceMeetingStatus.Proposed or GuidanceMeetingStatus.NeedsReschedule or GuidanceMeetingStatus.LogSubmitted =>"status-pending", GuidanceMeetingStatus.Confirmed or GuidanceMeetingStatus.Completed =>"status-approved", GuidanceMeetingStatus.Declined =>"status-rejected", _ =>"status-closed" };
+        var membersText = teamMembersMap.TryGetValue(item.TeamId, out var mems) ? mems : "—";
         <article class="panel guidance-meeting-card" id="@item.Id">
-            <div class="guidance-meeting-heading"><div><h2>@item.TeamName</h2><p>@item.TopicName · @item.SemesterName</p></div><span class="status-pill @statusClass">@GuidanceMeetingStatusLabels.Get(item.Status)</span></div>
+            <div class="guidance-meeting-heading"><div><h2>@item.TeamName</h2><p>@item.TopicName · @item.SemesterName</p><small class="muted">Thành viên nhóm: @membersText</small></div><span class="status-pill @statusClass">@GuidanceMeetingStatusLabels.Get(item.Status)</span></div>
             <dl class="guidance-meeting-meta"><div><dt>Thời gian</dt><dd>@item.StartsAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") – @item.EndsAt.ToLocalTime().ToString("HH:mm")</dd></div><div><dt>Đề nghị bởi</dt><dd>@item.RequestedBy</dd></div>@if (!string.IsNullOrWhiteSpace(item.Location)){<div><dt>Địa điểm</dt><dd>@item.Location</dd></div>}</dl>
             <div class="guidance-meeting-content"><strong>Nội dung cần trao đổi</strong><p>@item.Agenda</p></div>
             @if(item.IsSemesterReadOnly){<p class="muted">Đợt đã đóng · lịch sử chỉ xem</p>}

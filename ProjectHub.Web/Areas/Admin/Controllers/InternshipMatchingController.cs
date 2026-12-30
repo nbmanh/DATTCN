@@ -35,7 +35,7 @@ public sealed class InternshipMatchingController : DepartmentScopedAdminControll
         var selected = semesterId ?? semesters.FirstOrDefault(x => x.IsActive)?.Id;
         ViewBag.Semesters = new SelectList(semesters.Select(x => new { x.Id, Label = $"{x.CohortName} · {x.CourseName} · {x.Name}" }), "Id", "Label", selected);
         ViewBag.SelectedSemesterId = selected;
-        ViewData["Title"] = "Ghép thực tập"; ViewData["Section"] = "Ghép thực tập"; ViewData["Nav"] = "internship-matching";
+        ViewData["Title"] = "Phân bổ thực tập"; ViewData["Section"] = "Phân bổ thực tập"; ViewData["Nav"] = "internship-matching";
         if (selected is null) return View(Array.Empty<InternshipMatchingRunViewModel>());
 
         var runs = await db.InternshipMatchingRuns.Include(x => x.Assignments)
@@ -51,7 +51,8 @@ public sealed class InternshipMatchingController : DepartmentScopedAdminControll
             .ToListAsync(ct);
         var opportunityNames = opportunities.ToDictionary(x => x.Id, x => $"{x.Title} · {x.Company}");
         var available = opportunities.Where(x => x.IsOpen).Select(x => new { x.Id, Label = $"{x.Title} · {x.Company}" }).ToList();
-        var semester = semesters.First(x => x.Id == selected);
+        var semester = semesters.FirstOrDefault(x => x.Id == selected);
+        if (semester is null) return View(Array.Empty<InternshipMatchingRunViewModel>());
         var eligibleStudents = await EligibleStudentsAsync(semester);
         return View(runs.Select(run => new InternshipMatchingRunViewModel(
             run.Id, semester.Name, run.Strategy.ToString(), run.Summary, run.CreatedAt, run.IsPublished, ReadCriteria(run.ParametersJson),

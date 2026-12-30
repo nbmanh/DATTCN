@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectHub.Web.Data;
 using ProjectHub.Web.Infrastructure;
 using ProjectHub.Web.Models.Entities;
+using ProjectHub.Web.Services;
 using ProjectHub.Web.ViewModels;
 
 namespace ProjectHub.Web.Areas.Admin.Controllers;
@@ -42,7 +43,7 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         if (departmentId.HasValue) query = query.Where(item => item.AcademicCohort != null
             && item.AcademicCohort.Parent != null && item.AcademicCohort.Parent.ParentId == departmentId);
         var items = await query
-            .OrderByDescending(item => item.IsActive).ThenBy(item => item.CohortName).ThenBy(item => item.CourseName)
+            .OrderByDescending(item => item.IsActive).ThenByDescending(item => item.AcademicYear).ThenByDescending(item => item.Name).ThenBy(item => item.CourseName).ThenBy(item => item.CohortName)
             .ToListAsync(cancellationToken);
         ViewBag.AcademicYear = academicYear;
         ViewBag.PeriodId = periodId;
@@ -61,6 +62,10 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         ViewBag.RosterCounts = await db.SemesterStudentRecords.AsNoTracking()
             .Where(record => items.Select(item => item.Id).Contains(record.SemesterId))
             .GroupBy(record => record.SemesterId)
+            .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+        ViewBag.CourseClassCounts = await db.CourseClasses.AsNoTracking()
+            .Where(cc => items.Select(item => item.Id).Contains(cc.SemesterId))
+            .GroupBy(cc => cc.SemesterId)
             .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
         ViewBag.DeletedItems = await db.Semesters.IgnoreQueryFilters().AsNoTracking().Include(item => item.Lecturer)
             .Where(item => item.IsDeleted && (department == null || item.Department == department))
@@ -206,6 +211,7 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             Major = model.Major.Trim(),
             MinimumGpa = model.MinimumGpa,
             MinimumCredits = model.MinimumCredits,
+            RequiredInternshipWeeks = model.RequiredInternshipWeeks,
             AdvisorGradeWeight = model.AdvisorGradeWeight,
             ReviewerGradeWeight = model.ReviewerGradeWeight,
             DefenseGradeWeight = model.DefenseGradeWeight,
@@ -220,8 +226,8 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         db.AddAuditLog(this, "Tạo đợt", "Semester", semester.Id.ToString(),
             $"Tên={semester.Name}; loại={semester.Kind}; năm học={semester.AcademicYear}; khóa={semester.CohortName}; môn={semester.CourseName}");
         await db.SaveChangesAsync(cancellationToken);
-        TempData["Status"] = "Đã tạo đợt.";
-        return RedirectToAction(nameof(Index));
+        TempData["Status"] = $"Đã tạo đợt '{semester.Name}' thành công. Hãy thêm các Lớp học phần và phân công Giảng viên phụ trách.";
+        return RedirectToAction("Index", "SemesterStudents", new { semesterId = semester.Id });
     }
 
     [HttpGet]
@@ -252,6 +258,7 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             Major = item.Major,
             MinimumGpa = item.MinimumGpa,
             MinimumCredits = item.MinimumCredits,
+            RequiredInternshipWeeks = item.RequiredInternshipWeeks,
             AdvisorGradeWeight = item.AdvisorGradeWeight,
             ReviewerGradeWeight = item.ReviewerGradeWeight,
             DefenseGradeWeight = item.DefenseGradeWeight,
@@ -302,7 +309,7 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         item.RegistrationOpensAt = new DateTimeOffset(model.RegistrationOpensAt);
         item.RegistrationClosesAt = new DateTimeOffset(model.RegistrationClosesAt);
         item.IsActive = model.IsActive;
-        item.Kind = model.Kind; item.Department = model.Department.Trim(); item.Major = model.Major.Trim(); item.MinimumGpa = model.MinimumGpa; item.MinimumCredits = model.MinimumCredits;
+        item.Kind = model.Kind; item.Department = model.Department.Trim(); item.Major = model.Major.Trim(); item.MinimumGpa = model.MinimumGpa; item.MinimumCredits = model.MinimumCredits; item.RequiredInternshipWeeks = model.RequiredInternshipWeeks;
         item.AdvisorGradeWeight = model.AdvisorGradeWeight; item.ReviewerGradeWeight = model.ReviewerGradeWeight; item.DefenseGradeWeight = model.DefenseGradeWeight;
         item.InternshipCompanyGradeWeight = model.InternshipCompanyGradeWeight; item.InternshipFacultyGradeWeight = model.InternshipFacultyGradeWeight;
         item.PassingScore = model.PassingScore;
@@ -383,6 +390,107 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet]
+    public IActionResult DownloadCsvTemplate()
+    {
+        var csv = "MaLopHP,MaSV,HoTen,MaGV\r\nIT4010-01,SV001,Nguyễn Văn A,gv.nguyen\r\nIT4010-01,SV002,Trần Thị B,gv.nguyen\r\n";
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", "Mau_Dong_Bo_CSV_CongSinhVien.csv");
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ImportCsv(Guid semesterId, IFormFile? file, CancellationToken ct)
+    {
+        var semester = await db.Semesters.FirstOrDefaultAsync(s => s.Id == semesterId && !s.IsDeleted, ct);
+        if (semester is null || !await CanManageAsync(semester, ct))
+        {
+            TempData["Error"] = "Không tìm thấy đợt hoặc bạn không có quyền thao tác.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (file is null || file.Length == 0)
+        {
+            TempData["Error"] = "Vui lòng chọn file CSV từ Cổng sinh viên.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var existingClasses = await db.CourseClasses.Where(c => c.SemesterId == semesterId).ToListAsync(ct);
+        var existingRecords = await db.SemesterStudentRecords.Where(r => r.SemesterId == semesterId).ToListAsync(ct);
+        var users = await db.Users.Include(u => u.StudentProfile).Include(u => u.LecturerProfile).ToListAsync(ct);
+
+        var addedClasses = 0;
+        var addedStudents = 0;
+
+        using var reader = new StreamReader(file.OpenReadStream());
+        await reader.ReadLineAsync(ct); // skip header
+        while (!reader.EndOfStream)
+        {
+            var line = await reader.ReadLineAsync(ct);
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var cols = line.Split(',').Select(c => c.Trim().Trim('"')).ToArray();
+            if (cols.Length < 4) continue;
+
+            var classCode = cols[0];
+            var studentCode = cols[1];
+            var lecturerCode = cols[3];
+
+            if (string.IsNullOrWhiteSpace(studentCode)) continue;
+
+            var lecturer = users.FirstOrDefault(u =>
+                (!string.IsNullOrWhiteSpace(u.LecturerProfile?.StaffCode) && u.LecturerProfile.StaffCode.Equals(lecturerCode, StringComparison.OrdinalIgnoreCase))
+                || (u.UserName?.Equals(lecturerCode, StringComparison.OrdinalIgnoreCase) == true));
+
+            CourseClass? courseClass = null;
+            if (!string.IsNullOrWhiteSpace(classCode))
+            {
+                courseClass = existingClasses.FirstOrDefault(c => c.Code.Equals(classCode, StringComparison.OrdinalIgnoreCase));
+                if (courseClass is null)
+                {
+                    courseClass = new CourseClass
+                    {
+                        Id = Guid.NewGuid(),
+                        SemesterId = semesterId,
+                        Code = classCode,
+                        Name = $"{semester.CourseName} · {classCode}",
+                        LecturerId = lecturer?.Id ?? semester.LecturerId,
+                        CreatedAt = DateTimeOffset.UtcNow,
+                        UpdatedAt = DateTimeOffset.UtcNow
+                    };
+                    db.CourseClasses.Add(courseClass);
+                    existingClasses.Add(courseClass);
+                    addedClasses++;
+                }
+            }
+
+            var student = users.FirstOrDefault(u =>
+                (!string.IsNullOrWhiteSpace(u.StudentProfile?.StudentCode) && u.StudentProfile.StudentCode.Equals(studentCode, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(u.StudentCode) && u.StudentCode.Equals(studentCode, StringComparison.OrdinalIgnoreCase))
+                || (u.UserName?.Equals(studentCode, StringComparison.OrdinalIgnoreCase) == true));
+
+            if (student is null) continue;
+
+            if (!existingRecords.Any(r => r.StudentId == student.Id))
+            {
+                var record = new SemesterStudentRecord
+                {
+                    Id = Guid.NewGuid(),
+                    SemesterId = semesterId,
+                    StudentId = student.Id,
+                    CourseClassId = courseClass?.Id,
+                    LecturerId = lecturer?.Id ?? courseClass?.LecturerId ?? semester.LecturerId,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                };
+                db.SemesterStudentRecords.Add(record);
+                existingRecords.Add(record);
+                addedStudents++;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        TempData["Status"] = $"Đã đồng bộ CSV: thêm {addedClasses} lớp học phần và {addedStudents} sinh viên vào đợt {semester.Name}.";
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task PopulateLecturersAsync()
     {
         var lecturers = await userManager.GetUsersInRoleAsync("Lecturer");
@@ -428,9 +536,34 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             ModelState.Remove(nameof(model.Name));
         }
 
+        var course = model.AcademicCourseId is Guid selectedCourseId
+            ? await db.AcademicCatalogEntries.AsNoTracking().FirstOrDefaultAsync(item => item.Id == selectedCourseId
+                && item.Kind == AcademicCatalogKind.Course && item.IsActive, ct)
+            : null;
+        if (course is null)
+        {
+            ModelState.AddModelError(nameof(model.AcademicCourseId), "Chọn học phần từ danh mục đã khai báo.");
+            return;
+        }
+
+        model.CourseName = course.Name;
+        ModelState.Remove(nameof(model.CourseName));
+
         if (model.AcademicCohortId is not Guid cohortId)
         {
-            ModelState.AddModelError(nameof(model.AcademicCohortId), "Chọn khóa tuyển sinh từ danh mục đã khai báo.");
+            var groupableOffering = new Semester { Name = "", AcademicYear = "", CourseName = course.Name, Kind = model.Kind };
+            if (!groupableOffering.AllowsGroups())
+            {
+                ModelState.AddModelError(nameof(model.AcademicCohortId), "Chọn khóa tuyển sinh từ danh mục đã khai báo.");
+                return;
+            }
+
+            model.Department = department ?? "";
+            model.Major = "";
+            model.CohortName = "Nhiều ngành/khóa";
+            ModelState.Remove(nameof(model.Department));
+            ModelState.Remove(nameof(model.Major));
+            ModelState.Remove(nameof(model.CohortName));
             return;
         }
         var cohort = await db.AcademicCatalogEntries.AsNoTracking()
@@ -447,17 +580,9 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         if (department is not null && !string.Equals(department, faculty.Name, StringComparison.OrdinalIgnoreCase))
             ModelState.AddModelError(nameof(model.AcademicCohortId), "Khóa đã chọn không thuộc khoa được phân công cho bạn.");
 
-        if (model.AcademicCourseId is not Guid courseId
-            || !await db.AcademicCatalogEntries.AnyAsync(item => item.Id == courseId && item.Kind == AcademicCatalogKind.Course && item.IsActive, ct))
-        {
-            ModelState.AddModelError(nameof(model.AcademicCourseId), "Chọn học phần từ danh mục đã khai báo.");
-            return;
-        }
-
         model.Department = faculty.Name;
         model.Major = major.Name;
         model.CohortName = cohort.Name;
-        model.CourseName = await db.AcademicCatalogEntries.Where(item => item.Id == courseId).Select(item => item.Name).FirstAsync(ct);
         ModelState.Remove(nameof(model.Department));
         ModelState.Remove(nameof(model.Major));
         ModelState.Remove(nameof(model.CohortName));

@@ -1,0 +1,86 @@
+@model ProjectHub.Web.Models.Entities.BlogPost
+@{
+    ViewData["Nav"] = "content";
+    ViewData["Title"] = "Chỉnh sửa bài viết";
+    ViewData["Section"] = "Quản lý nội dung";
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow">BLOG &amp; CẨM NANG ĐỒ ÁN</span>
+        <h1>Chỉnh sửa bài viết</h1>
+        <p>Cập nhật nội dung bài cẩm nang đồ án.</p>
+    </div>
+    <a class="outline-button" asp-action="Index" asp-route-tab="blogs">← Quay lại danh sách</a>
+</div>
+
+<form asp-action="EditBlog" method="post" class="panel hub-form" style="max-width:800px;">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <div class="form-field">
+        <label asp-for="Title">Tiêu đề bài viết <span class="required">*</span></label>
+        <input asp-for="Title" class="hub-input" required />
+        <span asp-validation-for="Title" class="field-error"></span>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+        <div class="form-field">
+            <label asp-for="Category">Chuyên mục</label>
+            <input asp-for="Category" class="hub-input" required />
+        </div>
+        <div class="form-field">
+            <label asp-for="ReadTime">Thời gian đọc</label>
+            <input asp-for="ReadTime" class="hub-input" />
+        </div>
+        <div class="form-field">
+            <label asp-for="Author">Tác giả / Nguồn</label>
+            <input asp-for="Author" class="hub-input" />
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+        <div class="form-field">
+            <label asp-for="Emoji">Biểu tượng (Emoji)</label>
+            <input asp-for="Emoji" class="hub-input" />
+        </div>
+        <div class="form-field">
+            <label asp-for="ThemeColor">Màu thẻ (Theme)</label>
+            <select asp-for="ThemeColor" class="hub-input">
+                <option value="blue">Xanh dương (Blue)</option>
+                <option value="emerald">Xanh lá (Emerald)</option>
+                <option value="orange">Cam (Orange)</option>
+                <option value="purple">Tím (Purple)</option>
+                <option value="teal">Xanh ngọc (Teal)</option>
+                <option value="amber">Vàng hổ phách (Amber)</option>
+                <option value="rose">Hồng đào (Rose)</option>
+                <option value="sky">Xanh da trời (Sky)</option>
+                <option value="indigo">Chàm (Indigo)</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label asp-for="Order">Thứ tự ưu tiên</label>
+            <input asp-for="Order" type="number" class="hub-input" />
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label asp-for="Summary">Tóm tắt ngắn (1-2 câu hiển thị ở thẻ bên ngoài)</label>
+        <textarea asp-for="Summary" class="hub-input" rows="2"></textarea>
+    </div>
+
+    <div class="form-field">
+        <label asp-for="Content">Nội dung chi tiết (HTML hoặc văn bản hiển thị khi bấm đọc tiếp)</label>
+        <textarea asp-for="Content" class="hub-input" rows="8"></textarea>
+    </div>
+
+    <div class="form-field" style="display:flex; align-items:center; gap:8px;">
+        <input asp-for="IsPublished" type="checkbox" id="isPublished" style="width:18px; height:18px;" />
+        <label for="isPublished" style="margin:0; font-weight:600; cursor:pointer;">Công bố bài viết (hiển thị trên trang SV)</label>
+    </div>
+
+    <div class="form-actions" style="margin-top:20px;">
+        <button type="submit" class="primary-button">Lưu thay đổi</button>
+        <a class="outline-button" asp-action="Index" asp-route-tab="blogs">Hủy</a>
+    </div>
+</form>

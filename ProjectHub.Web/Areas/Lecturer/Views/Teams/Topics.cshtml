@@ -1,0 +1,133 @@
+@model IReadOnlyList<ProjectHub.Web.Models.Entities.Team>
+@{
+    var selectedSemesterId = ViewBag.SelectedSemesterId as Guid?;
+    var semesters = ViewBag.Semesters as SelectList;
+}
+
+<div class="welcome-row">
+    <div>
+        <span class="eyebrow dark-eyebrow">GIẢNG VIÊN</span>
+        <h1>Đề tài nhóm thực hiện</h1>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+        <a class="outline-button" asp-action="Index">← Danh sách nhóm sinh viên</a>
+        <a class="primary-button" asp-area="Lecturer" asp-controller="Topics" asp-action="Index">Quản lý kho đề tài</a>
+    </div>
+</div>
+
+<form asp-action="Topics" method="get" class="toolbar course-filter-bar panel" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; padding:12px 16px; background:#fff; border-radius:10px; border:1px solid #e2e8f0;">
+    <div>
+        <label for="semesterId" style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">Lọc theo đợt đồ án / học phần</label>
+        <select id="semesterId" class="hub-input" name="semesterId" asp-items="ViewBag.Semesters" onchange="this.form.submit()" style="font-size:13px; min-width:260px;">
+            <option value="">Tất cả học phần</option>
+        </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button class="primary-button" type="submit" style="padding:8px 16px; font-size:13px;">Lọc</button>
+        <a href="@Url.Action("Topics")" class="outline-button" style="padding:8px 16px; font-size:13px;">Đặt lại</a>
+    </div>
+</form>
+
+<div class="panel table-panel">
+    <table class="hub-table">
+        <thead>
+            <tr>
+                <th style="width:45px;">STT</th>
+                <th>Tên đề tài &amp; Thông tin</th>
+                <th class="text-nowrap">Học phần / Khóa</th>
+                <th class="text-nowrap">Nhóm thực hiện</th>
+                <th>Thành viên nhóm</th>
+                <th class="text-nowrap">Trạng thái đề tài</th>
+                <th class="text-nowrap">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr>
+                <td colspan="7" class="empty-cell" style="text-align:center; padding:32px;">
+                    <div>Chưa có nhóm nào được gán đề tài trong học phần này.</div>
+                </td>
+            </tr>
+        }
+        else
+        {
+            var stt = 1;
+            foreach (var team in Model)
+            {
+                <tr>
+                    <td style="color:#64748b; font-weight:600;">@(stt++)</td>
+                    <td>
+                        <strong style="font-size:14px; color:#0f172a;">@(team.Topic?.Title ?? "Chưa có đề tài")</strong>
+                        @if (team.Topic != null)
+                        {
+                            <div style="font-size:11px; color:#475569; margin-top:3px; display:flex; flex-wrap:wrap; gap:4px;">
+                                @if (!string.IsNullOrWhiteSpace(team.Topic.Field))
+                                {
+                                    <span class="tag-pill" style="background:#e0f2fe; color:#0369a1; padding:2px 6px;">Lĩnh vực: @team.Topic.Field</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(team.Topic.Technologies))
+                                {
+                                    <span class="tag-pill" style="background:#f1f5f9; color:#334155; padding:2px 6px;">CN: @team.Topic.Technologies</span>
+                                }
+                            </div>
+                        }
+                    </td>
+                    <td>
+                        <strong style="color:#1e293b;">@team.Semester.CourseName</strong>
+                        <div class="muted" style="font-size:11px;">@team.Semester.CohortName · @team.Semester.Name</div>
+                    </td>
+                    <td>
+                        <span class="tag-pill" style="background:#f0fdf4; color:#15803d; font-weight:700; font-size:12px;">
+                            👥 @team.Name
+                        </span>
+                    </td>
+                    <td>
+                        <div style="font-size:12px; line-height:1.5;">
+                            @foreach (var m in team.Members)
+                            {
+                                <div>
+                                    <strong>@m.Student.FullName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(m.Student.StudentProfile?.StudentCode))
+                                    {
+                                        <span class="muted" style="font-size:11px;">(@m.Student.StudentProfile.StudentCode)</span>
+                                    }
+                                    @if (m.StudentId == team.LeaderId)
+                                    {
+                                        <span class="tag-pill" style="background:#fef3c7; color:#b45309; font-size:10px; padding:1px 5px;">Trưởng nhóm</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </td>
+                    <td>
+                        @if (team.Topic != null)
+                        {
+                            <span class="status-pill status-@team.Topic.Status.ToString().ToLowerInvariant()" style="font-size:11px;">
+                                @(team.Topic.Status switch {
+                                    ProjectHub.Web.Models.Entities.TopicStatus.Open => "Đang mở",
+                                    ProjectHub.Web.Models.Entities.TopicStatus.Closed => "Đã đóng",
+                                    _ => team.Topic.Status.ToString()
+                                })
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-closed" style="font-size:11px;">Chưa gán</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="row-actions" style="display:flex; gap:6px;">
+                            <a class="outline-button" asp-action="Index" asp-route-semesterId="@team.SemesterId" style="padding:4px 8px; font-size:12px;">Xem nhóm</a>
+                            @if (team.Topic != null)
+                            {
+                                <a class="outline-button" asp-area="Lecturer" asp-controller="Topics" asp-action="Edit" asp-route-id="@team.Topic.Id" style="padding:4px 8px; font-size:12px;">Sửa đề tài</a>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>

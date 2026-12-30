@@ -4,7 +4,7 @@
     <div><h1>Bảng điểm thực tập</h1><p>@Model.SemesterName</p></div>
     @if (Model.SemesterId != Guid.Empty)
     {
-        <a class="outline-button" asp-action="ExportGrades" asp-route-semesterId="@Model.SemesterId"><svg aria-hidden="true"><use href="#icon-download" /></svg> Xuất Excel</a>
+        <a class="outline-button" asp-action="ExportGrades" asp-route-semesterId="@Model.SemesterId" asp-route-courseClassId="@Model.CourseClassId"><svg aria-hidden="true"><use href="#icon-download" /></svg> Xuất Excel</a>
     }
 </div>
 
@@ -17,6 +17,7 @@ else
     <section class="panel" style="margin-bottom:16px;">
         <form method="get" class="filter-form">
             <div class="form-field"><label for="semesterId">Đợt thực tập</label><select id="semesterId" name="semesterId" asp-items="ViewBag.Semesters"></select></div>
+            <div class="form-field"><label for="courseClassId">Lớp học phần</label><select id="courseClassId" name="courseClassId" asp-items="ViewBag.CourseClasses"><option value="">Tất cả lớp</option></select></div>
             <button class="primary-button" type="submit">Xem điểm</button>
         </form>
         @if (Model.CompanyWeight.HasValue && Model.FacultyWeight.HasValue)
@@ -32,11 +33,13 @@ else
     <section class="panel">
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Mã sinh viên</th><th>Sinh viên</th><th>Đơn vị</th><th>Giảng viên</th><th>Doanh nghiệp</th><th>Giảng viên</th><th>Tổng kết</th><th>Trạng thái</th></tr></thead>
+                <thead><tr><th>Lớp học phần</th><th>Mã lớp</th><th>Mã sinh viên</th><th>Sinh viên</th><th>Đơn vị</th><th>Giảng viên</th><th>Doanh nghiệp</th><th>Giảng viên</th><th>Tổng kết</th><th>Trạng thái</th></tr></thead>
                 <tbody>
                 @foreach (var item in Model.Rows)
                 {
                     <tr>
+                        <td>@item.CourseClassName</td>
+                        <td>@item.CourseClassCode</td>
                         <td>@item.StudentCode</td>
                         <td><strong>@item.StudentName</strong></td>
                         <td>@item.CompanyName</td>
@@ -49,7 +52,7 @@ else
                 }
                 @if (Model.Rows.Count == 0)
                 {
-                    <tr><td colspan="8">Đợt này chưa có hồ sơ thực tập được duyệt.</td></tr>
+                    <tr><td colspan="10">Đợt này chưa có hồ sơ thực tập được duyệt.</td></tr>
                 }
                 </tbody>
             </table>

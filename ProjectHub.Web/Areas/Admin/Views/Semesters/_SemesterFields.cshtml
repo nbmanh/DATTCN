@@ -4,7 +4,7 @@
 <div class="form-field"><label asp-for="AcademicPeriodId">Kỳ học</label><select class="hub-input" asp-for="AcademicPeriodId" asp-items="ViewBag.AcademicPeriods"><option value="">Chọn kỳ học</option></select><span asp-validation-for="AcademicPeriodId" class="field-error"></span></div>
 <input type="hidden" asp-for="AcademicYear" />
 <div class="form-field"><label asp-for="AcademicCourseId">Học phần</label><select class="hub-input" asp-for="AcademicCourseId" asp-items="ViewBag.AcademicCourses"><option value="">Chọn học phần</option></select><span asp-validation-for="AcademicCourseId" class="field-error"></span></div>
-<div class="form-field"><label asp-for="AcademicCohortId">Khóa tuyển sinh</label><select class="hub-input" asp-for="AcademicCohortId" asp-items="ViewBag.AcademicCohorts"><option value="">Chọn khóa thuộc ngành</option></select><span asp-validation-for="AcademicCohortId" class="field-error"></span></div>
+<div class="form-field"><label asp-for="AcademicCohortId">Khóa tuyển sinh</label><select class="hub-input" asp-for="AcademicCohortId" asp-items="ViewBag.AcademicCohorts"><option value="">@(Model.Kind == SemesterKind.Capstone ? "Nhiều ngành / khóa (danh sách đăng ký riêng)" : "Chọn khóa thuộc ngành")</option></select><span asp-validation-for="AcademicCohortId" class="field-error"></span></div>
 <input type="hidden" asp-for="CourseName" /><input type="hidden" asp-for="CohortName" /><input type="hidden" asp-for="Department" /><input type="hidden" asp-for="Major" />
 <div class="form-field"><label asp-for="MinimumGpa">GPA tối thiểu</label><input class="hub-input" asp-for="MinimumGpa" type="number" min="0" max="4" step="0.01" /></div>
 <div class="form-field"><label asp-for="MinimumCredits">Tín chỉ tối thiểu</label><input class="hub-input" asp-for="MinimumCredits" type="number" min="0" max="400" /></div>
@@ -14,6 +14,7 @@
 <div class="form-field" data-capstone-fields hidden="@(Model.Kind != SemesterKind.Capstone ?"hidden" : null)"><label asp-for="DefenseGradeWeight">Tỷ trọng hội đồng (%)</label><input class="hub-input" asp-for="DefenseGradeWeight" type="number" min="0" max="100" step="0.01" /></div>
 <div class="form-field wide"><label asp-for="Prerequisites">Điều kiện tiên quyết</label><textarea class="hub-input" asp-for="Prerequisites" rows="3"></textarea></div>
 <div class="semester-report-deadlines" data-internship-fields hidden="@(Model.Kind != SemesterKind.Internship ?"hidden" : null)">
+    <div class="form-field"><label asp-for="RequiredInternshipWeeks">Số tuần thực tập tối thiểu</label><input class="hub-input" asp-for="RequiredInternshipWeeks" type="number" min="1" max="52" /></div>
     <div class="form-field"><label asp-for="InternshipCompanyGradeWeight">Tỷ trọng doanh nghiệp (%)</label><input class="hub-input" asp-for="InternshipCompanyGradeWeight" type="number" min="0" max="100" step="0.01" /></div>
     <div class="form-field"><label asp-for="InternshipFacultyGradeWeight">Tỷ trọng giảng viên (%)</label><input class="hub-input" asp-for="InternshipFacultyGradeWeight" type="number" min="0" max="100" step="0.01" /></div>
     <div class="form-field"><label asp-for="InternshipProgressReportDueAt">Hạn báo cáo thực tập định kỳ</label><input class="hub-input" asp-for="InternshipProgressReportDueAt" type="datetime-local" /></div>

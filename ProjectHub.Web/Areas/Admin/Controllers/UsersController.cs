@@ -28,7 +28,7 @@ public sealed class UsersController(UserManager<AppUser> userManager, AppDbConte
         var rolesByUser = roleRows.GroupBy(item => item.UserId)
             .ToDictionary(group => group.Key, group => group.Select(item => item.Name!).ToList());
         var items = users.Select(user => new UserListItem(user.Id, user.FullName, user.UserName ?? "", user.Email ?? "",
-            rolesByUser.GetValueOrDefault(user.Id, []), user.IsActive, user.StudentCode ?? user.StaffCode)).ToList();
+            rolesByUser.GetValueOrDefault(user.Id, []), user.IsActive, user.StudentCode ?? user.StaffCode, user.Department)).ToList();
         var admins = items.Where(item => item.Roles.Any(role => role is "Admin" or "TrainingManager" or "DepartmentHead")).ToList();
         var lecturers = items.Where(item => item.Roles.Contains("Lecturer", StringComparer.Ordinal)).ToList();
         var students = items.Where(item => item.Roles.Contains("Student", StringComparer.Ordinal)).ToList();
@@ -329,8 +329,26 @@ public sealed class UsersController(UserManager<AppUser> userManager, AppDbConte
         await userManager.UpdateSecurityStampAsync(user);
 
         var currentRoles = await userManager.GetRolesAsync(user);
-        await userManager.RemoveFromRolesAsync(user, currentRoles.Except(assignedRoles));
-        await userManager.AddToRolesAsync(user, assignedRoles.Except(currentRoles));
+        var rolesToRemove = currentRoles.Except(assignedRoles).ToArray();
+        if (rolesToRemove.Length > 0)
+        {
+            var removeResult = await userManager.RemoveFromRolesAsync(user, rolesToRemove);
+            if (!removeResult.Succeeded)
+            {
+                foreach (var error in removeResult.Errors) ModelState.AddModelError(string.Empty, error.Description);
+                return View(model);
+            }
+        }
+        var rolesToAdd = assignedRoles.Except(currentRoles).ToArray();
+        if (rolesToAdd.Length > 0)
+        {
+            var addResult = await userManager.AddToRolesAsync(user, rolesToAdd);
+            if (!addResult.Succeeded)
+            {
+                foreach (var error in addResult.Errors) ModelState.AddModelError(string.Empty, error.Description);
+                return View(model);
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(model.Password))
         {

@@ -12,11 +12,21 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
         department = string.IsNullOrWhiteSpace(department) ? null : department.Trim();
         var studentCount = await CountRoleAsync("STUDENT", department, cancellationToken);
         var lecturerCount = await CountRoleAsync("LECTURER", department, cancellationToken);
+        var courseClassCount = await db.CourseClasses.CountAsync(c => c.Semester.IsActive && !c.Semester.IsArchived
+            && (department == null || c.Semester.Department == department), cancellationToken);
         var openTopicCount = await db.Topics.CountAsync(topic => topic.Status == TopicStatus.Open
+            && topic.Semester.IsActive && !topic.Semester.IsArchived
             && (department == null || topic.Semester.Department == department), cancellationToken);
         var teamCount = await db.Teams.CountAsync(team => department == null || team.Semester.Department == department, cancellationToken);
+        var assignedTeamCount = await db.Teams.CountAsync(team => team.TopicId != null
+            && (department == null || team.Semester.Department == department), cancellationToken);
+        var unassignedTeamCount = Math.Max(0, teamCount - assignedTeamCount);
         var pendingTopicCount = await db.Topics.CountAsync(topic => topic.Status == TopicStatus.Draft
+            && topic.Semester.IsActive && !topic.Semester.IsArchived
             && (department == null || topic.Semester.Department == department), cancellationToken);
+        var pendingAppealCount = await db.GradeAppeals.CountAsync(a => a.Status == "Đang chờ"
+            && (department == null || a.Evaluation.Team.Semester.Department == department), cancellationToken);
+
         var semester = await db.Semesters.AsNoTracking()
             .Where(item => item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone
                 && (department == null || item.Department == department))
@@ -24,13 +34,90 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
             .ThenByDescending(item => item.AcademicYear)
             .Select(item => new { item.Id, item.Name, item.AcademicYear })
             .FirstOrDefaultAsync(cancellationToken);
-        return new AdminDashboardViewModel(studentCount, lecturerCount, openTopicCount, teamCount, pendingTopicCount,
-            semester?.Id, semester?.Name, semester?.AcademicYear);
+
+        // Course Classes Monitor
+        var activeClasses = await db.CourseClasses.AsNoTracking()
+            .Include(c => c.Semester)
+            .Include(c => c.Lecturer)
+            .Where(c => c.Semester.IsActive && !c.Semester.IsArchived && c.Semester.Kind == SemesterKind.Capstone
+                && (department == null || c.Semester.Department == department))
+            .OrderBy(c => c.Semester.CourseName).ThenBy(c => c.Name)
+            .Take(8)
+            .ToListAsync(cancellationToken);
+
+        var classIds = activeClasses.Select(c => c.Id).ToArray();
+        var classStudentRecords = await db.SemesterStudentRecords.AsNoTracking()
+            .Where(r => r.CourseClassId != null && classIds.Contains(r.CourseClassId.Value))
+            .Select(r => new { r.CourseClassId, r.StudentId, r.SemesterId })
+            .ToListAsync(cancellationToken);
+
+        var allStudentIds = classStudentRecords.Select(r => r.StudentId).Distinct().ToArray();
+        var groupedStudentIds = await db.TeamMembers.AsNoTracking()
+            .Where(m => allStudentIds.Contains(m.StudentId))
+            .Select(m => new { m.StudentId, m.SemesterId })
+            .ToListAsync(cancellationToken);
+
+        var groupedSet = groupedStudentIds.Select(m => (m.StudentId, m.SemesterId)).ToHashSet();
+
+        var classMonitorList = activeClasses.Select(c =>
+        {
+            var records = classStudentRecords.Where(r => r.CourseClassId == c.Id).ToList();
+            var total = records.Count;
+            var grouped = records.Count(r => groupedSet.Contains((r.StudentId, r.SemesterId)));
+            var ungrouped = total - grouped;
+            var classTeams = (int)Math.Ceiling(grouped / (double)Math.Max(1, c.MaxTeamSize));
+            return new AdminCourseClassMonitorItem(
+                c.Id,
+                c.SemesterId,
+                c.Name,
+                c.Semester.CourseName,
+                c.Semester.Name,
+                c.Semester.AcademicYear,
+                c.Lecturer?.FullName ?? "Chưa phân công",
+                c.MaxTeamSize,
+                total,
+                grouped,
+                ungrouped,
+                classTeams);
+        }).ToList();
+
+        var pendingTopicList = await db.Topics.AsNoTracking()
+            .Include(t => t.Lecturer)
+            .Include(t => t.Semester)
+            .Where(t => t.Status == TopicStatus.Draft && (department == null || t.Semester.Department == department))
+            .OrderBy(t => t.Title)
+            .Take(5)
+            .Select(t => new AdminPendingTopicItem(
+                t.Id,
+                t.Title,
+                t.Lecturer.FullName,
+                t.Semester.CourseName,
+                t.MaxTeams))
+            .ToListAsync(cancellationToken);
+
+        return new AdminDashboardViewModel(
+            studentCount,
+            lecturerCount,
+            courseClassCount,
+            openTopicCount,
+            pendingTopicCount,
+            teamCount,
+            assignedTeamCount,
+            unassignedTeamCount,
+            pendingAppealCount,
+            semester?.Id,
+            semester?.Name,
+            semester?.AcademicYear,
+            classMonitorList,
+            pendingTopicList);
     }
 
     public async Task<LecturerDashboardViewModel> GetLecturerSummaryAsync(Guid lecturerId, CancellationToken cancellationToken = default)
     {
         var topicCount = await db.Topics.CountAsync(item => item.LecturerId == lecturerId, cancellationToken);
+        var openTopicCount = await db.Topics.CountAsync(item => item.LecturerId == lecturerId && item.Status == TopicStatus.Open, cancellationToken);
+        var pendingTopicCount = await db.Topics.CountAsync(item => item.LecturerId == lecturerId && item.Status == TopicStatus.Draft, cancellationToken);
+
         var advisorTeamIds = await db.Teams.AsNoTracking()
             .Where(item => item.Topic != null && item.Topic.LecturerId == lecturerId)
             .Select(item => item.Id)
@@ -50,6 +137,68 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
         var pendingFeedbackCount = await db.Submissions.CountAsync(
             item => teamIds.Contains(item.TeamId) && (item.Feedback == "" || item.Feedback == null),
             cancellationToken);
+
+        // My CourseClasses
+        var myClasses = await db.CourseClasses.AsNoTracking()
+            .Include(c => c.Semester)
+            .Where(c => c.LecturerId == lecturerId && c.Semester.IsActive && !c.Semester.IsArchived)
+            .OrderBy(c => c.Semester.CourseName).ThenBy(c => c.Name)
+            .ToListAsync(cancellationToken);
+
+        var myClassIds = myClasses.Select(c => c.Id).ToArray();
+        var myStudentRecords = await db.SemesterStudentRecords.AsNoTracking()
+            .Where(r => r.CourseClassId != null && myClassIds.Contains(r.CourseClassId.Value))
+            .Select(r => new { r.CourseClassId, r.StudentId, r.SemesterId })
+            .ToListAsync(cancellationToken);
+
+        var myStudentIds = myStudentRecords.Select(r => r.StudentId).Distinct().ToArray();
+        var myGroupedStudentIds = await db.TeamMembers.AsNoTracking()
+            .Where(m => myStudentIds.Contains(m.StudentId))
+            .Select(m => new { m.StudentId, m.SemesterId })
+            .ToListAsync(cancellationToken);
+
+        var myGroupedSet = myGroupedStudentIds.Select(m => (m.StudentId, m.SemesterId)).ToHashSet();
+
+        var classSummaries = myClasses.Select(c =>
+        {
+            var recs = myStudentRecords.Where(r => r.CourseClassId == c.Id).ToList();
+            var total = recs.Count;
+            var grouped = recs.Count(r => myGroupedSet.Contains((r.StudentId, r.SemesterId)));
+            var ungrouped = total - grouped;
+            var classTeams = (int)Math.Ceiling(grouped / (double)Math.Max(1, c.MaxTeamSize));
+            return new LecturerClassSummaryItem(
+                c.Id,
+                c.SemesterId,
+                c.Name,
+                c.Semester.CourseName,
+                c.Semester.Name,
+                c.Semester.AcademicYear,
+                c.MaxTeamSize,
+                total,
+                grouped,
+                ungrouped,
+                classTeams);
+        }).ToList();
+
+        var supervisedStudentsCount = myStudentRecords.Count;
+
+        // My topics summary
+        var myTopicsData = await db.Topics.AsNoTracking()
+            .Include(t => t.Semester)
+            .Include(t => t.Teams)
+            .Where(t => t.LecturerId == lecturerId)
+            .OrderBy(t => t.Title)
+            .Take(6)
+            .Select(t => new LecturerTopicSummaryItem(
+                t.Id,
+                t.Title,
+                t.Semester.CourseName,
+                t.Status,
+                t.MaxTeams,
+                t.Teams.Count,
+                t.Teams.Count > 0 ? string.Join(", ", t.Teams.Select(tm => tm.Name)) : null))
+            .ToListAsync(cancellationToken);
+
         var publishedRubricId = await db.Rubrics.AsNoTracking()
             .Where(item => item.IsPublished && item.Purpose == RubricPurpose.Capstone)
             .OrderByDescending(item => item.Version)
@@ -100,15 +249,24 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
                 .Where(item => item.SemesterId == semesterId && item.DueAt >= DateTimeOffset.UtcNow)
                 .OrderBy(item => item.DueAt)
                 .FirstOrDefaultAsync(cancellationToken);
+
         return new LecturerDashboardViewModel(
             topicCount,
+            openTopicCount,
+            pendingTopicCount,
             teamCount,
+            myClasses.Count,
+            supervisedStudentsCount,
+            reviewerTeamIds.Count,
+            committeeTeamIds.Count,
             submissionCount,
             pendingFeedbackCount,
             pendingGradeCount,
             nextMilestone?.Title,
             nextMilestone?.DueAt,
-            pendingSubmissions);
+            pendingSubmissions,
+            classSummaries,
+            myTopicsData);
     }
 
     public async Task<StudentDashboardViewModel> GetStudentSummaryAsync(Guid studentId, CancellationToken cancellationToken = default)
@@ -118,9 +276,62 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
             .Select(item => new { item.FullName, StudentCode = item.StudentProfile == null ? null : item.StudentProfile.StudentCode })
             .FirstOrDefaultAsync(cancellationToken);
 
-        var semester = await db.Semesters.AsNoTracking().FirstOrDefaultAsync(
-            item => item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone,
-            cancellationToken);
+        var enrolledSemesters = await db.Semesters.AsNoTracking()
+            .Include(item => item.AcademicPeriod)
+            .Include(item => item.Lecturer)
+            .Where(item => db.SemesterStudentRecords.Any(record => record.SemesterId == item.Id && record.StudentId == studentId)
+                || db.TeamMembers.Any(member => member.SemesterId == item.Id && member.StudentId == studentId))
+            .OrderByDescending(item => item.IsActive && !item.IsArchived)
+            .ThenByDescending(item => item.AcademicYear)
+            .ThenBy(item => item.Name)
+            .ThenBy(item => item.CourseName)
+            .ToListAsync(cancellationToken);
+
+        var enrolledSemesterIds = enrolledSemesters.Select(s => s.Id).ToArray();
+        var enrolledTeams = await db.Teams.AsNoTracking()
+            .Include(t => t.Topic).ThenInclude(item => item!.Lecturer)
+            .Include(t => t.Members)
+            .Where(t => enrolledSemesterIds.Contains(t.SemesterId) && t.Members.Any(m => m.StudentId == studentId))
+            .ToListAsync(cancellationToken);
+
+        var enrolledRecords = await db.SemesterStudentRecords.AsNoTracking()
+            .Include(r => r.CourseClass)
+            .Include(r => r.Lecturer)
+            .Where(r => enrolledSemesterIds.Contains(r.SemesterId) && r.StudentId == studentId)
+            .ToDictionaryAsync(r => r.SemesterId, cancellationToken);
+
+        var enrolledCourses = enrolledSemesters
+            .Where(sem => sem.IsActive && !sem.IsArchived)
+            .Select(sem =>
+        {
+            var t = enrolledTeams.FirstOrDefault(item => item.SemesterId == sem.Id);
+            enrolledRecords.TryGetValue(sem.Id, out var rec);
+            var lecturerName = rec?.Lecturer?.FullName ?? sem.Lecturer?.FullName ?? "Chưa phân công";
+            var className = rec?.CourseClass?.Name;
+            var displayCourseName = string.IsNullOrWhiteSpace(className) ? sem.CourseName : $"{sem.CourseName} ({className})";
+            return new StudentCourseWorkspaceItem(
+                sem.Id,
+                sem.AcademicPeriodId,
+                sem.AcademicPeriod?.Name ?? sem.Name,
+                sem.AcademicYear,
+                displayCourseName,
+                sem.CohortName,
+                sem.Major,
+                lecturerName,
+                sem.Kind,
+                sem.IsActive,
+                sem.IsArchived,
+                t?.Name,
+                t?.Topic?.Title,
+                t?.Members.Count ?? 0);
+        }).ToList();
+
+        // Prefer active enrolled capstone semester that student has team in, or any active enrolled capstone
+        var semester = enrolledSemesters.FirstOrDefault(s => s.IsActive && !s.IsArchived && s.Kind == SemesterKind.Capstone && enrolledTeams.Any(t => t.SemesterId == s.Id))
+            ?? enrolledSemesters.FirstOrDefault(s => s.IsActive && !s.IsArchived && s.Kind == SemesterKind.Capstone)
+            ?? enrolledSemesters.FirstOrDefault()
+            ?? await db.Semesters.AsNoTracking().FirstOrDefaultAsync(item => item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone, cancellationToken);
+
         var now = DateTimeOffset.UtcNow;
         var futureSemesters = await db.Semesters.AsNoTracking()
             .Where(item => !item.IsActive && !item.IsArchived && item.Kind == SemesterKind.Capstone && item.RegistrationOpensAt > now)
@@ -134,13 +345,14 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
         Team? team = null;
         if (semester is not null)
         {
-            team = await db.Teams
-                .AsNoTracking()
-                .Include(item => item.Topic).ThenInclude(item => item!.Lecturer)
-                .Include(item => item.Members)
-                .FirstOrDefaultAsync(
-                    item => item.SemesterId == semester.Id && item.Members.Any(member => member.StudentId == studentId),
-                    cancellationToken);
+            team = enrolledTeams.FirstOrDefault(item => item.SemesterId == semester.Id)
+                ?? await db.Teams
+                    .AsNoTracking()
+                    .Include(item => item.Topic).ThenInclude(item => item!.Lecturer)
+                    .Include(item => item.Members)
+                    .FirstOrDefaultAsync(
+                        item => item.SemesterId == semester.Id && item.Members.Any(member => member.StudentId == studentId),
+                        cancellationToken);
         }
 
         var milestoneStatuses = semester is null || team is null
@@ -201,6 +413,18 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
             .OrderByDescending(item => item.Grades.Max(grade => grade.EvaluatedAt))
             .ToArray();
 
+        var bannerAds = await db.BannerAds.AsNoTracking()
+            .Where(b => b.IsActive)
+            .OrderBy(b => b.Order).ThenByDescending(b => b.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var blogPosts = await db.BlogPosts.AsNoTracking()
+            .Where(b => b.IsPublished)
+            .OrderBy(b => b.Order).ThenByDescending(b => b.PublishedAt)
+            .ToListAsync(cancellationToken);
+
+        var contactSetting = await db.ContactSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+
         return new StudentDashboardViewModel(
             profile?.FullName ?? "Sinh viên",
             profile?.StudentCode,
@@ -219,7 +443,11 @@ public sealed class DashboardSummaryService(AppDbContext db) : IDashboardSummary
             milestoneStatuses.Count(item => item.IsSubmitted),
             milestoneStatuses.Count,
             pastProjects,
-            futureSemesters);
+            futureSemesters,
+            enrolledCourses,
+            bannerAds,
+            blogPosts,
+            contactSetting);
     }
 
     private async Task<int> CountRoleAsync(string normalizedRoleName, string? department, CancellationToken cancellationToken)

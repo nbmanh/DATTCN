@@ -29,7 +29,8 @@ public sealed class TopicMatchingService(AppDbContext db, UserManager<AppUser> u
         var allStudents = (await users.GetUsersInRoleAsync("Student")).Where(x => x.IsActive);
         var students = allStudents.Where(x => roster.Contains(x.Id))
             .Where(x => (!semester.MinimumGpa.HasValue || x.GPA >= semester.MinimumGpa) && (!semester.MinimumCredits.HasValue || x.CompletedCredits >= semester.MinimumCredits)
-                && (string.IsNullOrWhiteSpace(semester.Department) || x.Department == semester.Department) && (string.IsNullOrWhiteSpace(semester.Major) || x.Major == semester.Major))
+                && (string.IsNullOrWhiteSpace(semester.Department) || x.Department == semester.Department)
+                && (semester.AllowsGroups() || string.IsNullOrWhiteSpace(semester.Major) || x.Major == semester.Major))
             .OrderByDescending(x => x.GPA ?? 0).ThenBy(x => x.UserName).ToList();
         if (students.Count == 0) throw new InvalidOperationException("Đợt này chưa có sinh viên đủ điều kiện trong danh sách.");
 
@@ -307,7 +308,8 @@ public sealed class TopicMatchingService(AppDbContext db, UserManager<AppUser> u
         var roster = await GetEligibleRosterIdsAsync(semester, ct);
         var students = (await users.GetUsersInRoleAsync("Student")).Where(x => x.IsActive && roster.Contains(x.Id)
             && (!semester.MinimumGpa.HasValue || x.GPA >= semester.MinimumGpa) && (!semester.MinimumCredits.HasValue || x.CompletedCredits >= semester.MinimumCredits)
-            && (string.IsNullOrWhiteSpace(semester.Department) || x.Department == semester.Department) && (string.IsNullOrWhiteSpace(semester.Major) || x.Major == semester.Major)).ToList();
+            && (string.IsNullOrWhiteSpace(semester.Department) || x.Department == semester.Department)
+            && (semester.AllowsGroups() || string.IsNullOrWhiteSpace(semester.Major) || x.Major == semester.Major)).ToList();
         var topics = await db.Topics.Where(x => x.SemesterId == run.SemesterId && x.Status == TopicStatus.Open).ToListAsync(ct);
         var topicIds = topics.Select(x => x.Id).ToHashSet();
         var savedPreferences = await db.TopicPreferences.Where(x => x.SemesterId == run.SemesterId && topicIds.Contains(x.TopicId)).ToListAsync(ct);
@@ -563,7 +565,7 @@ public sealed class TopicMatchingService(AppDbContext db, UserManager<AppUser> u
             && (!semester.MinimumGpa.HasValue || x.GPA >= semester.MinimumGpa)
             && (!semester.MinimumCredits.HasValue || x.CompletedCredits >= semester.MinimumCredits)
             && (string.IsNullOrWhiteSpace(semester.Department) || x.Department == semester.Department)
-            && (string.IsNullOrWhiteSpace(semester.Major) || x.Major == semester.Major))
+            && (semester.AllowsGroups() || string.IsNullOrWhiteSpace(semester.Major) || x.Major == semester.Major))
             .OrderBy(x => x.Id)
             .Select(x => new { x.Id, x.UserName, x.IsActive, x.Department, x.Major, x.GPA, x.CompletedCredits, x.Skills })
             .ToList();
@@ -600,7 +602,7 @@ public sealed class TopicMatchingService(AppDbContext db, UserManager<AppUser> u
     {
         var rosterIds = await db.SemesterStudentRecords.AsNoTracking().Where(item => item.SemesterId == semester.Id)
             .Select(item => item.StudentId).ToHashSetAsync(ct);
-        if (!semester.AcademicCohortId.HasValue || rosterIds.Count == 0) return rosterIds;
+        if (semester.AllowsGroups() || !semester.AcademicCohortId.HasValue || rosterIds.Count == 0) return rosterIds;
         var classIds = await db.AcademicCatalogEntries.AsNoTracking()
             .Where(item => item.Kind == AcademicCatalogKind.AdministrativeClass && item.IsActive
                 && item.ParentId == semester.AcademicCohortId.Value)

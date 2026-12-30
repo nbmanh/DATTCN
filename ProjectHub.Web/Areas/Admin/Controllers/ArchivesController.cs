@@ -50,8 +50,7 @@ public sealed class ArchivesController(AppDbContext db, UserManager<AppUser> use
             var term = search.Trim();
             query = query.Where(team => team.Name.Contains(term)
                 || team.Topic!.Title.Contains(term)
-                || team.Members.Any(member => member.Student.FullName.Contains(term)
-                    || member.Student.StudentCode!.Contains(term)));
+                || team.Members.Any(member => member.Student.FullName.Contains(term)));
         }
 
         var teams = await query.OrderByDescending(team => team.Semester.AcademicYear)

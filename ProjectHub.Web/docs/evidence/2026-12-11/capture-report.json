@@ -1,0 +1,337 @@
+[
+  {
+    "role": "admin",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Admin"
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Users",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Users",
+    "title": "Tài khoản & Phân quyền",
+    "screenshot": "admin-system-users.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Catalog",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Catalog",
+    "title": "Danh mục dùng chung",
+    "screenshot": "admin-catalog.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/DatabaseBackups",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/DatabaseBackups",
+    "title": "Sao lưu dữ liệu",
+    "screenshot": "admin-database-backups.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Audit",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Audit",
+    "title": "Nhật ký hệ thống",
+    "screenshot": "admin-audit-log.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Home",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Home",
+    "title": "Điều hành đợt đồ án & thực tập",
+    "screenshot": "admin-department-dashboard.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Semesters",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Semesters",
+    "title": "Đợt tổ chức",
+    "screenshot": "admin-semesters.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Topics",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Topics",
+    "title": "Duyệt đề tài đồ án",
+    "screenshot": "admin-topic-approval.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Teams",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Teams",
+    "title": "Quản lý nhóm",
+    "screenshot": "admin-team-monitoring.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/InternshipMatching",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/InternshipMatching",
+    "title": "Phân bổ sinh viên vào vị trí thực tập",
+    "screenshot": "admin-internship-matching.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Companies",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Companies",
+    "title": "Đơn vị & Vị trí thực tập",
+    "screenshot": "admin-companies.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Defenses",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Defenses",
+    "title": "Hội đồng chấm đồ án & Lịch báo cáo",
+    "screenshot": "admin-defenses.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/ReviewerAssignments",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/ReviewerAssignments",
+    "title": "Phân công Giảng viên phản biện",
+    "screenshot": "admin-reviewer-assignments.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Results",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Results",
+    "title": "Công bố điểm",
+    "screenshot": "admin-results-publication.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Rubrics",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Rubrics",
+    "title": "Phiếu chấm",
+    "screenshot": "admin-rubrics.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/GradeAppeals",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/GradeAppeals",
+    "title": "Phúc khảo",
+    "screenshot": "admin-grade-appeals.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Lecturer"
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Home",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Home",
+    "title": "Chào Nguyễn Hoàng Nam",
+    "screenshot": "lecturer-lecturer-dashboard.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Courses",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Courses",
+    "title": "Đồ án học phần",
+    "screenshot": "lecturer-course-classes.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Topics",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Topics",
+    "title": "Quản lý đề tài",
+    "screenshot": "lecturer-topic-management.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Teams",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Teams",
+    "title": "Quản lý nhóm sinh viên",
+    "screenshot": "lecturer-teams.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Submissions",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Submissions",
+    "title": "Bài nộp tiến độ",
+    "screenshot": "lecturer-progress-submissions.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/SupervisedStudents",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/SupervisedStudents",
+    "title": "Sinh viên hướng dẫn",
+    "screenshot": "lecturer-supervised-students.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/GuidanceMeetings",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/GuidanceMeetings",
+    "title": "Lịch hướng dẫn theo nhóm",
+    "screenshot": "lecturer-guidance-meetings.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Internships",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Internships",
+    "title": "Sinh viên thực tập phụ trách",
+    "screenshot": "lecturer-internship-supervision.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Defenses",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Defenses",
+    "title": "Hội đồng & Lịch bảo vệ của tôi",
+    "screenshot": "lecturer-defense-committee.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Grades",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Grades",
+    "title": "Điểm",
+    "screenshot": "lecturer-grades.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Student"
+  },
+  {
+    "role": "student",
+    "route": "/Student/Home",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Home",
+    "title": "Chào Trần Quốc Minh",
+    "screenshot": "student-student-dashboard.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Teams",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Teams",
+    "title": "Lập nhóm",
+    "screenshot": "student-my-team.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Topics",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Topics",
+    "title": "Đề tài theo học phần",
+    "screenshot": "student-topic-registration.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Submissions",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Submissions",
+    "title": "Bài nộp",
+    "screenshot": "student-submissions.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/GuidanceMeetings",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/GuidanceMeetings",
+    "title": "Lịch hướng dẫn đồ án",
+    "screenshot": "student-guidance-schedule.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Defenses",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Defenses",
+    "title": "Lịch bảo vệ",
+    "screenshot": "student-defense-schedule.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Grades",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Grades",
+    "title": "Kết quả đánh giá",
+    "screenshot": "student-student-grades.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/GradeAppeals",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/GradeAppeals",
+    "title": "Phúc khảo",
+    "screenshot": "student-grade-appeals.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Internships",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Internships",
+    "title": "Cơ hội thực tập doanh nghiệp",
+    "screenshot": "student-internship.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Enterprise/Opportunities"
+  },
+  {
+    "role": "enterprise",
+    "route": "/Enterprise/Opportunities",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Enterprise/Opportunities",
+    "title": "Đối tác thử nghiệm ProjectHub",
+    "screenshot": "enterprise-enterprise-opportunities.png",
+    "pageErrors": []
+  }
+]

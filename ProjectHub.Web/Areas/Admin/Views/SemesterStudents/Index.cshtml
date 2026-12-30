@@ -1,29 +1,314 @@
 @model SemesterRosterPage
 @{
-    ViewData["Nav"] ="semesters";
-    ViewData["Title"] ="Danh sách sinh viên";
-    ViewData["Section"] ="Đợt đồ án & Thực tập";
+    ViewData["Nav"] = "semesters";
+    ViewData["Title"] = "Quản lý Lớp học phần & Sinh viên";
+    ViewData["Section"] = "Đợt đồ án & Thực tập";
+    var lecturers = ViewBag.Lecturers as IEnumerable<ProjectHub.Web.Models.Entities.AppUser> ?? Array.Empty<ProjectHub.Web.Models.Entities.AppUser>();
+    var courseClasses = ViewBag.CourseClasses as IReadOnlyList<ProjectHub.Web.Models.Entities.CourseClass> ?? Array.Empty<ProjectHub.Web.Models.Entities.CourseClass>();
+    var availableStudents = ViewBag.AvailableStudents as IReadOnlyList<ProjectHub.Web.Models.Entities.AppUser> ?? Array.Empty<ProjectHub.Web.Models.Entities.AppUser>();
 }
-<div class="welcome-row"><div><h1>Danh sách sinh viên</h1><p>@Model.SemesterName — @Model.CohortName — @Model.CourseName</p></div><a class="outline-button" asp-controller="Semesters" asp-action="Index">Quay lại</a></div>
-@if (Model.IsWritable)
-{
-    <section class="panel" style="margin-bottom:18px;"><div class="panel-heading"><div><h2>Danh sách theo khóa và lớp</h2><p>Sinh viên có hồ sơ lớp thuộc khóa này sẽ được thêm vào đợt.</p></div><div style="display:flex; flex-wrap:wrap; gap:8px;">
-        @if (Model.AcademicCohortId.HasValue)
-        {
-            <form asp-action="SyncCohort" method="post"><input type="hidden" name="semesterId" value="@Model.SemesterId"/><button class="primary-button" type="submit">Đồng bộ lớp của khóa</button></form>
-        }
-        <a class="outline-button" asp-action="Template" asp-route-semesterId="@Model.SemesterId">Mẫu Excel</a>
-        @if (Model.Students.Count > 0) { <a class="outline-button" asp-action="Export" asp-route-semesterId="@Model.SemesterId">Xuất danh sách</a> }
-    </div></div>
-        <h3>Nhập danh sách riêng từ Excel</h3>
-        <form asp-action="Import" method="post" enctype="multipart/form-data" class="form-grid"><input type="hidden" name="semesterId" value="@Model.SemesterId"/><label class="form-field"><span>Tệp danh sách (.xlsx)</span><input type="file" name="file" accept=".xlsx" required/></label><div><button class="primary-button" type="submit">Nhập danh sách</button></div></form>
-    </section>
-}
-@if (Model.IsWritable && Model.Students.Count == 0)
-{
-    <section class="panel"><p>Chưa có sinh viên trong danh sách. Sinh viên chưa thể tham gia đợt này.</p></section>
-}
-<section class="panel table-panel"><div class="table-wrap"><table class="hub-table"><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>Ngành</th><th>Lớp</th><th>GPA</th><th>Tín chỉ</th></tr></thead><tbody>
-@if (Model.Students.Count == 0) { <tr><td colspan="6" class="empty-cell">Chưa có sinh viên trong đợt.</td></tr> }
-else { foreach (var student in Model.Students) { <tr><td>@student.StudentCode</td><td><strong>@student.FullName</strong></td><td>@student.Major</td><td>@(string.IsNullOrWhiteSpace(student.ClassName) ?"—" : student.ClassName)</td><td>@(student.Gpa?.ToString("0.00") ??"—")</td><td>@(student.Credits?.ToString() ??"—")</td></tr> } }
-</tbody></table></div></section>
+
+<div class="welcome-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+        <span class="eyebrow dark-eyebrow">ĐỢT ĐỒ ÁN &amp; THỰC TẬP</span>
+        <h1 style="margin:4px 0 6px 0;">Quản lý Lớp học phần &amp; Sinh viên</h1>
+        <p style="margin:0; color:#475569;">
+            Đợt: <strong>@Model.SemesterName</strong> · Khóa: <strong>@Model.CohortName</strong> · Học phần: <strong>@Model.CourseName</strong>
+        </p>
+    </div>
+    <a class="outline-button" asp-controller="Semesters" asp-action="Index" style="display:inline-flex; align-items:center; gap:6px;">
+        <svg class="inline-status-icon" aria-hidden="true" style="width:14px; height:14px;"><use href="#icon-arrow-left" /></svg>
+        Quay lại danh sách Đợt
+    </a>
+</div>
+
+<!-- ========================================================================= -->
+<!-- PHẦN 1: QUẢN LÝ LỚP HỌC PHẦN & PHÂN CÔNG GIẢNG VIÊN HƯỚNG DẪN            -->
+<!-- ========================================================================= -->
+<section class="panel" style="margin-bottom:24px; border-left: 4px solid #2563eb;">
+    <div class="panel-heading" style="padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
+        <div>
+            <h2 style="display:flex; align-items:center; gap:8px; margin:0 0 4px 0;">
+                <svg class="inline-status-icon" style="color:#2563eb; width:20px; height:20px;" aria-hidden="true"><use href="#icon-book" /></svg>
+                1. Danh sách Lớp học phần (@Model.CourseClasses.Count lớp)
+            </h2>
+            <p style="margin:0; font-size:0.92em; color:#64748b;">
+                Mỗi học phần được chia thành các lớp học phần cụ thể. Giảng viên phụ trách lớp sẽ trực tiếp hướng dẫn và cài đặt quy định nhóm cho sinh viên thuộc lớp đó.
+            </p>
+        </div>
+    </div>
+
+    @if (Model.IsWritable)
+    {
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px; margin:16px 0;">
+            <strong style="display:block; margin-bottom:10px; font-size:0.95em; color:#1e293b;">+ Thêm lớp học phần mới cho đợt này:</strong>
+            <form asp-action="CreateCourseClass" method="post" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-size:0.85em; font-weight:600; color:#334155;">Tên lớp học phần *</label>
+                    <input type="text" name="name" class="hub-input" placeholder="VD: IT4010-01" maxlength="120" style="min-width:160px; padding:6px 10px;" required />
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-size:0.85em; font-weight:600; color:#334155;">Mã lớp (tùy chọn)</label>
+                    <input type="text" name="code" class="hub-input" placeholder="VD: LHP01" maxlength="50" style="min-width:120px; padding:6px 10px;" />
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-size:0.85em; font-weight:600; color:#334155;">Sĩ số nhóm tối đa</label>
+                    <input type="number" name="maxTeamSize" value="3" min="1" max="15" class="hub-input" style="width:90px; padding:6px 10px; text-align:center;" required />
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-size:0.85em; font-weight:600; color:#334155;">Giảng viên phụ trách</label>
+                    <select name="lecturerId" class="hub-input" style="min-width:200px; padding:6px 10px;">
+                        <option value="">— Chưa phân công —</option>
+                        @foreach (var lec in lecturers)
+                        {
+                            <option value="@lec.Id">@lec.FullName</option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="primary-button" style="padding:7px 18px; font-weight:600;">
+                    Tạo lớp học phần
+                </button>
+            </form>
+        </div>
+    }
+
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead>
+                <tr>
+                    <th>Lớp học phần</th>
+                    <th>Mã lớp</th>
+                    <th>Số sinh viên</th>
+                    <th>Sĩ số/nhóm</th>
+                    <th>Giảng viên phụ trách (GVHD)</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.CourseClasses.Count == 0)
+            {
+                <tr>
+                    <td colspan="6" class="empty-cell" style="padding:24px; text-align:center; color:#64748b;">
+                        Chưa có lớp học phần nào trong đợt này. Hãy thêm ít nhất một lớp học phần ở biểu mẫu phía trên.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var cc in Model.CourseClasses)
+                {
+                    <tr>
+                        <td><strong>@cc.Name</strong></td>
+                        <td>@(string.IsNullOrWhiteSpace(cc.Code) ? "—" : cc.Code)</td>
+                        <td><span style="font-weight:700; color:#2563eb;">@cc.StudentCount</span> sinh viên</td>
+                        <td>
+                            <span>@cc.MaxTeamSize bạn/nhóm</span>
+                        </td>
+                        <td>
+                            @if (Model.IsWritable)
+                            {
+                                <form asp-action="AssignCourseClassLecturer" method="post" style="display:flex; gap:6px; align-items:center;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                                    <input type="hidden" name="courseClassId" value="@cc.Id" />
+                                    <input type="hidden" name="maxTeamSize" value="@cc.MaxTeamSize" />
+                                    <select name="lecturerId" class="hub-input" style="min-width:200px; font-size:0.86em; padding:3px 6px;">
+                                        <option value="">— Chưa phân công —</option>
+                                        @foreach (var lec in lecturers)
+                                        {
+                                            if (cc.LecturerId.HasValue && cc.LecturerId.Value == lec.Id)
+                                            {
+                                                <option value="@lec.Id" selected>@lec.FullName</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@lec.Id">@lec.FullName</option>
+                                            }
+                                        }
+                                    </select>
+                                    <button type="submit" class="outline-button" style="padding:3px 10px; font-size:0.82em; font-weight:600;">Lưu</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span>@(cc.LecturerName ?? "—")</span>
+                            }
+                        </td>
+                        <td style="text-align:right;">
+                            @if (Model.IsWritable && cc.StudentCount == 0)
+                            {
+                                <form asp-action="DeleteCourseClass" method="post" onsubmit="return confirm('Xóa lớp học phần @cc.Name?');" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                                    <input type="hidden" name="courseClassId" value="@cc.Id" />
+                                    <button type="submit" class="danger-button" style="padding:3px 10px; font-size:0.82em;">Xóa</button>
+                                </form>
+                            }
+                            else if (cc.StudentCount > 0)
+                            {
+                                <small style="color:#64748b;">Đang có @cc.StudentCount SV</small>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- PHẦN 2: DANH SÁCH SINH VIÊN THEO LỚP HỌC PHẦN                             -->
+<!-- ========================================================================= -->
+<section class="panel" style="margin-bottom:24px;">
+    <div class="panel-heading" style="padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
+        <div>
+            <h2 style="display:flex; align-items:center; gap:8px; margin:0 0 4px 0;">
+                <svg class="inline-status-icon" style="color:#059669; width:20px; height:20px;" aria-hidden="true"><use href="#icon-users" /></svg>
+                2. Danh sách sinh viên theo lớp học phần (@Model.Students.Count sinh viên)
+            </h2>
+            <p style="margin:0; font-size:0.92em; color:#64748b;">
+                Sinh viên được gán vào lớp học phần cụ thể. Giảng viên của lớp sẽ tự động là giảng viên hướng dẫn của sinh viên.
+            </p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            @if (Model.AcademicCohortId.HasValue && Model.IsWritable)
+            {
+                <form asp-action="SyncCohort" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="semesterId" value="@Model.SemesterId"/>
+                    <button class="primary-button" type="submit" style="font-size:0.85em; padding:6px 14px;">Đồng bộ sinh viên của khóa</button>
+                </form>
+            }
+            <a class="outline-button" asp-action="Template" asp-route-semesterId="@Model.SemesterId" style="font-size:0.85em; padding:6px 14px;">Mẫu Excel</a>
+            @if (Model.Students.Count > 0)
+            {
+                <a class="outline-button" asp-action="Export" asp-route-semesterId="@Model.SemesterId" style="font-size:0.85em; padding:6px 14px;">Xuất danh sách Excel</a>
+            }
+        </div>
+    </div>
+
+    @if (Model.IsWritable)
+    {
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px; margin:16px 0;">
+            <!-- Nhập Excel -->
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
+                <strong style="display:block; margin-bottom:8px; font-size:0.9em; color:#1e293b;">Nhập danh sách sinh viên từ file Excel (.xlsx):</strong>
+                <form asp-action="Import" method="post" enctype="multipart/form-data" style="display:flex; gap:8px; align-items:center;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="semesterId" value="@Model.SemesterId"/>
+                    <input type="file" name="file" accept=".xlsx" class="hub-input" style="padding:4px 8px; font-size:0.85em; flex:1;" required/>
+                    <button class="primary-button" type="submit" style="font-size:0.85em; padding:6px 12px; white-space:nowrap;">Tải lên</button>
+                </form>
+            </div>
+
+            <!-- Gán sinh viên lẻ vào lớp học phần -->
+            @if (courseClasses.Count > 0 && availableStudents.Count > 0)
+            {
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
+                    <strong style="display:block; margin-bottom:8px; font-size:0.9em; color:#1e293b;">Gán sinh viên chưa có lớp vào Lớp học phần:</strong>
+                    <form asp-action="AssignStudentCourseClass" method="post" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                        <select name="studentId" class="hub-input" style="flex:1; min-width:140px; font-size:0.85em; padding:4px 8px;" required>
+                            <option value="">— Chọn sinh viên —</option>
+                            @foreach (var sv in availableStudents)
+                            {
+                                <option value="@sv.Id">@sv.FullName (@sv.UserName)</option>
+                            }
+                        </select>
+                        <select name="courseClassId" class="hub-input" style="flex:1; min-width:120px; font-size:0.85em; padding:4px 8px;" required>
+                            <option value="">— Chọn lớp học phần —</option>
+                            @foreach (var cc in courseClasses)
+                            {
+                                <option value="@cc.Id">@cc.Name @(cc.Lecturer is not null ? $"({cc.Lecturer.FullName})" : "")</option>
+                            }
+                        </select>
+                        <button class="primary-button" type="submit" style="font-size:0.85em; padding:6px 12px; white-space:nowrap;">Gán vào lớp</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="table-wrap">
+        <table class="hub-table">
+            <thead>
+                <tr>
+                    <th>Mã SV</th>
+                    <th>Họ và tên</th>
+                    <th>Ngành / Lớp hành chính</th>
+                    <th style="min-width:180px;">Lớp học phần</th>
+                    <th>Giảng viên hướng dẫn</th>
+                    <th>GPA</th>
+                    <th>Tín chỉ</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Students.Count == 0)
+            {
+                <tr>
+                    <td colspan="7" class="empty-cell" style="padding:24px; text-align:center; color:#64748b;">
+                        Chưa có sinh viên nào trong đợt này. Hãy đồng bộ theo khóa hoặc nhập từ file Excel.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var student in Model.Students)
+                {
+                    <tr>
+                        <td><strong>@student.StudentCode</strong></td>
+                        <td><strong>@student.FullName</strong></td>
+                        <td>
+                            <div>@student.Major</div>
+                            <small style="color:#64748b;">@(string.IsNullOrWhiteSpace(student.ClassName) ? "—" : student.ClassName)</small>
+                        </td>
+                        <td>
+                            @if (Model.IsWritable && courseClasses.Count > 0)
+                            {
+                                <form asp-action="AssignStudentCourseClass" method="post" style="display:flex; gap:6px; align-items:center;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="semesterId" value="@Model.SemesterId" />
+                                    <input type="hidden" name="studentId" value="@student.StudentId" />
+                                    <select name="courseClassId" class="hub-input" style="min-width:130px; font-size:0.85em; padding:3px 6px;">
+                                        <option value="">— Chưa phân lớp —</option>
+                                        @foreach (var cc in courseClasses)
+                                        {
+                                            if (student.CourseClassId.HasValue && student.CourseClassId.Value == cc.Id)
+                                            {
+                                                <option value="@cc.Id" selected>@cc.Name</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@cc.Id">@cc.Name</option>
+                                            }
+                                        }
+                                    </select>
+                                    <button type="submit" class="outline-button" style="padding:3px 8px; font-size:0.8em; font-weight:600;">Lưu</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span>@(student.CourseClassName ?? "—")</span>
+                            }
+                        </td>
+                        <td>
+                            <span>@(student.LecturerName ?? "—")</span>
+                        </td>
+                        <td>@(student.Gpa?.ToString("0.00") ?? "—")</td>
+                        <td>@(student.Credits?.ToString() ?? "—")</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

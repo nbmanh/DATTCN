@@ -14,29 +14,37 @@ namespace ProjectHub.Web.Areas.Admin.Controllers;
 [Authorize(Roles = "Admin,TrainingManager,DepartmentHead")]
 public sealed class TopicsController(AppDbContext db, IWebHostEnvironment environment, UserManager<AppUser> userManager) : Controller
 {
-    public async Task<IActionResult> Index(string? search, Guid? semesterId, string? academicYear)
+    public async Task<IActionResult> Index(string? search, Guid? semesterId, string? academicYear, TopicStatus? status, Guid? lecturerId)
     {
         ViewData["Nav"] = "topics";
         ViewData["Title"] = "Duyệt đề tài";
         ViewData["Section"] = "Đề tài";
         var department = await CurrentDepartmentAsync();
         var semesters = await db.Semesters.AsNoTracking().Where(x => x.Kind == SemesterKind.Capstone && (department == null || x.Department == department))
-            .OrderByDescending(x => x.AcademicYear).ThenBy(x => x.Name)
-            .Select(x => new { x.Id, Label = x.AcademicYear + " · " + x.Name + " · " + x.Major })
+            .OrderByDescending(x => x.AcademicYear).ThenByDescending(x => x.Name).ThenBy(x => x.CourseName).ThenBy(x => x.CohortName)
+            .Select(x => new { x.Id, Label = x.AcademicYear + " · " + x.Name + " · " + x.CourseName + " · Khóa " + x.CohortName + " · " + x.Major })
             .ToListAsync();
         ViewBag.Semesters = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(semesters, "Id", "Label", semesterId);
         ViewBag.Search = search;
         ViewBag.AcademicYear = academicYear;
+        ViewBag.Status = status;
+        ViewBag.LecturerId = lecturerId;
+
         var lecturers = (await userManager.GetUsersInRoleAsync("Lecturer"))
             .Where(item => item.IsActive && (department == null || item.Department == department))
             .OrderBy(item => item.FullName, StringComparer.Ordinal)
             .ToList();
+        ViewBag.Lecturers = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(lecturers, "Id", "FullName", lecturerId);
+
         var query = db.Topics.AsNoTracking()
             .Include(item => item.Lecturer)
             .Include(item => item.Semester)
+            .Include(item => item.CourseClass)
             .Where(item => department == null || item.Semester.Department == department)
             .Where(item => !semesterId.HasValue || item.SemesterId == semesterId.Value)
             .Where(item => string.IsNullOrWhiteSpace(academicYear) || item.Semester.AcademicYear == academicYear.Trim())
+            .Where(item => !status.HasValue || item.Status == status.Value)
+            .Where(item => !lecturerId.HasValue || item.LecturerId == lecturerId.Value)
             .Where(item => string.IsNullOrWhiteSpace(search) || item.Title.Contains(search.Trim()) || item.Lecturer.FullName.Contains(search.Trim()) || item.Field.Contains(search.Trim()))
             .OrderBy(item => item.Status)
             .ThenBy(item => item.Title);
@@ -57,6 +65,7 @@ public sealed class TopicsController(AppDbContext db, IWebHostEnvironment enviro
             HasReference = item.ReferenceStoredFileName != null,
             HasProposalDocument = item.ProposalStoredFileName != null,
             IsStudentProposed = item.ProposedByStudentId != null,
+            CourseClassName = item.CourseClass == null ? "Chưa gán lớp" : (string.IsNullOrWhiteSpace(item.CourseClass.Code) ? item.CourseClass.Name : item.CourseClass.Code),
             HasTeams = db.Teams.Any(team => team.TopicId == item.Id),
             HasMatchingAssignments = db.MatchingAssignments.Any(assignment => assignment.TopicId == item.Id)
         }).ToListAsync();
@@ -71,8 +80,9 @@ public sealed class TopicsController(AppDbContext db, IWebHostEnvironment enviro
                 .Select(lecturer => new TopicSupervisorOption(lecturer.Id, lecturer.FullName))
                 .ToList();
             return new TopicListItem(item.Id, item.Title, item.LecturerName, item.SemesterName,
-                item.CurrentTeams, item.MaxTeams, item.Status, item.ReviewNote, item.HasReference,
-                item.LecturerId, item.IsStudentProposed, canAssign, options, isSemesterWritable, item.HasProposalDocument);
+                item.CurrentTeams, Math.Min(item.MaxTeams, 2), item.Status, item.ReviewNote, item.HasReference,
+                item.LecturerId, item.IsStudentProposed, canAssign, options, isSemesterWritable, item.HasProposalDocument,
+                CourseClassName: item.CourseClassName);
         }).ToList();
         return View(items);
     }
@@ -180,6 +190,11 @@ public sealed class TopicsController(AppDbContext db, IWebHostEnvironment enviro
             TempData["Error"] = "Đợt không hoạt động hoặc đã lưu trữ; không thể thay đổi trạng thái đề tài.";
             return RedirectToAction(nameof(Index));
         }
+        if (topic.ProposedByStudentId.HasValue && status == TopicStatus.Open)
+        {
+            TempData["Error"] = "Đề tài do sinh viên đề xuất được duyệt và gán cho nhóm đề xuất, không mở đăng ký chung.";
+            return RedirectToAction(nameof(Index));
+        }
 
         var validTransition = topic.Status switch
         {
@@ -210,7 +225,7 @@ public sealed class TopicsController(AppDbContext db, IWebHostEnvironment enviro
                 return RedirectToAction(nameof(Index));
             }
             topic.CurrentTeams = await db.Teams.CountAsync(item => item.TopicId == topic.Id, ct);
-            if (topic.CurrentTeams >= topic.MaxTeams)
+            if (topic.CurrentTeams >= Math.Min(topic.MaxTeams, 2))
             {
                 TempData["Error"] = "Đề tài đã đủ số nhóm nên không thể mở thêm lượt đăng ký.";
                 return RedirectToAction(nameof(Index));

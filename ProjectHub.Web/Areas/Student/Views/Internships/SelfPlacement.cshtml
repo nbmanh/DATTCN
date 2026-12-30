@@ -1,11 +1,11 @@
-﻿@model SelfPlacementViewModel
+@model SelfPlacementViewModel
 @{
     var isResubmission = Model.PlacementId.HasValue;
     var canEditCompany = (bool?)ViewBag.CanEditCompany ?? true;
     var semester = ((IReadOnlyList<Semester>)ViewBag.Semesters).FirstOrDefault();
 }
 <section class="page-heading"><div><span class="eyebrow">THỰC TẬP</span><h1>@(isResubmission ?"Bổ sung hồ sơ thực tập" :"Khai báo đơn vị tự tìm")</h1></div></section>
-<section class="panel"><form asp-action="@(isResubmission ?"ResubmitPlacement" :"SelfPlacement")" method="post" class="form-grid"><div asp-validation-summary="All" class="validation-summary"></div>
+<section class="panel"><form asp-action="@(isResubmission ?"ResubmitPlacement" :"SelfPlacement")" method="post" enctype="multipart/form-data" class="form-grid"><div asp-validation-summary="All" class="validation-summary"></div>
     @if (isResubmission)
     {
         <input type="hidden" asp-for="PlacementId" />
@@ -18,8 +18,16 @@
     }
     <label>Tên doanh nghiệp<input asp-for="CompanyName" required readonly="@(!canEditCompany)"/></label>
     <label>Lĩnh vực<input asp-for="Industry" readonly="@(!canEditCompany)"/></label>
-    <label>Người liên hệ<input asp-for="ContactName" required readonly="@(!canEditCompany)"/></label>
-    <label>Email liên hệ<input asp-for="ContactEmail" readonly="@(!canEditCompany)"/></label>
+    <label>Mã số thuế<input asp-for="CompanyTaxCode" readonly="@(!canEditCompany)"/></label>
+    <label>Địa chỉ doanh nghiệp<input asp-for="CompanyAddress" readonly="@(!canEditCompany)"/></label>
+    <label>Người hướng dẫn tại công ty<input asp-for="ContactName" required readonly="@(!canEditCompany)"/></label>
+    <label>Email người hướng dẫn<input asp-for="ContactEmail" readonly="@(!canEditCompany)"/></label>
+    <label>Điện thoại người hướng dẫn<input asp-for="ContactPhone" readonly="@(!canEditCompany)"/></label>
+    <label>Vị trí thực tập<input asp-for="PositionTitle" required/></label>
+    <label>Ngày bắt đầu<input asp-for="StartsAt" type="date" required/></label>
+    <label>Ngày kết thúc<input asp-for="EndsAt" type="date" required/></label>
+    <label class="wide">Nội dung công việc<textarea asp-for="JobDescription" rows="3" required></textarea></label>
+    <label class="wide">Giấy tiếp nhận (PDF/Word, tối đa 10 MB)<input asp-for="AcceptanceLetter" type="file" accept=".pdf,.doc,.docx"/></label>
     <label class="wide">Kế hoạch thực tập<textarea asp-for="Plan" rows="5"></textarea></label>
     <button class="button-primary">@(isResubmission ?"Gửi bổ sung" :"Gửi xét duyệt")</button>
 </form></section>

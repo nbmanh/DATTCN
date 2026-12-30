@@ -1,43 +1,242 @@
 @model AdminDashboardViewModel
 @using System.Globalization
+@if (User.IsInRole("Admin") && !User.IsInRole("DepartmentHead") && !User.IsInRole("TrainingManager"))
+{
+    <div class="welcome-row role-hero admin-hero">
+        <div class="role-hero-copy">
+            <span class="eyebrow">QUẢN TRỊ HỆ THỐNG · @DateTime.Now.ToString("dd/MM/yyyy", new CultureInfo("vi-VN"))</span>
+            <h1>Bảng điều khiển System Admin</h1>
+            <p>Quản lý tài khoản, danh mục, sao lưu và nhật ký.</p>
+        </div>
+    </div>
+    <nav class="dashboard-quick-nav" aria-label="Lối tắt quản trị hệ thống">
+        <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Users" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Tài khoản &amp; Phân quyền</span></a>
+        <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Catalog" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-list-check" /></svg><span>Danh mục nền tảng</span></a>
+        <a class="dashboard-quick-link" asp-area="Admin" asp-controller="DatabaseBackups" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-database" /></svg><span>Sao lưu dữ liệu</span></a>
+        <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Audit" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-shield-check" /></svg><span>Nhật ký hệ thống</span></a>
+    </nav>
+    <section class="metric-grid" aria-label="Thống kê hệ thống" style="margin-bottom:18px;">
+        <article class="metric-card"><span>Tổng tài khoản</span><strong>@(ViewBag.SystemUserCount ?? 0)</strong><small class="muted">Đang hoạt động: @(ViewBag.SystemActiveUserCount ?? 0)</small></article>
+        <article class="metric-card"><span>Danh mục nền tảng</span><strong>@(ViewBag.SystemCatalogCount ?? 0)</strong><small class="muted">Khoa, ngành, khóa, môn</small></article>
+        <article class="metric-card"><span>Nhật ký hệ thống</span><strong>@(ViewBag.SystemAuditCount ?? 0)</strong><small class="muted">Bản ghi thao tác</small></article>
+        <article class="metric-card"><span>Sao lưu CSDL</span><strong>Sẵn sàng</strong><small class="muted"><a asp-area="Admin" asp-controller="DatabaseBackups" asp-action="Index">Quản lý bản sao →</a></small></article>
+    </section>
+    <section class="panel table-panel">
+        <div class="panel-heading">
+            <h2>Nhật ký hệ thống gần đây</h2>
+            <a class="tiny-link" asp-area="Admin" asp-controller="Audit" asp-action="Index">Xem tất cả →</a>
+        </div>
+        @{ var recentLogs = ViewBag.RecentAuditLogs as IReadOnlyList<ProjectHub.Web.Models.Entities.AuditLog> ?? Array.Empty<ProjectHub.Web.Models.Entities.AuditLog>(); }
+        <table class="hub-table">
+            <thead><tr><th>Thời điểm</th><th>Thao tác</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead>
+            <tbody>
+            @if (recentLogs.Count == 0)
+            {
+                <tr><td colspan="4" class="empty-cell">Chưa có nhật ký thao tác nào.</td></tr>
+            }
+            else
+            {
+                foreach (var log in recentLogs)
+                {
+                    <tr>
+                        <td>@log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><strong>@log.Action</strong></td>
+                        <td>@log.EntityId</td>
+                        <td>@log.Details</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </section>
+    return;
+}
 <div class="welcome-row role-hero admin-hero">
     <div class="role-hero-copy">
-        <span class="eyebrow">Đồ án và thực tập · @DateTime.Now.ToString("dd/MM/yyyy", new CultureInfo("vi-VN"))</span>
-        <h1>Tổng quan quản lý</h1>
-        <p>Theo dõi đồ án, thực tập và các yêu cầu.</p>
+        <span class="eyebrow">PHÒNG ĐÀO TẠO &amp; KHOA · @DateTime.Now.ToString("dd/MM/yyyy", new CultureInfo("vi-VN"))</span>
+        <h1>Điều hành đợt đồ án &amp; thực tập</h1>
+        <p>Duyệt đề tài, phân công nhóm, lịch bảo vệ và công bố điểm.</p>
     </div>
-    <a class="primary-button" asp-area="Admin" asp-controller="Semesters" asp-action="Create">+ Tạo đợt đồ án</a>
+    <div class="role-hero-actions">
+        <a class="outline-button" asp-area="Admin" asp-controller="Topics" asp-action="Index">
+            Duyệt đề tài @(Model.PendingTopicCount > 0 ? $"({Model.PendingTopicCount})" : "")
+        </a>
+        <a class="primary-button" asp-area="Admin" asp-controller="Semesters" asp-action="Create">+ Tạo đợt tổ chức mới</a>
+    </div>
 </div>
+
 <nav class="dashboard-quick-nav" aria-label="Lối tắt công việc quản lý">
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Semesters" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-calendar" /></svg><span>Đợt đồ án</span></a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Semesters" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-calendar" /></svg><span>Đợt tổ chức</span></a>
     @if (User.IsInRole("Admin"))
     {
-        <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Users" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Tài khoản</span></a>
+        <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Users" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Danh sách người dùng</span></a>
     }
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Topics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg><span>Duyệt Đề tài</span></a>
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Archives" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-archive" /></svg><span>Kho lưu trữ</span></a>
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Matching" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-target" /></svg><span>Phân Đề tài</span></a>
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Internships" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-briefcase" /></svg><span>Thực tập</span></a>
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="ExceptionRequests" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-alert" /></svg><span>Yêu cầu phát sinh</span></a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Topics" asp-action="Index">
+        <svg class="icon-animate" aria-hidden="true"><use href="#icon-lightbulb" /></svg>
+        <span>Duyệt đề tài</span>
+        @if (Model.PendingTopicCount > 0)
+        {
+            <span class="status-pill status-open" style="background:#ef4444; color:#fff; font-size:0.7em; padding:1px 6px; margin-left:4px;">@Model.PendingTopicCount</span>
+        }
+    </a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Teams" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-users" /></svg><span>Nhóm</span></a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="ReviewerAssignments" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-user-check" /></svg><span>Phản biện</span></a>
     <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Defenses" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-presentation" /></svg><span>Lịch bảo vệ</span></a>
-    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Rubrics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-clipboard-check" /></svg><span>Tiêu chí chấm</span></a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Rubrics" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-clipboard-check" /></svg><span>Phiếu chấm</span></a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Results" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-award" /></svg><span>Công bố điểm</span></a>
+    <a class="dashboard-quick-link" asp-area="Admin" asp-controller="GradeAppeals" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-scale" /></svg><span>Phúc khảo</span></a>
     <a class="dashboard-quick-link" asp-area="Admin" asp-controller="Reports" asp-action="Index"><svg class="icon-animate" aria-hidden="true"><use href="#icon-report" /></svg><span>Báo cáo</span></a>
 </nav>
-<section class="stat-grid">
-    <article class="stat-card"><div class="stat-top"><span>Tổng sinh viên</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div><div class="stat-value">@Model.StudentCount</div><div class="stat-foot"><span class="muted">Tài khoản sinh viên</span><a class="tiny-link" asp-controller="Users" asp-action="Index">Quản lý <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Giảng viên</span><span class="stat-icon violet"><svg class="icon-animate"><use href="#icon-user" /></svg></span></div><div class="stat-value">@Model.LecturerCount</div><div class="stat-foot"><span class="muted">Tài khoản giảng viên</span><a class="tiny-link" asp-controller="Users" asp-action="Index">Quản lý <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Đề tài đang mở</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span></div><div class="stat-value">@Model.OpenTopicCount</div><div class="stat-foot"><span class="muted">@Model.PendingTopicCount Đề tài chờ duyệt</span><a class="tiny-link" asp-controller="Topics" asp-action="Index">Xem danh sách <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
-    <article class="stat-card"><div class="stat-top"><span>Nhóm đồ án</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div><div class="stat-value">@Model.TeamCount</div><div class="stat-foot"><span class="muted">Nhóm đã lập</span><a class="tiny-link" asp-controller="Topics" asp-action="Index">Xem Đề tài <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div></article>
+
+<section class="stat-grid" style="grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));">
+    <article class="stat-card">
+        <div class="stat-top"><span>Sinh viên</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div>
+        <div class="stat-value">@Model.StudentCount</div>
+        <div class="stat-foot"><span class="muted">Tài khoản sinh viên</span><a class="tiny-link" asp-controller="Users" asp-action="Index">Quản lý <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Giảng viên</span><span class="stat-icon violet"><svg class="icon-animate"><use href="#icon-user" /></svg></span></div>
+        <div class="stat-value">@Model.LecturerCount</div>
+        <div class="stat-foot"><span class="muted">Tài khoản giảng viên</span><a class="tiny-link" asp-controller="Users" asp-action="Index">Quản lý <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Lớp học phần</span><span class="stat-icon green"><svg class="icon-animate"><use href="#icon-book" /></svg></span></div>
+        <div class="stat-value">@Model.CourseClassCount</div>
+        <div class="stat-foot"><span class="muted">Lớp đang vận hành</span><a class="tiny-link" asp-controller="Semesters" asp-action="Index">Chi tiết <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Đề tài đồ án</span><span class="stat-icon orange"><svg class="icon-animate"><use href="#icon-lightbulb" /></svg></span></div>
+        <div class="stat-value">@Model.OpenTopicCount</div>
+        <div class="stat-foot"><span class="muted" style="color:@(Model.PendingTopicCount > 0 ? "#b45309" : "inherit");">@Model.PendingTopicCount chờ duyệt</span><a class="tiny-link" asp-controller="Topics" asp-action="Index">Duyệt ngay <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Nhóm</span><span class="stat-icon blue"><svg class="icon-animate"><use href="#icon-users" /></svg></span></div>
+        <div class="stat-value">@Model.TeamCount</div>
+        <div class="stat-foot"><span class="muted">@Model.AssignedTeamCount đã có đề tài</span><a class="tiny-link" asp-controller="Teams" asp-action="Index">Xem nhóm <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-top"><span>Phúc khảo điểm</span><span class="stat-icon @(Model.PendingAppealCount > 0 ? "orange" : "green")"><svg class="icon-animate"><use href="#icon-scale" /></svg></span></div>
+        <div class="stat-value">@Model.PendingAppealCount</div>
+        <div class="stat-foot"><span class="muted">Đơn chờ xử lý</span><a class="tiny-link" asp-controller="GradeAppeals" asp-action="Index">Xem đơn <b><svg class="icon-animate"><use href="#icon-arrow" /></svg></b></a></div>
+    </article>
 </section>
-<section class="panel admin-semester-panel">
-    <div class="panel-heading"><div><h2>Đợt đồ án đang hoạt động</h2><p>Các mốc nộp cần theo dõi.</p></div>@if (Model.SemesterId is not null) { <span class="status-pill status-open">Đang mở</span> }</div>
-    @if (Model.SemesterId is null)
+
+<!-- HÀNG ĐỢI DUYỆT ĐỀ TÀI -->
+@if (Model.PendingTopics.Count > 0)
+{
+    <section class="panel" style="margin-top:20px; border-left:4px solid #f59e0b;">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow" style="color:#b45309;">CẦN PHÊ DUYỆT</span>
+                <h2 style="margin:2px 0;">Đề tài giảng viên đang chờ duyệt (@Model.PendingTopics.Count đề tài)</h2>
+                <p style="margin:0; font-size:0.9em; color:#64748b;">Xem xét nội dung và phê duyệt để sinh viên có thể đăng ký.</p>
+            </div>
+            <a class="primary-button" asp-controller="Topics" asp-action="Index">Mở trang duyệt đề tài</a>
+        </div>
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>Tên đề tài</th>
+                        <th>Giảng viên đề xuất</th>
+                        <th>Môn đồ án</th>
+                        <th>Chỉ tiêu nhóm</th>
+                        <th>Trạng thái</th>
+                        <th style="width:120px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var topic in Model.PendingTopics)
+                    {
+                        <tr>
+                            <td><strong>@topic.Title</strong></td>
+                            <td>@topic.LecturerName</td>
+                            <td><span class="status-pill status-open">@topic.CourseName</span></td>
+                            <td>Tối đa @topic.MaxTeams nhóm</td>
+                            <td><span class="status-pill" style="background:#fef3c7; color:#b45309; font-size:0.82em;">Chờ duyệt</span></td>
+                            <td>
+                                <a class="outline-button" style="padding:3px 10px; font-size:0.82em;" asp-controller="Topics" asp-action="Index" asp-route-search="@topic.Title">
+                                    Xét duyệt
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<!-- BẢNG GIÁM SÁT CÁC LỚP HỌC PHẦN (COURSECLASSES MONITOR) -->
+<section class="panel" style="margin-top:20px;">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">GIÁM SÁT HỌC PHẦN</span>
+            <h2 style="margin:2px 0;">Tình hình các Lớp học phần đồ án</h2>
+            <p style="margin:0; font-size:0.9em; color:#64748b;">Theo dõi sĩ số, giảng viên và tiến độ lập nhóm.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <a class="outline-button" asp-controller="Semesters" asp-action="Index">Xem tất cả đợt &amp; lớp</a>
+        </div>
+    </div>
+    @if (Model.CourseClasses.Count == 0)
     {
-        <div class="admin-semester-overview"><strong>Chưa có đợt đồ án đang mở</strong><div class="admin-semester-actions"><a class="outline-button" asp-controller="Semesters" asp-action="Index">Danh sách đợt</a><a class="primary-button" asp-controller="Semesters" asp-action="Create">Tạo đợt đồ án</a></div></div>
+        <div class="empty-state spacious">
+            <span class="empty-symbol"><svg aria-hidden="true"><use href="#icon-book" /></svg></span>
+            <strong>Chưa có lớp học phần nào đang hoạt động</strong>
+            <small>Vào phần Đợt đồ án để tạo học kỳ và phân lớp học phần.</small>
+        </div>
     }
     else
     {
-        <div class="admin-semester-overview"><div><strong>@Model.SemesterName</strong><span>@Model.AcademicYear</span></div><div class="admin-semester-actions"><a class="outline-button" asp-controller="Semesters" asp-action="Index">Danh sách đợt</a><a class="outline-button" asp-controller="Milestones" asp-action="Index" asp-route-semesterId="@Model.SemesterId">Quản lý mốc</a></div></div>
+        <div class="table-wrap">
+            <table class="hub-table">
+                <thead>
+                    <tr>
+                        <th>Lớp học phần</th>
+                        <th>Học phần</th>
+                        <th>Đợt tổ chức</th>
+                        <th>Giảng viên phụ trách</th>
+                        <th>Quy định nhóm</th>
+                        <th>Sĩ số sinh viên</th>
+                        <th>Tiến độ lập nhóm</th>
+                        <th style="width:130px;">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.CourseClasses)
+                    {
+                        var groupRate = c.TotalStudents == 0 ? 0 : (int)Math.Round(c.GroupedStudents * 100d / c.TotalStudents);
+                        <tr>
+                            <td><strong style="color:#0284c7;">@c.ClassName</strong></td>
+                            <td><strong>@c.CourseName</strong></td>
+                            <td><small class="muted">@c.SemesterName · @c.AcademicYear</small></td>
+                            <td>@c.LecturerName</td>
+                            <td>
+                                <span class="status-pill" style="font-size:0.82em;">Tối đa @c.MaxTeamSize bạn/nhóm</span>
+                            </td>
+                            <td>
+                                <strong>@c.TotalStudents</strong> sinh viên
+                            </td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div class="progress-track" style="width:100px; height:8px;" role="progressbar" aria-valuenow="@groupRate" aria-valuemin="0" aria-valuemax="100">
+                                        <span style="width:@groupRate%; background:@(groupRate >= 80 ? "#10b981" : groupRate >= 50 ? "#0284c7" : "#f59e0b");"></span>
+                                    </div>
+                                    <small style="font-weight:600;">@c.GroupedStudents/@c.TotalStudents SV</small>
+                                </div>
+                                <small class="muted">(@c.TeamCount nhóm đã lập)</small>
+                            </td>
+                            <td>
+                                <a class="outline-button" style="padding:4px 10px; font-size:0.82em;" asp-controller="SemesterStudents" asp-action="Index" asp-route-semesterId="@c.SemesterId" asp-route-courseClassId="@c.CourseClassId">
+                                    Danh sách sinh viên
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
 </section>
 

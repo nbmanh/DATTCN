@@ -1,0 +1,1189 @@
+[
+  {
+    "role": "admin",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Admin"
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Users",
+    "title": "Tài khoản & phân quyền",
+    "steps": "Lọc tài khoản theo vai trò; tìm tài khoản; mở màn hình sửa để xem trường thông tin, không lưu.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Users",
+    "h1": "Tài khoản & Phân quyền",
+    "actions": [
+      "Chọn Đang hoạt động",
+      "Bấm Lọc danh sách",
+      "Mở màn hình Thêm tài khoản mới",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-users-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Catalog",
+    "title": "Danh mục dùng chung",
+    "steps": "Chọn loại danh mục; tìm theo tên; kiểm tra danh sách khoa, ngành, khóa, lớp và học phần.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Catalog",
+    "h1": "Danh mục dùng chung",
+    "actions": [
+      "Nhập từ khóa CNTT",
+      "Chọn Khoa",
+      "Chọn Khoa",
+      "Bấm Tìm",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-catalog-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/DatabaseBackups",
+    "title": "Sao lưu dữ liệu",
+    "steps": "Mở kiểm tra bản sao; xem trạng thái và lịch sử; không tạo hoặc phục hồi bản sao.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/DatabaseBackups",
+    "h1": "Sao lưu dữ liệu",
+    "actions": [
+      "Mở mục Phục hồi",
+      "Bấm Kiểm tra",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-databasebackups-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Audit",
+    "title": "Nhật ký hệ thống",
+    "steps": "Xem nhật ký thao tác; cuộn qua các bản ghi gần đây.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Audit",
+    "h1": "Nhật ký hệ thống",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-audit-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Home",
+    "title": "Bảng điều hành",
+    "steps": "Xem nhóm việc đang chờ; mở lối tắt quản lý nhóm và quay lại tổng quan.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Home",
+    "h1": "Điều hành đợt đồ án & thực tập",
+    "actions": [
+      "Mở màn hình Tạo đợt tổ chức mới",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-home-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Semesters",
+    "title": "Đợt tổ chức",
+    "steps": "Chọn bộ lọc năm học, kỳ, khoa/ngành/khóa/môn; xem lớp thuộc đợt.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Semesters",
+    "h1": "Đợt tổ chức",
+    "actions": [
+      "Chọn Đồ án chuyên ngành · Học kỳ 1 (2026–20",
+      "Chọn 2026–2027",
+      "Bấm Lọc danh sách",
+      "Mở màn hình Tạo đợt mới",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-semesters-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Topics",
+    "title": "Duyệt đề tài",
+    "steps": "Lọc đề tài theo học kỳ/học phần; mở phần chi tiết để xem trạng thái và lớp nhận.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Topics",
+    "h1": "Duyệt đề tài đồ án",
+    "actions": [
+      "Chọn 2026–2027 · Học kỳ 1 · Đồ án chuyên ng",
+      "Chọn Chờ duyệt",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-topics-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Teams",
+    "title": "Quản lý nhóm",
+    "steps": "Lọc nhóm theo đợt/lớp; xem mã nhóm, thành viên và đề tài đã nhận.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Teams",
+    "h1": "Quản lý nhóm",
+    "actions": [
+      "Chọn 2026–2027 · Học kỳ 1 · Đồ án chuyên ng",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-teams-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/InternshipMatching",
+    "title": "Phân bổ thực tập",
+    "steps": "Chọn đợt và tiêu chí; xem danh sách sinh viên, vị trí và kết quả dự kiến; không xác nhận phân bổ.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/InternshipMatching",
+    "h1": "Phân bổ sinh viên vào vị trí thực tập",
+    "actions": [
+      "Chọn K62 · Thực tập chuyên ngành · Đợt thực",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-internshipmatching-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Companies",
+    "title": "Đơn vị và vị trí thực tập",
+    "steps": "Tìm doanh nghiệp/vị trí; mở thông tin hồ sơ và vị trí tiếp nhận.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Companies",
+    "h1": "Đơn vị & Vị trí thực tập",
+    "actions": [
+      "Mở màn hình Thêm đơn vị thực tập",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-companies-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Defenses",
+    "title": "Hội đồng và lịch bảo vệ",
+    "steps": "Chọn đợt; xem phiên bảo vệ, hội đồng và lịch; không công bố.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Defenses",
+    "h1": "Hội đồng chấm đồ án & Lịch báo cáo",
+    "actions": [
+      "Chọn K62 · Đồ án chuyên ngành · Học kỳ 1 · ",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-defenses-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/ReviewerAssignments",
+    "title": "Phân công phản biện",
+    "steps": "Lọc đợt/học phần; xem giảng viên phản biện và nhóm được giao.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/ReviewerAssignments",
+    "h1": "Phân công Giảng viên phản biện",
+    "actions": [
+      "Mở mục 📊 Bảng cân bằng tải Phản biện & Hướng dẫn của Giả",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-reviewerassignments-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Results",
+    "title": "Kết quả chấm",
+    "steps": "Chọn đợt/học phần; xem điểm tổng hợp và trạng thái công bố, không công bố điểm.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Results",
+    "h1": "Công bố điểm",
+    "actions": [
+      "Chọn 2026–2027 · Học kỳ 1 · Đồ án chuyên ng",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-results-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Rubrics",
+    "title": "Phiếu đánh giá",
+    "steps": "Mở tiêu chí; rà thang điểm và trọng số; không sửa phiếu.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Rubrics",
+    "h1": "Phiếu chấm",
+    "actions": [
+      "Mở màn hình Tạo phiếu chấm",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-rubrics-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/GradeAppeals",
+    "title": "Phúc khảo",
+    "steps": "Lọc yêu cầu; mở chi tiết và xem trạng thái xử lý, không thay đổi quyết định.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/GradeAppeals",
+    "h1": "Phúc khảo",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-gradeappeals-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Announcements",
+    "title": "Thông báo chung",
+    "steps": "Đọc thông báo; kiểm tra tin mới và đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Announcements",
+    "h1": "Thông báo & Tin tức đào tạo",
+    "actions": [
+      "Chọn 📢 Toàn trường / Toàn khóa (Thông báo ",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-announcements-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Notifications",
+    "title": "Thông báo cá nhân",
+    "steps": "Xem trạng thái thông báo đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Notifications",
+    "h1": "Thông báo của tôi",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-notifications-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Messages",
+    "title": "Trao đổi",
+    "steps": "Mở danh sách hội thoại; xem nội dung.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Messages",
+    "h1": "Nhắn tin và góp ý",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-messages-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Calendar",
+    "title": "Lịch chung",
+    "steps": "Chọn khoảng thời gian; xem lịch.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Calendar",
+    "h1": "Lịch công việc",
+    "actions": [
+      "Chọn K64 · Đồ án học phần · Học kỳ 1",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-calendar-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Profile",
+    "title": "Hồ sơ cá nhân",
+    "steps": "Xem thông tin tài khoản; không cập nhật.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Profile",
+    "h1": "Hồ sơ tài khoản",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-profile-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Matching",
+    "title": "Ghép nhóm đồ án",
+    "steps": "Chọn đợt; xem nguyện vọng và kết quả ghép.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Matching",
+    "h1": "Phân công đề tài cho sinh viên",
+    "actions": [
+      "Chọn K62 · Đồ án chuyên ngành · Học kỳ 1",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-matching-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Internships",
+    "title": "Phân công thực tập",
+    "steps": "Lọc danh sách; xem vị trí và sinh viên đã nhận.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Internships",
+    "h1": "Phân công & Duyệt nơi thực tập",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-internships-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Milestones",
+    "title": "Mốc tiến độ",
+    "steps": "Chọn đợt/học phần; xem mốc và hạn nộp.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Semesters",
+    "h1": "Đợt tổ chức",
+    "actions": [
+      "Chọn Đồ án chuyên ngành · Học kỳ 1 (2026–20",
+      "Chọn 2026–2027",
+      "Bấm Lọc danh sách",
+      "Mở màn hình Tạo đợt mới",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-milestones-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Reports",
+    "title": "Báo cáo thống kê",
+    "steps": "Chọn đợt; xem số liệu tổng hợp.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Reports",
+    "h1": "Thống kê và báo cáo",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-reports-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/AcademicPeriods",
+    "title": "Kỳ học",
+    "steps": "Xem danh sách kỳ học và thời gian.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/AcademicPeriods",
+    "h1": "Kỳ học",
+    "actions": [
+      "Chọn Học kỳ 1",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-academicperiods-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/SemesterStudents",
+    "title": "Sinh viên trong đợt",
+    "steps": "Lọc danh sách; xem hồ sơ sinh viên.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/SemesterStudents?semesterId=03f6f93d-9295-4cea-8f59-332622deaf2a",
+    "h1": "Quản lý Lớp học phần & Sinh viên",
+    "actions": [
+      "Chọn Nguyễn Hoàng Nam",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-semesterstudents-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/ExceptionRequests",
+    "title": "Yêu cầu ngoại lệ",
+    "steps": "Lọc yêu cầu; xem trạng thái.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/ExceptionRequests",
+    "h1": "Yêu cầu phát sinh",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-exceptionrequests-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Archives",
+    "title": "Kho lưu trữ",
+    "steps": "Chọn đợt cũ; tìm đề tài đã công khai.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Archives?search=CNTT",
+    "h1": "Đồ án các khóa trước",
+    "actions": [
+      "Nhập từ khóa CNTT",
+      "Bấm Tìm kiếm",
+      "Cuộn xem phần còn lại của trang",
+      "Xác nhận lỗi tìm kiếm đã sửa; HTTP 200"
+    ],
+    "screenshot": "admin-admin-archives-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/Admin/Content",
+    "title": "Nội dung hướng dẫn",
+    "steps": "Xem danh sách nội dung hướng dẫn.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Admin/Content",
+    "h1": "Quản lý Blog, Banner & Thông tin liên hệ",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "admin-admin-content-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "admin",
+    "route": "/assistant/chat",
+    "status": 200,
+    "title": "Trợ lý AI",
+    "actions": [
+      "Mở khung chat"
+    ],
+    "replyLength": 0,
+    "screenshot": "admin-assistant-chat.png",
+    "note": "Khung chat đã bật và mở được. Kiểm tra câu trả lời AI của sinh viên trả HTTP 503 do chưa có khóa OpenAI trong User Secrets."
+  },
+  {
+    "role": "lecturer",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Lecturer"
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Home",
+    "title": "Tổng quan giảng viên",
+    "steps": "Xem lớp, sinh viên và việc cần xử lý; mở nhanh danh sách lớp.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Home",
+    "h1": "Chào Nguyễn Hoàng Nam",
+    "actions": [
+      "Mở màn hình Xem lớp",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-home-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Courses",
+    "title": "Lớp học phần phụ trách",
+    "steps": "Chọn lớp cụ thể; xem thông tin môn, mã lớp, sinh viên và các mục quản lý của lớp.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Courses",
+    "h1": "Đồ án học phần",
+    "actions": [
+      "Chọn Kỹ thuật phần mềm",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-courses-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Topics",
+    "title": "Quản lý đề tài",
+    "steps": "Lọc theo học phần; mở đề tài để xem sức chứa, nhóm đã nhận và trạng thái.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Topics",
+    "h1": "Quản lý đề tài",
+    "actions": [
+      "Mở mục Chi tiết đề tài",
+      "Mở mục Chi tiết đề tài",
+      "Mở mục Chi tiết đề tài",
+      "Chọn Kỹ thuật phần mềm",
+      "Bấm Lọc",
+      "Mở màn hình Thêm đề tài",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-topics-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Teams",
+    "title": "Quản lý nhóm sinh viên",
+    "steps": "Chọn lớp; xem quy mô, số sinh viên chưa ghép và danh sách nhóm.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Teams",
+    "h1": "Quản lý nhóm sinh viên",
+    "actions": [
+      "Chọn Kỹ thuật phần mềm",
+      "Bấm Lọc",
+      "Mở màn hình Tạo nhóm thủ công",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-teams-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Submissions",
+    "title": "Tiến độ và bài nộp",
+    "steps": "Lọc theo lớp/mốc/trạng thái; mở bài nộp để xem phiên bản và phản hồi; không chấm hoặc yêu cầu nộp lại.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Submissions",
+    "h1": "Bài nộp tiến độ",
+    "actions": [
+      "Mở mục + Tự tạo mốc nộp bài mới cho đợt đang chọn",
+      "Chọn Khoa học máy tính",
+      "Chọn Khóa K64",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-submissions-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/SupervisedStudents",
+    "title": "Sinh viên hướng dẫn",
+    "steps": "Tìm sinh viên; mở hồ sơ để xem đề tài, tiến độ và lịch hướng dẫn.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/SupervisedStudents",
+    "h1": "Sinh viên hướng dẫn",
+    "actions": [
+      "Chọn Kỹ thuật phần mềm",
+      "Chọn Khóa K62",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-supervisedstudents-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/GuidanceMeetings",
+    "title": "Lịch hướng dẫn",
+    "steps": "Lọc theo đợt/trạng thái; mở lịch hẹn để xem thời gian và nội dung.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/GuidanceMeetings",
+    "h1": "Lịch hướng dẫn theo nhóm",
+    "actions": [
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-guidancemeetings-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Internships",
+    "title": "Sinh viên thực tập phụ trách",
+    "steps": "Chọn đợt; xem doanh nghiệp, vị trí, nhật ký và tình trạng hồ sơ.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Internships",
+    "h1": "Sinh viên thực tập phụ trách",
+    "actions": [
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-internships-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Defenses",
+    "title": "Hội đồng và lịch bảo vệ",
+    "steps": "Lọc phiên bảo vệ; mở danh sách nhóm và phân công; không ghi biên bản/chấm điểm.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Defenses",
+    "h1": "Hội đồng & Lịch bảo vệ của tôi",
+    "actions": [
+      "Nhập từ khóa CNTT",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-defenses-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Grades",
+    "title": "Chấm điểm",
+    "steps": "Chọn học phần/đợt; mở phiếu rubric để xem tiêu chí và cách tính, không lưu điểm.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Grades",
+    "h1": "Điểm",
+    "actions": [
+      "Nhập từ khóa CNTT",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-grades-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Announcements",
+    "title": "Thông báo chung",
+    "steps": "Đọc thông báo; kiểm tra tin mới và đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Announcements",
+    "h1": "Thông báo & Tin tức đào tạo",
+    "actions": [
+      "Chọn 📚 Lớp học phần / Đợt · Học kỳ 1 (Khóa",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-announcements-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Notifications",
+    "title": "Thông báo cá nhân",
+    "steps": "Xem trạng thái thông báo đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Notifications",
+    "h1": "Thông báo của tôi",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-notifications-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Messages",
+    "title": "Trao đổi",
+    "steps": "Mở danh sách hội thoại; xem nội dung.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Messages",
+    "h1": "Nhắn tin và góp ý",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-messages-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Calendar",
+    "title": "Lịch chung",
+    "steps": "Chọn khoảng thời gian; xem lịch.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Calendar",
+    "h1": "Lịch công việc",
+    "actions": [
+      "Chọn K64 · Đồ án học phần · Học kỳ 1",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-calendar-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Profile",
+    "title": "Hồ sơ cá nhân",
+    "steps": "Xem thông tin tài khoản; không cập nhật.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Profile",
+    "h1": "Hồ sơ tài khoản",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-profile-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Students",
+    "title": "Danh sách sinh viên lớp",
+    "steps": "Chọn lớp; xem thông tin sinh viên.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Students",
+    "h1": "Danh sách sinh viên",
+    "actions": [
+      "Chọn 2026–2027 · Học kỳ 1 · Đồ án chuyên ng",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-students-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/SupervisedStudents/Topics",
+    "title": "Đề tài hướng dẫn cá nhân",
+    "steps": "Xem đề xuất và tình trạng đề tài.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/SupervisedStudents/Topics",
+    "h1": "Quản lý đề tài sinh viên được phân công",
+    "actions": [
+      "Chọn Kỹ thuật phần mềm",
+      "Chọn Khóa K62",
+      "Bấm Lọc",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-supervisedstudents-topics-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/AdvisorPreferences",
+    "title": "Nguyện vọng hướng dẫn",
+    "steps": "Xem danh sách sinh viên và nguyện vọng.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/AdvisorPreferences",
+    "h1": "Xếp thứ tự ưu tiên sinh viên",
+    "actions": [
+      "Chọn K62 — Học kỳ 1 — 2026–2027",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-advisorpreferences-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/Lecturer/Archives",
+    "title": "Kho đồ án tham khảo",
+    "steps": "Tìm đề tài khóa trước.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Lecturer/Archives",
+    "h1": "Kho đồ án lưu trữ",
+    "actions": [
+      "Nhập từ khóa CNTT",
+      "Bấm Tìm kiếm",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "lecturer-lecturer-archives-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "lecturer",
+    "route": "/assistant/chat",
+    "status": 200,
+    "title": "Trợ lý AI",
+    "actions": [
+      "Mở khung chat"
+    ],
+    "replyLength": 0,
+    "screenshot": "lecturer-assistant-chat.png",
+    "note": "Khung chat đã bật và mở được. Kiểm tra câu trả lời AI của sinh viên trả HTTP 503 do chưa có khóa OpenAI trong User Secrets."
+  },
+  {
+    "role": "student",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Student"
+  },
+  {
+    "role": "student",
+    "route": "/Student/Home",
+    "title": "Việc cần làm",
+    "steps": "Xem các việc theo đợt; mở liên kết đến nhóm, đề tài, bài nộp và thực tập.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Home",
+    "h1": "Chào Trần Quốc Minh",
+    "actions": [
+      "Chọn Đăng ký nhóm & Mã mời",
+      "Mở màn hình Xem tất cả",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-home-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Teams",
+    "title": "Lập nhóm",
+    "steps": "Chọn học phần; xem trạng thái nhóm và mã mời; mở biểu mẫu tạo/gia nhập, không gửi.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Teams",
+    "h1": "Lập nhóm",
+    "actions": [
+      "Mở màn hình Thành lập nhóm đồ án",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-teams-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Topics",
+    "title": "Đề tài theo học phần",
+    "steps": "Chọn kỳ và học phần; tra cứu đề tài; mở biểu mẫu đề xuất, không gửi đăng ký.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Topics",
+    "h1": "Đề tài theo học phần",
+    "actions": [
+      "Chọn Học kỳ 1 · 2026–2027",
+      "Bấm Tra cứu",
+      "Mở màn hình Đề xuất đề tài",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-topics-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Submissions",
+    "title": "Mốc nộp và bài nộp",
+    "steps": "Chọn mốc; xem hạn nộp và lịch sử phiên bản; mở chọn tệp nhưng không tải lên.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Submissions",
+    "h1": "Bài nộp",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-submissions-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/GuidanceMeetings",
+    "title": "Lịch hướng dẫn",
+    "steps": "Xem lịch hẹn; mở quy trình đề nghị hoặc đổi lịch, không gửi yêu cầu.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/GuidanceMeetings",
+    "h1": "Lịch hướng dẫn đồ án",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-guidancemeetings-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Defenses",
+    "title": "Lịch bảo vệ",
+    "steps": "Mở lịch bảo vệ cá nhân; kiểm tra hội đồng, thời gian và phòng nếu đã được phân công.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Defenses",
+    "h1": "Lịch bảo vệ",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-defenses-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Grades",
+    "title": "Điểm và nhận xét",
+    "steps": "Chọn đợt/học phần; xem điểm thành phần và nhận xét.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Grades",
+    "h1": "Kết quả đánh giá",
+    "actions": [
+      "Chọn 2026–2027 · Đợt thực tập doanh nghiệp ",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-grades-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/GradeAppeals",
+    "title": "Phúc khảo",
+    "steps": "Xem phiếu chấm; mở biểu mẫu phúc khảo, không gửi yêu cầu.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/GradeAppeals",
+    "h1": "Phúc khảo",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-gradeappeals-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Internships",
+    "title": "Thực tập",
+    "steps": "Chọn đợt; tìm vị trí; mở chi tiết và hồ sơ ứng tuyển nhưng không gửi.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Internships",
+    "h1": "Cơ hội thực tập doanh nghiệp",
+    "actions": [
+      "Mở mục Lịch sử (1)",
+      "Chọn Đợt thực tập doanh nghiệp · Thực tập c",
+      "Chọn Công nghệ thông tin",
+      "Bấm Tìm kiếm",
+      "Mở màn hình Cập nhật hồ sơ",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-internships-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Announcements",
+    "title": "Thông báo chung",
+    "steps": "Đọc thông báo; kiểm tra tin mới và đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Announcements",
+    "h1": "Thông báo & Tin tức đào tạo",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-announcements-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Notifications",
+    "title": "Thông báo cá nhân",
+    "steps": "Xem trạng thái thông báo đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Notifications",
+    "h1": "Thông báo của tôi",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-notifications-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Messages",
+    "title": "Trao đổi",
+    "steps": "Mở danh sách hội thoại; xem nội dung.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Messages",
+    "h1": "Nhắn tin và góp ý",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-messages-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Calendar",
+    "title": "Lịch chung",
+    "steps": "Chọn khoảng thời gian; xem lịch.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Calendar",
+    "h1": "Lịch công việc",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-calendar-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Profile",
+    "title": "Hồ sơ cá nhân",
+    "steps": "Xem thông tin tài khoản; không cập nhật.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Profile",
+    "h1": "Hồ sơ tài khoản",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-profile-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Courses",
+    "title": "Đợt tổ chức",
+    "steps": "Chọn kỳ/học phần; xem trạng thái tham gia.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Courses",
+    "h1": "Đợt tổ chức",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-courses-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/Preferences",
+    "title": "Nguyện vọng đề tài",
+    "steps": "Chọn kỳ/học phần; xem thứ tự lựa chọn.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Topics",
+    "h1": "Đề tài theo học phần",
+    "actions": [
+      "Chọn Học kỳ 1 · 2026–2027",
+      "Bấm Tra cứu",
+      "Mở màn hình Đề xuất đề tài",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-preferences-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/MatchingResults",
+    "title": "Kết quả ghép đề tài",
+    "steps": "Xem kết quả đã công bố.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Topics",
+    "h1": "Đề tài theo học phần",
+    "actions": [
+      "Chọn Học kỳ 1 · 2026–2027",
+      "Chọn 2026–2027 · Học kỳ 1 · Đồ án chuyên ng",
+      "Bấm Tra cứu",
+      "Mở màn hình Đề xuất đề tài",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-matchingresults-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/Student/ReportTemplates",
+    "title": "Biểu mẫu báo cáo",
+    "steps": "Xem và tải mẫu biểu.",
+    "error": "page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at https://localhost:7077/Student/ReportTemplates\nCall log:\n\u001b[2m  - navigating to \"https://localhost:7077/Student/ReportTemplates\", waiting until \"domcontentloaded\"\u001b[22m\n",
+    "pageErrors": [],
+    "status": 404,
+    "finalUrl": "https://localhost:7077/Student/ReportTemplates",
+    "note": "Trang mẫu chỉ mở khi sinh viên có vị trí thực tập; tài khoản sv.minh chưa được phân vị trí.",
+    "screenshot": "student-student-reporttemplates-detail.png"
+  },
+  {
+    "role": "student",
+    "route": "/Student/Archives",
+    "title": "Kho đồ án tham khảo",
+    "steps": "Tìm đề tài công khai; xem tóm tắt.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Student/Archives",
+    "h1": "Kho đồ án tham khảo",
+    "actions": [
+      "Nhập từ khóa CNTT",
+      "Bấm Tìm",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "student-student-archives-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "student",
+    "route": "/assistant/chat",
+    "status": 200,
+    "title": "Trợ lý AI",
+    "actions": [
+      "Mở khung chat",
+      "Gửi câu hỏi chung về quy trình đăng ký đề tài"
+    ],
+    "replyLength": 0,
+    "screenshot": "student-assistant-chat.png",
+    "note": "Khung chat đã bật và mở được. Kiểm tra câu trả lời AI của sinh viên trả HTTP 503 do chưa có khóa OpenAI trong User Secrets."
+  },
+  {
+    "role": "enterprise",
+    "loginOk": true,
+    "landing": "https://localhost:7077/Enterprise/Opportunities"
+  },
+  {
+    "role": "enterprise",
+    "route": "/Enterprise/Opportunities",
+    "title": "Cơ hội thực tập",
+    "steps": "Mở từng mục: đăng vị trí, ứng viên, hồ sơ, báo cáo, sinh viên nhận và nhật ký; kiểm tra hồ sơ, không duyệt/nhận/chấm.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Enterprise/Opportunities",
+    "h1": "Đối tác thử nghiệm ProjectHub",
+    "actions": [
+      "Mở mục Đăng vị trí thực tập",
+      "Mở mục Hồ sơ ứng tuyển (1)",
+      "Mở mục Lịch sử (1)",
+      "Mở mục Báo cáo thực tập 0 báo cáo đã nộp",
+      "Mở mục Sinh viên được nhận 0 sinh viên thực tập",
+      "Chọn K64 — Đợt thực tập thử nghiệm — 2026–2",
+      "Chọn Mời phỏng vấn",
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "enterprise-enterprise-opportunities-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "route": "/Announcements",
+    "title": "Thông báo chung",
+    "steps": "Đọc thông báo; kiểm tra tin mới và đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Announcements",
+    "h1": "Thông báo & Tin tức đào tạo",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "enterprise-announcements-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "route": "/Notifications",
+    "title": "Thông báo cá nhân",
+    "steps": "Xem trạng thái thông báo đã đọc.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Notifications",
+    "h1": "Thông báo của tôi",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "enterprise-notifications-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "route": "/Messages",
+    "title": "Trao đổi",
+    "steps": "Mở danh sách hội thoại; xem nội dung.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Messages",
+    "h1": "Nhắn tin và góp ý",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "enterprise-messages-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "route": "/Calendar",
+    "title": "Lịch chung",
+    "steps": "Chọn khoảng thời gian; xem lịch.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Calendar",
+    "h1": "Lịch công việc",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "enterprise-calendar-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "route": "/Profile",
+    "title": "Hồ sơ cá nhân",
+    "steps": "Xem thông tin tài khoản; không cập nhật.",
+    "status": 200,
+    "finalUrl": "https://localhost:7077/Profile",
+    "h1": "Hồ sơ tài khoản",
+    "actions": [
+      "Cuộn xem phần còn lại của trang"
+    ],
+    "screenshot": "enterprise-profile-detail.png",
+    "pageErrors": []
+  },
+  {
+    "role": "enterprise",
+    "route": "/assistant/chat",
+    "status": 200,
+    "title": "Trợ lý AI",
+    "actions": [
+      "Mở khung chat"
+    ],
+    "replyLength": 0,
+    "screenshot": "enterprise-assistant-chat.png",
+    "note": "Khung chat đã bật và mở được. Kiểm tra câu trả lời AI của sinh viên trả HTTP 503 do chưa có khóa OpenAI trong User Secrets."
+  }
+]

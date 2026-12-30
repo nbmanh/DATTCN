@@ -14,8 +14,8 @@ public sealed class CoursesController(AppDbContext db) : Controller
     public async Task<IActionResult> Index(int page = 1, CancellationToken ct = default)
     {
         ViewData["Nav"] = "student-courses";
-        ViewData["Title"] = "Môn của tôi";
-        ViewData["Section"] = "Môn của tôi";
+        ViewData["Title"] = "Đợt tổ chức";
+        ViewData["Section"] = "Đợt tổ chức";
         var studentId = User.GetUserId();
         const int pageSize = 8;
         var semestersQuery = db.Semesters.AsNoTracking().Include(item => item.AcademicPeriod).Include(item => item.Lecturer)

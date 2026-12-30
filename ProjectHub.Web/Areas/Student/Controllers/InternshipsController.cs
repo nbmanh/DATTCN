@@ -193,7 +193,8 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
             return RedirectToAction(nameof(Index));
         }
         ViewBag.Semesters = semesters;
-        return View(new SelfPlacementViewModel { SemesterId = semesters.FirstOrDefault()?.Id ?? Guid.Empty });
+        return View(new SelfPlacementViewModel { SemesterId = semesters.FirstOrDefault()?.Id ?? Guid.Empty,
+            StartsAt = DateTime.Today, EndsAt = DateTime.Today.AddMonths(3) });
     }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SelfPlacement(SelfPlacementViewModel input, CancellationToken ct)
@@ -202,8 +203,13 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
         var semester = await db.Semesters.FirstOrDefaultAsync(x => x.Id == input.SemesterId && x.Kind == SemesterKind.Internship
             && x.IsActive && !x.IsArchived && x.RegistrationOpensAt <= now && x.RegistrationClosesAt >= now, ct);
         if (semester is null) ModelState.AddModelError(nameof(input.SemesterId), "Đợt thực tập không hợp lệ.");
+        if (input.EndsAt <= input.StartsAt) ModelState.AddModelError(nameof(input.EndsAt), "Ngày kết thúc phải sau ngày bắt đầu.");
+        if (semester is not null && (input.EndsAt.Date - input.StartsAt.Date).TotalDays + 1 < semester.RequiredInternshipWeeks * 7)
+            ModelState.AddModelError(nameof(input.EndsAt), $"Thời gian thực tập cần tối thiểu {semester.RequiredInternshipWeeks} tuần.");
+        if (input.AcceptanceLetter is not null && !await IsValidAcceptanceLetterAsync(input.AcceptanceLetter, ct))
+            ModelState.AddModelError(nameof(input.AcceptanceLetter), "Giấy tiếp nhận phải là tệp PDF hoặc Word, tối đa 10 MB.");
         if (!ModelState.IsValid) { ViewBag.Semesters = await OpenInternshipSemestersAsync(User.GetUserId(), ct); return View(input); }
-        var company = new Company { Id = Guid.NewGuid(), Name = input.CompanyName.Trim(), Industry = input.Industry, ContactName = input.ContactName, ContactEmail = input.ContactEmail, CreatedAt = DateTimeOffset.UtcNow, IsApproved = false };
+        var company = new Company { Id = Guid.NewGuid(), Name = input.CompanyName.Trim(), Industry = input.Industry.Trim(), TaxCode = input.CompanyTaxCode.Trim(), Address = input.CompanyAddress.Trim(), ContactName = input.ContactName.Trim(), ContactEmail = input.ContactEmail.Trim(), ContactPhone = input.ContactPhone.Trim(), CreatedAt = DateTimeOffset.UtcNow, IsApproved = false };
         var studentId = User.GetUserId();
         if (semester is null || !await eligibility.IsEligibleAsync(studentId, semester, ct))
         {
@@ -220,8 +226,17 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
         {
             Id = Guid.NewGuid(), SemesterId = input.SemesterId, StudentId = studentId,
             CompanyId = company.Id, IsSelfArranged = true, Plan = input.Plan.Trim(), IsApproved = false,
+            PositionTitle = input.PositionTitle.Trim(), JobDescription = input.JobDescription.Trim(),
+            StartsAt = new DateTimeOffset(input.StartsAt.Date, TimeSpan.Zero), EndsAt = new DateTimeOffset(input.EndsAt.Date, TimeSpan.Zero),
             Status = InternshipPlacementStatus.Pending
         };
+        if (input.AcceptanceLetter is not null)
+        {
+            var saved = await StoreAcceptanceLetterAsync(input.AcceptanceLetter, ct);
+            placement.AcceptanceLetterStoredFileName = saved.StoredName;
+            placement.AcceptanceLetterOriginalFileName = saved.OriginalName;
+            placement.AcceptanceLetterUploadedAt = now;
+        }
         placement.Events.Add(new InternshipPlacementEvent
         {
             Id = Guid.NewGuid(), ActorId = studentId, FromStatus = null, ToStatus = InternshipPlacementStatus.Pending,
@@ -245,7 +260,11 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
             PlacementId = placement.Id, IsSelfArranged = placement.IsSelfArranged,
             SemesterId = placement.SemesterId, CompanyName = placement.Company.Name,
             Industry = placement.Company.Industry, ContactName = placement.Company.ContactName,
-            ContactEmail = placement.Company.ContactEmail, Plan = placement.Plan
+            ContactEmail = placement.Company.ContactEmail, CompanyTaxCode = placement.Company.TaxCode,
+            CompanyAddress = placement.Company.Address, ContactPhone = placement.Company.ContactPhone,
+            PositionTitle = placement.PositionTitle, JobDescription = placement.JobDescription,
+            StartsAt = placement.StartsAt?.UtcDateTime.Date ?? DateTime.Today,
+            EndsAt = placement.EndsAt?.UtcDateTime.Date ?? DateTime.Today.AddMonths(3), Plan = placement.Plan
         });
     }
 
@@ -259,6 +278,11 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
         if (placement is null || placement.Semester.IsArchived || !placement.Semester.IsActive) return NotFound();
         if (input.SemesterId != placement.SemesterId)
             ModelState.AddModelError(nameof(input.SemesterId), "Không thể chuyển hồ sơ sang đợt khác khi bổ sung.");
+        if (input.EndsAt <= input.StartsAt) ModelState.AddModelError(nameof(input.EndsAt), "Ngày kết thúc phải sau ngày bắt đầu.");
+        if ((input.EndsAt.Date - input.StartsAt.Date).TotalDays + 1 < placement.Semester.RequiredInternshipWeeks * 7)
+            ModelState.AddModelError(nameof(input.EndsAt), $"Thời gian thực tập cần tối thiểu {placement.Semester.RequiredInternshipWeeks} tuần.");
+        if (input.AcceptanceLetter is not null && !await IsValidAcceptanceLetterAsync(input.AcceptanceLetter, ct))
+            ModelState.AddModelError(nameof(input.AcceptanceLetter), "Giấy tiếp nhận phải là tệp PDF hoặc Word, tối đa 10 MB.");
         if (!ModelState.IsValid)
         {
             ViewBag.Semesters = new[] { placement.Semester };
@@ -272,6 +296,20 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
             placement.Company.Industry = input.Industry.Trim();
             placement.Company.ContactName = input.ContactName.Trim();
             placement.Company.ContactEmail = input.ContactEmail.Trim();
+            placement.Company.TaxCode = input.CompanyTaxCode.Trim();
+            placement.Company.Address = input.CompanyAddress.Trim();
+            placement.Company.ContactPhone = input.ContactPhone.Trim();
+            placement.PositionTitle = input.PositionTitle.Trim();
+            placement.JobDescription = input.JobDescription.Trim();
+            placement.StartsAt = new DateTimeOffset(input.StartsAt.Date, TimeSpan.Zero);
+            placement.EndsAt = new DateTimeOffset(input.EndsAt.Date, TimeSpan.Zero);
+        }
+        if (input.AcceptanceLetter is not null)
+        {
+            var saved = await StoreAcceptanceLetterAsync(input.AcceptanceLetter, ct);
+            placement.AcceptanceLetterStoredFileName = saved.StoredName;
+            placement.AcceptanceLetterOriginalFileName = saved.OriginalName;
+            placement.AcceptanceLetterUploadedAt = DateTimeOffset.UtcNow;
         }
         placement.Plan = input.Plan.Trim();
         var now = DateTimeOffset.UtcNow;
@@ -326,14 +364,26 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
     [HttpGet]
     public async Task<IActionResult> Placement(CancellationToken ct)
     {
-        var placement = await db.InternshipPlacements.Include(x => x.Company).Include(x => x.Semester).Include(x => x.FacultyAdvisor).Include(x => x.Student).Include(x => x.WeeklyPlans)
+        var placement = await db.InternshipPlacements.Include(x => x.Company).Include(x => x.Semester).Include(x => x.Opportunity).Include(x => x.FacultyAdvisor).Include(x => x.Student).Include(x => x.WeeklyPlans).Include(x => x.LogWeeks)
             .Where(x => x.StudentId == User.GetUserId() && x.IsApproved)
             .OrderByDescending(x => x.Semester.IsActive)
             .ThenByDescending(x => x.Semester.AcademicYear)
             .FirstOrDefaultAsync(ct);
         if (placement is null) return NotFound();
-        ViewBag.Logs = await db.InternshipLogs.Include(x => x.Comments).ThenInclude(x => x.Author)
+        var logs = await db.InternshipLogs.Include(x => x.Comments).ThenInclude(x => x.Author)
             .Where(x => x.PlacementId == placement.Id).OrderByDescending(x => x.WorkDate).ToListAsync(ct);
+        ViewBag.Logs = logs;
+        var missingLogWeeks = InternshipLogWeekScheduler.CreateMissingWeeks(placement,
+            placement.LogWeeks.Select(item => item.WeekNumber).ToList());
+        if (missingLogWeeks.Count > 0)
+        {
+            db.InternshipLogWeeks.AddRange(missingLogWeeks);
+            await db.SaveChangesAsync(ct);
+            placement.LogWeeks = placement.LogWeeks.Concat(missingLogWeeks).ToList();
+        }
+        ViewBag.LogWeeks = placement.LogWeeks.OrderBy(item => item.WeekNumber).Select(week => new InternshipLogWeekProgress(
+            week.WeekNumber, week.StartsOn, week.EndsOn,
+            logs.Count(log => log.WorkDate >= week.StartsOn && log.WorkDate <= week.EndsOn))).ToList();
         ViewBag.Reports = await db.InternshipReports.Include(x => x.Comments).ThenInclude(x => x.Author)
             .Where(x => x.PlacementId == placement.Id).OrderBy(x => x.Kind).ThenBy(x => x.PeriodLabel).ThenByDescending(x => x.VersionNumber).ToListAsync(ct);
         ViewBag.Evaluations = await db.InternshipEvaluations.AsNoTracking()
@@ -360,6 +410,47 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
         ViewData["Title"] = "Nhật ký thực tập";
         return View(placement);
     }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateCompanyMentor(Guid placementId, string contactName, string? contactEmail, string? contactPhone, string? positionTitle, CancellationToken ct)
+    {
+        var studentId = User.GetUserId();
+        var placement = await db.InternshipPlacements
+            .Include(x => x.Semester)
+            .Include(x => x.Company)
+            .FirstOrDefaultAsync(x => x.Id == placementId && x.StudentId == studentId, ct);
+        if (placement is null || !placement.Semester.IsActive || placement.Semester.IsArchived)
+            return NotFound();
+
+        var mentorName = (contactName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(mentorName) || mentorName.Length > 150)
+        {
+            TempData["Error"] = "Vui lòng nhập họ tên người hướng dẫn tại công ty (tối đa 150 ký tự).";
+            return RedirectToAction(nameof(Placement));
+        }
+
+        placement.CompanyMentorName = mentorName;
+        placement.CompanyMentorEmail = (contactEmail ?? string.Empty).Trim();
+        placement.CompanyMentorPhone = (contactPhone ?? string.Empty).Trim();
+        if (!string.IsNullOrWhiteSpace(positionTitle))
+            placement.PositionTitle = positionTitle.Trim();
+
+        db.InternshipPlacementEvents.Add(new InternshipPlacementEvent
+        {
+            Id = Guid.NewGuid(),
+            PlacementId = placement.Id,
+            ActorId = studentId,
+            FromStatus = placement.Status,
+            ToStatus = placement.Status,
+            Action = "Khai báo người hướng dẫn tại công ty",
+            Note = $"{mentorName}{(string.IsNullOrWhiteSpace(contactEmail) ? "" : $" · {contactEmail.Trim()}")}{(string.IsNullOrWhiteSpace(contactPhone) ? "" : $" · {contactPhone.Trim()}")}",
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+
+        await db.SaveChangesAsync(ct);
+        TempData["Status"] = "Đã cập nhật thông tin người hướng dẫn tại công ty thực tập.";
+        return RedirectToAction(nameof(Placement));
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SavePlan(Guid placementId, string? plan, CancellationToken ct)
     {
@@ -459,7 +550,7 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
         if (!ModelState.IsValid || input.WorkDate == default || input.WorkDate > today || (placement.StartsAt.HasValue && input.WorkDate < DateOnly.FromDateTime(placement.StartsAt.Value.Date))
             || (placement.EndsAt.HasValue && input.WorkDate > DateOnly.FromDateTime(placement.EndsAt.Value.Date)))
         { TempData["Error"] = "Ngày nhật ký phải nằm trong thời gian thực tập và không ở tương lai."; return RedirectToAction(nameof(Placement)); }
-        db.InternshipLogs.Add(new InternshipLog { Id = Guid.NewGuid(), PlacementId = placement.Id, WorkDate = input.WorkDate, WorkHours = input.WorkHours, WorkDescription = input.WorkDescription.Trim(), Outcome = input.Outcome.Trim(), Difficulty = input.Difficulty.Trim(), CreatedAt = DateTimeOffset.UtcNow });
+        db.InternshipLogs.Add(new InternshipLog { Id = Guid.NewGuid(), PlacementId = placement.Id, WorkDate = input.WorkDate, WorkHours = input.WorkHours, WorkDescription = input.WorkDescription.Trim(), Outcome = input.Outcome.Trim(), Difficulty = input.Difficulty.Trim(), TechnologiesUsed = input.TechnologiesUsed.Trim(), EvidenceUrl = input.EvidenceUrl.Trim(), CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync(ct); TempData["Status"] = "Đã ghi nhật ký thực tập."; return RedirectToAction(nameof(Placement));
     }
 
@@ -478,30 +569,50 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
             TempData["Error"] = "Chọn tệp PDF hoặc Word đúng định dạng, dung lượng tối đa 20 MB.";
             return RedirectToAction(nameof(Placement));
         }
+        if (input.SlideFile is not null && (input.Kind != InternshipReportKind.Final
+            || !await IsValidSlideAsync(input.SlideFile, ct)))
+        {
+            TempData["Error"] = "Tệp trình bày chỉ đi kèm báo cáo cuối kỳ, định dạng PDF hoặc PowerPoint, tối đa 20 MB.";
+            return RedirectToAction(nameof(Placement));
+        }
         if (!Enum.IsDefined(input.Kind)) return BadRequest();
-        var period = input.Kind == InternshipReportKind.Final ? "Cuối kỳ" : input.PeriodLabel.Trim();
+        var period = input.Kind switch
+        {
+            InternshipReportKind.Final => "Cuối kỳ",
+            InternshipReportKind.CompanyEvaluation => "Đánh giá của công ty",
+            _ => input.PeriodLabel.Trim()
+        };
         if (string.IsNullOrWhiteSpace(period))
         {
             TempData["Error"] = "Nhập kỳ báo cáo, ví dụ: Tuần 1–4.";
             return RedirectToAction(nameof(Placement));
         }
-        var dueAt = input.Kind == InternshipReportKind.Final
+        var dueAt = input.Kind is InternshipReportKind.Final or InternshipReportKind.CompanyEvaluation
             ? placement.Semester.InternshipFinalReportDueAt
             : placement.Semester.InternshipProgressReportDueAt;
         if (period.Length > 120) { TempData["Error"] = "Kỳ báo cáo tối đa 120 ký tự."; return RedirectToAction(nameof(Placement)); }
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var version = (await db.InternshipReports.Where(x => x.PlacementId == placement.Id && x.Kind == input.Kind && x.PeriodLabel == period).MaxAsync(x => (int?)x.VersionNumber, ct) ?? 0) + 1;
         var stored = $"{Guid.NewGuid():N}{extension}";
+        var slideExtension = input.SlideFile is null ? "" : Path.GetExtension(input.SlideFile.FileName).ToLowerInvariant();
+        var slideStored = input.SlideFile is null ? "" : $"{Guid.NewGuid():N}{slideExtension}";
         var folder = Path.Combine(environment.ContentRootPath, "App_Data", "internship-reports");
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, stored);
         try
         {
             await using (var stream = System.IO.File.Create(path)) await file.CopyToAsync(stream, ct);
+            if (input.SlideFile is not null)
+            {
+                await using var slideStream = System.IO.File.Create(Path.Combine(folder, slideStored));
+                await input.SlideFile.CopyToAsync(slideStream, ct);
+            }
             db.InternshipReports.Add(new InternshipReport
             {
                 Id = Guid.NewGuid(), PlacementId = placement.Id, Kind = input.Kind, PeriodLabel = period,
                 VersionNumber = version, OriginalFileName = Path.GetFileName(file.FileName), StoredFileName = stored,
+                SlideOriginalFileName = input.SlideFile is null ? "" : Path.GetFileName(input.SlideFile.FileName),
+                SlideStoredFileName = slideStored,
                 SubmittedById = User.GetUserId(), SubmittedAt = DateTimeOffset.UtcNow, DueAt = dueAt,
                 IsLate = dueAt.HasValue && DateTimeOffset.UtcNow > dueAt.Value
             });
@@ -513,6 +624,8 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
         catch
         {
             if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            var slidePath = Path.Combine(folder, slideStored);
+            if (System.IO.File.Exists(slidePath)) System.IO.File.Delete(slidePath);
             throw;
         }
         TempData["Status"] = $"Đã nộp báo cáo {period}, phiên bản {version}{(dueAt.HasValue && DateTimeOffset.UtcNow > dueAt.Value ? " (nộp trễ)" : "")}.";
@@ -558,5 +671,69 @@ public sealed class InternshipsController(AppDbContext db, SemesterEligibilitySe
             .FirstOrDefaultAsync(x => x.Id == placementId && x.StudentId == User.GetUserId() && x.IsApproved, ct);
         if (placement is null) return NotFound();
         return View(placement);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAcceptanceLetter(Guid placementId, IFormFile? file, CancellationToken ct)
+    {
+        var placement = await db.InternshipPlacements.Include(item => item.Semester)
+            .FirstOrDefaultAsync(item => item.Id == placementId && item.StudentId == User.GetUserId(), ct);
+        if (placement is null) return NotFound();
+        if (!placement.Semester.IsActive || placement.Semester.IsArchived)
+        { TempData["Error"] = "Đợt đã đóng; không thể cập nhật giấy tiếp nhận."; return RedirectToAction(nameof(Index)); }
+        if (file is null || !await IsValidAcceptanceLetterAsync(file, ct))
+        { TempData["Error"] = "Chọn giấy tiếp nhận dạng PDF hoặc Word, tối đa 10 MB."; return RedirectToAction(nameof(Index)); }
+        var saved = await StoreAcceptanceLetterAsync(file, ct);
+        placement.AcceptanceLetterStoredFileName = saved.StoredName;
+        placement.AcceptanceLetterOriginalFileName = saved.OriginalName;
+        placement.AcceptanceLetterUploadedAt = DateTimeOffset.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            var savedPath = Path.Combine(environment.ContentRootPath, "App_Data", "internship-acceptance", saved.StoredName);
+            if (System.IO.File.Exists(savedPath)) System.IO.File.Delete(savedPath);
+            TempData["Error"] = "Không thể lưu giấy tiếp nhận thực tập. Vui lòng thử lại.";
+            return RedirectToAction(nameof(Index));
+        }
+        TempData["Status"] = "Đã cập nhật giấy tiếp nhận thực tập.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadAcceptanceLetter(Guid placementId, CancellationToken ct)
+    {
+        var placement = await db.InternshipPlacements.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == placementId && item.StudentId == User.GetUserId(), ct);
+        if (placement is null || string.IsNullOrWhiteSpace(placement.AcceptanceLetterStoredFileName)) return NotFound();
+        var path = Path.Combine(environment.ContentRootPath, "App_Data", "internship-acceptance", Path.GetFileName(placement.AcceptanceLetterStoredFileName));
+        return System.IO.File.Exists(path) ? PhysicalFile(path, "application/octet-stream", placement.AcceptanceLetterOriginalFileName) : NotFound();
+    }
+
+    private static async Task<bool> IsValidAcceptanceLetterAsync(IFormFile file, CancellationToken ct)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        return file.Length is > 0 and <= 10 * 1024 * 1024 && (extension is ".pdf" or ".doc" or ".docx")
+            && await UploadedFileValidator.HasExpectedContentAsync(file, ct);
+    }
+
+    private static async Task<bool> IsValidSlideAsync(IFormFile file, CancellationToken ct)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        return file.Length is > 0 and <= 20 * 1024 * 1024 && (extension is ".pdf" or ".pptx")
+            && await UploadedFileValidator.HasExpectedContentAsync(file, ct);
+    }
+
+    private async Task<(string StoredName, string OriginalName)> StoreAcceptanceLetterAsync(IFormFile file, CancellationToken ct)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var storedName = $"{Guid.NewGuid():N}{extension}";
+        var folder = Path.Combine(environment.ContentRootPath, "App_Data", "internship-acceptance");
+        Directory.CreateDirectory(folder);
+        await using var stream = System.IO.File.Create(Path.Combine(folder, storedName));
+        await file.CopyToAsync(stream, ct);
+        return (storedName, Path.GetFileName(file.FileName));
     }
 }

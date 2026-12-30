@@ -23,6 +23,15 @@ public sealed record GradeTaskItem(Guid TeamId, Guid SubmissionId, string TeamNa
 
 public sealed record LecturerOption(Guid Id, string FullName);
 
+public sealed record LecturerReviewerWorkloadItem(
+    Guid Id,
+    string FullName,
+    string? ResearchAreas,
+    int ReviewerCount,
+    int AdvisorCount,
+    int CommitteeCount,
+    bool IsOverloaded);
+
 public sealed record ReviewerAssignmentRow(
     Guid TeamId,
     string TeamName,
@@ -30,7 +39,9 @@ public sealed record ReviewerAssignmentRow(
     string AdvisorName,
     Guid? ReviewerId,
     string? ReviewerName,
-    IReadOnlyList<LecturerOption> Lecturers);
+    IReadOnlyList<LecturerOption> Lecturers,
+    string CourseClassName = "",
+    IReadOnlyList<string>? Students = null);
 
 public sealed record EvaluationResultRow(
     Guid EvaluationId,
@@ -54,7 +65,17 @@ public sealed record LecturerRosterRow(
     string? TeamName,
     decimal? Score,
     string Note,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string Email = "",
+    string Phone = "",
+    string Department = "",
+    string Major = "",
+    string AcademicClass = "",
+    decimal? Gpa = null,
+    int? Credits = null,
+    string AttendanceState = "not-applicable",
+    int AttendanceCount = 0,
+    bool HasReport = false);
 
 public sealed record StudentCourseGradeItem(
     string CohortName,
