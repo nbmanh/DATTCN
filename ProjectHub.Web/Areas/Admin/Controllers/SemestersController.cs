@@ -203,8 +203,8 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             CohortName = model.CohortName.Trim(),
             AcademicCohortId = model.AcademicCohortId,
             LecturerId = model.LecturerId,
-            RegistrationOpensAt = new DateTimeOffset(model.RegistrationOpensAt),
-            RegistrationClosesAt = new DateTimeOffset(model.RegistrationClosesAt),
+            RegistrationOpensAt = ToVietnamOffset(model.RegistrationOpensAt),
+            RegistrationClosesAt = ToVietnamOffset(model.RegistrationClosesAt),
             IsActive = model.IsActive,
             Kind = model.Kind,
             Department = model.Department.Trim(),
@@ -219,8 +219,8 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             InternshipFacultyGradeWeight = model.InternshipFacultyGradeWeight,
             PassingScore = model.PassingScore,
             Prerequisites = model.Prerequisites.Trim(),
-            InternshipProgressReportDueAt = model.InternshipProgressReportDueAt is DateTime progressDue ? new DateTimeOffset(progressDue) : null,
-            InternshipFinalReportDueAt = model.InternshipFinalReportDueAt is DateTime finalDue ? new DateTimeOffset(finalDue) : null
+            InternshipProgressReportDueAt = model.InternshipProgressReportDueAt is DateTime progressDue ? ToVietnamOffset(progressDue) : null,
+            InternshipFinalReportDueAt = model.InternshipFinalReportDueAt is DateTime finalDue ? ToVietnamOffset(finalDue) : null
         };
         db.Semesters.Add(semester);
         db.AddAuditLog(this, "Tạo đợt", "Semester", semester.Id.ToString(),
@@ -250,8 +250,8 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             CohortName = item.CohortName,
             AcademicCohortId = item.AcademicCohortId,
             LecturerId = item.LecturerId,
-            RegistrationOpensAt = item.RegistrationOpensAt.LocalDateTime,
-            RegistrationClosesAt = item.RegistrationClosesAt.LocalDateTime,
+            RegistrationOpensAt = item.RegistrationOpensAt.ToOffset(VietnamOffset).DateTime,
+            RegistrationClosesAt = item.RegistrationClosesAt.ToOffset(VietnamOffset).DateTime,
             IsActive = item.IsActive,
             Kind = item.Kind,
             Department = item.Department,
@@ -266,8 +266,8 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
             InternshipFacultyGradeWeight = item.InternshipFacultyGradeWeight,
             PassingScore = item.PassingScore,
             Prerequisites = item.Prerequisites,
-            InternshipProgressReportDueAt = item.InternshipProgressReportDueAt?.LocalDateTime,
-            InternshipFinalReportDueAt = item.InternshipFinalReportDueAt?.LocalDateTime
+            InternshipProgressReportDueAt = item.InternshipProgressReportDueAt?.ToOffset(VietnamOffset).DateTime,
+            InternshipFinalReportDueAt = item.InternshipFinalReportDueAt?.ToOffset(VietnamOffset).DateTime
         });
     }
 
@@ -306,22 +306,27 @@ public sealed class SemestersController(AppDbContext db, UserManager<AppUser> us
         item.CohortName = model.CohortName.Trim();
         item.AcademicCohortId = model.AcademicCohortId;
         item.LecturerId = model.LecturerId;
-        item.RegistrationOpensAt = new DateTimeOffset(model.RegistrationOpensAt);
-        item.RegistrationClosesAt = new DateTimeOffset(model.RegistrationClosesAt);
+        item.RegistrationOpensAt = ToVietnamOffset(model.RegistrationOpensAt);
+        item.RegistrationClosesAt = ToVietnamOffset(model.RegistrationClosesAt);
         item.IsActive = model.IsActive;
         item.Kind = model.Kind; item.Department = model.Department.Trim(); item.Major = model.Major.Trim(); item.MinimumGpa = model.MinimumGpa; item.MinimumCredits = model.MinimumCredits; item.RequiredInternshipWeeks = model.RequiredInternshipWeeks;
         item.AdvisorGradeWeight = model.AdvisorGradeWeight; item.ReviewerGradeWeight = model.ReviewerGradeWeight; item.DefenseGradeWeight = model.DefenseGradeWeight;
         item.InternshipCompanyGradeWeight = model.InternshipCompanyGradeWeight; item.InternshipFacultyGradeWeight = model.InternshipFacultyGradeWeight;
         item.PassingScore = model.PassingScore;
         item.Prerequisites = model.Prerequisites.Trim();
-        item.InternshipProgressReportDueAt = model.InternshipProgressReportDueAt is DateTime progressDue ? new DateTimeOffset(progressDue) : null;
-        item.InternshipFinalReportDueAt = model.InternshipFinalReportDueAt is DateTime finalDue ? new DateTimeOffset(finalDue) : null;
+        item.InternshipProgressReportDueAt = model.InternshipProgressReportDueAt is DateTime progressDue ? ToVietnamOffset(progressDue) : null;
+        item.InternshipFinalReportDueAt = model.InternshipFinalReportDueAt is DateTime finalDue ? ToVietnamOffset(finalDue) : null;
         db.AddAuditLog(this, "Cập nhật đợt", "Semester", item.Id.ToString(),
             $"Tên={item.Name}; loại={item.Kind}; năm học={item.AcademicYear}; khoa={item.Department}; ngành={item.Major}; trạng thái={(item.IsActive ? "đang mở" : "đã đóng")}");
         await db.SaveChangesAsync(cancellationToken);
         TempData["Status"] = "Đã cập nhật đợt.";
         return RedirectToAction(nameof(Index));
     }
+
+    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
+
+    private static DateTimeOffset ToVietnamOffset(DateTime value) =>
+        new(DateTime.SpecifyKind(value, DateTimeKind.Unspecified), VietnamOffset);
 
     private void ValidateSchedule(SemesterFormViewModel model)
     {

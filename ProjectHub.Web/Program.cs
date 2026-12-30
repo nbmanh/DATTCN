@@ -29,9 +29,7 @@ builder.Services.AddDbContext<AppDbContext>((services, options) =>
 
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
 
-        .AddInterceptors(services.GetRequiredService<AuditSaveChangesInterceptor>())
-
-        .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
+        .AddInterceptors(services.GetRequiredService<AuditSaveChangesInterceptor>()));
 
 builder.Services.AddScoped<IDashboardSummaryService, DashboardSummaryService>();
 
@@ -185,7 +183,6 @@ if (!app.Environment.IsDevelopment())
 
 
 
-app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, ForwardLimit = 1 });
 if (!app.Environment.IsDevelopment())
 
 {
@@ -234,7 +231,8 @@ using (var scope = app.Services.CreateScope())
 
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-    await db.Database.MigrateAsync();
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+        await db.Database.MigrateAsync();
 
     await IdentitySeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
 

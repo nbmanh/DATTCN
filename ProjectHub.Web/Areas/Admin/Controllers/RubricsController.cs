@@ -9,7 +9,7 @@ using ProjectHub.Web.ViewModels;
 namespace ProjectHub.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = "Admin,TrainingManager,DepartmentHead")]
+[Authorize(Roles = "Admin,TrainingManager")]
 public sealed class RubricsController(AppDbContext db) : Controller
 {
     public async Task<IActionResult> Index()

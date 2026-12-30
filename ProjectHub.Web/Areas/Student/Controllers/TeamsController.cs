@@ -563,7 +563,7 @@ public sealed class TeamsController(AppDbContext db, SemesterEligibilityService 
         var leaderRecord = await db.SemesterStudentRecords.AsNoTracking().Include(r => r.CourseClass).Include(r => r.Lecturer)
             .FirstOrDefaultAsync(r => r.StudentId == team.LeaderId && r.SemesterId == team.SemesterId, cancellationToken);
 
-        if (team.Semester.AllowsGroups() && leaderRecord?.CourseClassId != null && myRecord?.CourseClassId != null && myRecord.CourseClassId != leaderRecord.CourseClassId)
+        if (team.Semester.AllowsGroups() && (leaderRecord?.CourseClassId == null || myRecord?.CourseClassId == null || myRecord.CourseClassId != leaderRecord.CourseClassId))
 
         {
 
@@ -575,7 +575,7 @@ public sealed class TeamsController(AppDbContext db, SemesterEligibilityService 
 
         var leaderAdvisorId = leaderRecord?.LecturerId ?? leaderRecord?.CourseClass?.LecturerId ?? team.Semester.LecturerId;
         var studentAdvisorId = myRecord?.LecturerId ?? myRecord?.CourseClass?.LecturerId ?? team.Semester.LecturerId;
-        if (leaderAdvisorId.HasValue && studentAdvisorId != leaderAdvisorId)
+        if ((leaderAdvisorId.HasValue || studentAdvisorId.HasValue) && studentAdvisorId != leaderAdvisorId)
         {
             TempData["Error"] = "Bạn chỉ có thể tham gia nhóm cùng giảng viên hướng dẫn.";
             return RedirectToAction(nameof(Index), new { semesterId = team.SemesterId });
@@ -1001,7 +1001,7 @@ public sealed class TeamsController(AppDbContext db, SemesterEligibilityService 
 
         // Ràng buộc cùng Lớp học phần & cùng GVHD
 
-        if (team.Semester.AllowsGroups() && leaderRecord?.CourseClassId != null && candidateRecord.CourseClassId != leaderRecord.CourseClassId)
+        if (team.Semester.AllowsGroups() && (leaderRecord?.CourseClassId == null || candidateRecord.CourseClassId == null || candidateRecord.CourseClassId != leaderRecord.CourseClassId))
 
         {
 
@@ -1017,7 +1017,7 @@ public sealed class TeamsController(AppDbContext db, SemesterEligibilityService 
 
         var leaderAdvisorId = leaderRecord?.LecturerId ?? leaderRecord?.CourseClass?.LecturerId ?? team.Semester.LecturerId;
         var candidateAdvisorId = candidateRecord.LecturerId ?? candidateRecord.CourseClass?.LecturerId ?? team.Semester.LecturerId;
-        if (leaderAdvisorId.HasValue && candidateAdvisorId != leaderAdvisorId)
+        if ((leaderAdvisorId.HasValue || candidateAdvisorId.HasValue) && candidateAdvisorId != leaderAdvisorId)
 
         {
 
